@@ -61,7 +61,21 @@ async fn materialization_fails_closed_for_missing_and_unauthorized_memory() {
 #[tokio::test]
 async fn adapter_projects_one_record_through_discover_acquire_normalize() {
     let plan = plan();
-    let adapter = MemorySourceAdapter::new(Arc::new(Provider(Some(record(Visibility::Internal)))));
+    let mut memory = record(Visibility::Internal);
+    let facets = [
+        ("memory_project", "harbor"),
+        ("memory_repo", "harbor/notes"),
+        ("memory_file", "dock.md"),
+    ];
+    for (key, value) in facets {
+        memory.links.push(MemoryLink {
+            link_type: key.to_string(),
+            target: value.to_string(),
+            confidence: 1.0,
+            evidence: Vec::new(),
+        });
+    }
+    let adapter = MemorySourceAdapter::new(Arc::new(Provider(Some(memory))));
     let materialized = adapter.materialize(plan.clone()).await.unwrap();
     let manifest = adapter.discover(&materialized.plan).await.unwrap();
     assert_eq!(manifest.items.len(), 1);
@@ -105,6 +119,9 @@ async fn adapter_projects_one_record_through_discover_acquire_normalize() {
         document.metadata.get("memory_status"),
         Some(&serde_json::json!("active"))
     );
+    for (key, value) in facets {
+        assert_eq!(document.metadata.get(key), Some(&serde_json::json!(value)));
+    }
     assert_eq!(
         document.chunk_hints.first().map(|hint| &hint.profile),
         Some(&ChunkProfile::AtomicMetadata)

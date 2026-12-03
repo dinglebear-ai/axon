@@ -259,6 +259,10 @@ fn initial_source_specific_registry_allows_only_declared_family_fields() {
     assert!(source_family_allows_field("memory", "memory_importance"));
     assert!(source_family_allows_field("memory", "memory_status"));
     assert!(source_family_allows_field("memory", "memory_title"));
+    for field in ["memory_project", "memory_repo", "memory_file"] {
+        assert!(source_family_allows_field("memory", field));
+        assert!(!source_family_allows_field("web", field));
+    }
 
     assert!(!source_family_allows_field("web", "web_canonical_url"));
     assert!(!source_family_allows_field("code", "web_title"));

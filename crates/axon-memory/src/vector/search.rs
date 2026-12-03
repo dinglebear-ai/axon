@@ -52,7 +52,7 @@ impl VectorBackedMemoryStore {
         request: &MemorySearchRequest,
     ) -> Result<MemorySearchResult> {
         let dense_vector = self.embed_query(&request.query).await?;
-        let mut filters = request.filters.clone();
+        let mut filters = vector_payload_filters(&request.filters);
         filters.insert("source_kind".to_string(), json!("memory"));
         if !request.include_archived {
             filters.insert("memory_recallable".to_string(), json!(true));
@@ -162,3 +162,25 @@ impl VectorBackedMemoryStore {
         })
     }
 }
+
+fn vector_payload_filters(filters: &MetadataMap) -> MetadataMap {
+    let mut payload = filters.clone();
+    // Public memory filters use logical names; the memory source adapter
+    // publishes their values under memory-family payload keys.
+    for (facet, key) in [
+        ("project", "memory_project"),
+        ("repo", "memory_repo"),
+        ("file", "memory_file"),
+        ("status", "memory_status"),
+        ("scope", "memory_scope_value"),
+    ] {
+        if let Some(value) = payload.0.remove(facet) {
+            payload.insert(key.to_string(), value);
+        }
+    }
+    payload
+}
+
+#[cfg(test)]
+#[path = "search_tests.rs"]
+mod tests;
