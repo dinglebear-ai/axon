@@ -249,13 +249,13 @@ fn load_candidates(
             "SELECT * FROM memory_records r
              WHERE (:project IS NULL OR EXISTS (
                        SELECT 1 FROM memory_links l WHERE l.memory_id = r.memory_id
-                         AND l.link_type = 'project' AND l.target = :project))
+                         AND l.link_type IN ('memory_project', 'project') AND l.target = :project))
                AND (:repo IS NULL OR EXISTS (
                        SELECT 1 FROM memory_links l WHERE l.memory_id = r.memory_id
-                         AND l.link_type = 'repo' AND l.target = :repo))
+                         AND l.link_type IN ('memory_repo', 'repo') AND l.target = :repo))
                AND (:file IS NULL OR EXISTS (
                        SELECT 1 FROM memory_links l WHERE l.memory_id = r.memory_id
-                         AND l.link_type = 'file' AND l.target = :file))
+                         AND l.link_type IN ('memory_file', 'file') AND l.target = :file))
                AND (:memory_type IS NULL OR r.memory_type = :memory_type)
                AND (:status IS NULL OR r.status = :status)
                AND (:scope IS NULL OR r.scope_value = :scope)

@@ -360,6 +360,11 @@ fn memory_metadata(record: &MemoryRecord) -> MetadataMap {
                 | MemoryStatus::Working
         )),
     );
+    for key in ["memory_project", "memory_repo", "memory_file"] {
+        if let Some(link) = record.links.iter().find(|link| link.link_type == key) {
+            metadata.insert(key.to_string(), json!(link.target));
+        }
+    }
     metadata.insert("memory_scope_kind".to_string(), json!(record.scope.kind));
     metadata.insert("memory_scope_value".to_string(), json!(record.scope.value));
     metadata.insert("memory_confidence".to_string(), json!(record.confidence));

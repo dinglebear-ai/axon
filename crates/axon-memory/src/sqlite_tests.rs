@@ -320,6 +320,53 @@ async fn facet_filter_is_applied_before_the_result_limit() {
 }
 
 #[tokio::test]
+async fn service_memory_facets_match_before_sqlite_listing_limits() {
+    let (store, _) = store();
+    let mut matching = request(
+        MemoryType::Fact,
+        "blue lantern in the harbor",
+        "custom-scope",
+    );
+    let facets = [
+        ("project", "harbor"),
+        ("repo", "harbor/notes"),
+        ("file", "dock.md"),
+    ];
+    for (facet, value) in facets {
+        matching.links.push(MemoryLink {
+            link_type: format!("memory_{facet}"),
+            target: value.to_string(),
+            confidence: 1.0,
+            evidence: Vec::new(),
+        });
+    }
+    let expected = store.remember(matching).await.unwrap().memory_id;
+    store
+        .remember(request(MemoryType::Fact, "a different lantern", "other"))
+        .await
+        .unwrap();
+
+    for (facet, value) in facets {
+        let mut filters = MetadataMap::new();
+        filters.insert(facet.to_string(), serde_json::json!(value));
+        let matches = store
+            .search(MemorySearchRequest {
+                include_statuses: Vec::new(),
+                query: String::new(),
+                limit: 1,
+                filters,
+                include_graph: false,
+                include_archived: false,
+                reinforce: false,
+            })
+            .await
+            .unwrap();
+        assert_eq!(matches.results.len(), 1, "filter {facet}");
+        assert_eq!(matches.results[0].record.memory_id, expected);
+    }
+}
+
+#[tokio::test]
 async fn context_respects_token_budget_and_reports_exclusions() {
     let (store, _c) = store();
     // Two memories; budget only fits one fragment.
