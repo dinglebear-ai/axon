@@ -861,7 +861,7 @@
         {
           "path": "crates/axon-vectors/src/payload_families.rs",
           "kind": "rust_module",
-          "checksum": "sha256:4417afd296fec6781597e5ca3aca8ca403c509a3babbf51a11e2b49b3e9b673d"
+          "checksum": "sha256:426b386e2df48768009be34fc690ce395dac82fa68c4b8a72afd43d741f5ae14"
         },
         {
           "path": "crates/axon-vectors/src/point.rs",

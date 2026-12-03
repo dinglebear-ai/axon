@@ -1044,6 +1044,21 @@
             },
             {
               "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
+              ]
+            },
+            {
+              "required": [
                 "memory_confidence"
               ]
             },
@@ -1607,6 +1622,21 @@
             },
             {
               "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
+              ]
+            },
+            {
+              "required": [
                 "memory_confidence"
               ]
             },
@@ -2140,6 +2170,21 @@
             },
             {
               "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
+              ]
+            },
+            {
+              "required": [
                 "memory_confidence"
               ]
             },
@@ -2668,6 +2713,21 @@
             },
             {
               "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
+              ]
+            },
+            {
+              "required": [
                 "memory_confidence"
               ]
             },
@@ -3132,6 +3192,21 @@
             {
               "required": [
                 "memory_scope_value"
+              ]
+            },
+            {
+              "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
               ]
             },
             {
@@ -3719,6 +3794,21 @@
             },
             {
               "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
+              ]
+            },
+            {
+              "required": [
                 "memory_confidence"
               ]
             },
@@ -4288,6 +4378,21 @@
             {
               "required": [
                 "memory_scope_value"
+              ]
+            },
+            {
+              "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
               ]
             },
             {
@@ -4871,6 +4976,21 @@
             {
               "required": [
                 "memory_scope_value"
+              ]
+            },
+            {
+              "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
               ]
             },
             {
@@ -5996,6 +6116,21 @@
             },
             {
               "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
+              ]
+            },
+            {
+              "required": [
                 "memory_confidence"
               ]
             },
@@ -6570,6 +6705,21 @@
             {
               "required": [
                 "memory_scope_value"
+              ]
+            },
+            {
+              "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
               ]
             },
             {
@@ -7152,6 +7302,21 @@
             },
             {
               "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
+              ]
+            },
+            {
+              "required": [
                 "memory_confidence"
               ]
             },
@@ -7726,6 +7891,21 @@
             {
               "required": [
                 "memory_scope_value"
+              ]
+            },
+            {
+              "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
               ]
             },
             {
@@ -8318,6 +8498,21 @@
             },
             {
               "required": [
+                "memory_project"
+              ]
+            },
+            {
+              "required": [
+                "memory_repo"
+              ]
+            },
+            {
+              "required": [
+                "memory_file"
+              ]
+            },
+            {
+              "required": [
                 "memory_confidence"
               ]
             },
@@ -8780,6 +8975,9 @@
     "memory_embedding_ref_count": {
       "type": "string"
     },
+    "memory_file": {
+      "type": "string"
+    },
     "memory_id": {
       "type": "string"
     },
@@ -8792,7 +8990,13 @@
     "memory_normalize": {
       "type": "string"
     },
+    "memory_project": {
+      "type": "string"
+    },
     "memory_recallable": {
+      "type": "string"
+    },
+    "memory_repo": {
       "type": "string"
     },
     "memory_salience": {
@@ -10069,11 +10273,14 @@
         "memory_confidence": "memory_confidence",
         "memory_decay_profile": "memory_decay_profile",
         "memory_embedding_ref_count": "memory_embedding_ref_count",
+        "memory_file": "memory_file",
         "memory_id": "memory-memory",
         "memory_importance": 5,
         "memory_link_count": "memory_link_count",
         "memory_normalize": "memory_normalize",
+        "memory_project": "memory_project",
         "memory_recallable": "memory_recallable",
+        "memory_repo": "memory_repo",
         "memory_salience": "memory_salience",
         "memory_scope_kind": "memory_scope_kind",
         "memory_scope_value": "memory_scope_value",
@@ -10773,7 +10980,7 @@
         "path": "crates/axon-vectors/src/payload.rs"
       },
       {
-        "checksum": "sha256:4417afd296fec6781597e5ca3aca8ca403c509a3babbf51a11e2b49b3e9b673d",
+        "checksum": "sha256:426b386e2df48768009be34fc690ce395dac82fa68c4b8a72afd43d741f5ae14",
         "kind": "rust_module",
         "path": "crates/axon-vectors/src/payload_families.rs"
       },
@@ -10949,6 +11156,9 @@
           "memory_type",
           "memory_scope_kind",
           "memory_scope_value",
+          "memory_project",
+          "memory_repo",
+          "memory_file",
           "memory_confidence",
           "memory_salience",
           "memory_title",
