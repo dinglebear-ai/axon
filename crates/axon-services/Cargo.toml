@@ -41,7 +41,7 @@ futures-util = "0.3"
 fs2 = "0.4"
 hex = "0.4"
 reqwest = { version = "0.13", features = ["json", "rustls", "stream", "form"] }
-rusqlite = "0.32"
+rusqlite = "0.41"
 percent-encoding = "2"
 sha2 = "0.10"
 rand_core = { version = "0.9", features = ["os_rng", "std"] }
