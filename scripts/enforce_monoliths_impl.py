@@ -91,6 +91,15 @@ def _self_test() -> int:
         )
     )
 
+    tests.append(
+        (
+            "sqlx_supplier_source_only",
+            is_excluded("vendor/sqlx-sqlite/src/connection/explain.rs", {})
+            and not is_excluded("vendor/sqlx-sqlite/axon_glue.rs", {})
+            and not is_excluded("crates/axon-core/src/sqlite.rs", {}),
+        )
+    )
+
     failed = [name for name, ok in tests if not ok]
     if failed:
         print("self-test failed:", ", ".join(failed), file=sys.stderr)

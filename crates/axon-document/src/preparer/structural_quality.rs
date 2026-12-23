@@ -150,7 +150,16 @@ impl super::DocumentPreparer {
         let max_chars = markdown_limits
             .max_chars()
             .min(crate::text::MAX_PLAIN_TEXT_CHUNK_CHARS);
-        let configured = self.semantic_config().minimum_chunk_chars.min(max_chars);
+        // Memories are authored atomic records rather than fragments of prose.
+        // Keep short meaningful facts without changing the normal document floor.
+        let configured = if profile == ChunkingProfile::AtomicMetadata
+            && crate::chunk_router::source_adapter(&request.document) == Some("memory")
+            && crate::chunk_router::source_scope(&request.document) == Some("api")
+        {
+            1
+        } else {
+            self.semantic_config().minimum_chunk_chars.min(max_chars)
+        };
         let minimum = minimum(
             &request.parse_facts,
             profile,

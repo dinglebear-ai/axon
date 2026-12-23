@@ -58,6 +58,9 @@ CHECKABLE_EXTENSIONS = {
     ".zsh",
 }
 EXCLUDED_GLOBS = [
+    # Published SQLx 0.8.6 supplier sources are preserved verbatim. The
+    # compatibility patch changes only its manifest, not upstream code.
+    "vendor/sqlx-sqlite/src/**",
     "config/**",
     "**/config/**",
     "**/config.rs",

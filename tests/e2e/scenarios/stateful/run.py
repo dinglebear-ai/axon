@@ -219,9 +219,9 @@ def http_watch_lifecycle(http,source,namespace,register):
  if deleted != {"watch_id":watch_id,"deleted":True}: raise RunnerError("HTTP watch delete semantic mismatch")
  return {"watch_id":watch_id,"terminal":"deleted"}
 
-def http_memory_lifecycle(http,namespace,register):
+def http_memory_lifecycle(http,mcp,namespace,register):
  def remember(suffix):
-  value=http("POST","/v1/memories",{"body":f"{namespace} http {suffix}","memory_type":"fact","confidence":0.9})
+  value=http("POST","/v1/memories",{"body":f"{namespace} http {suffix}","project":namespace,"memory_type":"fact","confidence":0.9})
   memory=value.get("memory",value); memory_id=memory.get("id")
   if not isinstance(memory_id,str) or memory.get("status") != "active": raise RunnerError(f"HTTP memory remember DTO/state mismatch: {json.dumps(value,sort_keys=True)}")
   register("memory_record",memory_id); return memory
@@ -236,7 +236,12 @@ def http_memory_lifecycle(http,namespace,register):
  shown=http("GET",f"/v1/memories/{first['id']}",None)
  shown=shown.get("memory",shown)
  if shown.get("id") != first["id"] or shown.get("status") != "archived": raise RunnerError("HTTP memory terminal oracle failed")
- return {"ids":[first["id"],second["id"]],"terminal":"archived"}
+ scoped={"action":"memory","project":namespace,"response_mode":"inline"}
+ listed=mcp.call({**scoped,"subaction":"list","status":"active"})
+ searched=mcp.call({**scoped,"subaction":"search","query":f"{namespace} http beta"})
+ if identity_set(listed,("memory_id","id"))!={second["id"]}: raise RunnerError("MCP project list did not return the active HTTP memory")
+ if identity_set(searched,("memory_id","id"))!={second["id"]}: raise RunnerError("MCP project search did not recall the short HTTP memory")
+ return {"ids":[first["id"],second["id"]],"terminal":"archived","scoped_recall_id":second["id"]}
 
 def classified_negative_matrix(http,mcp):
  missing="e2e_missing_opaque_identity"
@@ -428,7 +433,7 @@ def main():
   for artifact_id in identity_set(inventory.get("artifacts",{}),("artifact_id",)): reg("artifact",artifact_id)
   mcp_mutations=mcp_mutation_lifecycles(mcp,watch_source,allocation["namespace"],reg)
   http_watch=http_watch_lifecycle(http,watch_source,allocation["namespace"],reg)
-  http_memory=http_memory_lifecycle(http,allocation["namespace"],reg)
+  http_memory=http_memory_lifecycle(http,mcp,allocation["namespace"],reg)
   mcp_memory=mcp.call({"action":"memory","subaction":"list","response_mode":"inline"})
   if http_memory["ids"][1] not in identity_set(mcp_memory,("memory_id","id")): raise RunnerError("MCP memory list omitted active HTTP-owned identity")
   negatives=classified_negative_matrix(http,mcp)

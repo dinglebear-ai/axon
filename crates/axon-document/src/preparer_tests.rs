@@ -1749,6 +1749,42 @@ fn default_quality_cutoff_rejects_a_sub_200_character_document() {
 }
 
 #[test]
+fn short_authored_memory_is_prepared_without_relaxing_the_document_cutoff() {
+    let memory = "The blue lantern marks the north dock.";
+    for (adapter, body, retained) in [
+        ("memory", memory, true),
+        ("local", memory, false),
+        ("memory", "   ", false),
+        ("memory", "!!!", false),
+    ] {
+        let mut input = request(
+            ContentKind::PlainText,
+            body,
+            "gen-short-memory",
+            ChunkingProfile::AtomicMetadata,
+        );
+        input
+            .document
+            .metadata
+            .insert("source_adapter".into(), adapter.into());
+        input
+            .document
+            .metadata
+            .insert("source_scope".into(), "api".into());
+        let result = DocumentPreparer::default().prepare(input).unwrap();
+        if retained {
+            let PrepareSourceDocumentResult::Prepared(prepared) = result else {
+                panic!("short memory should remain indexable");
+            };
+            assert_eq!(prepared.chunks.len(), 1);
+            assert_eq!(prepared.chunks[0].content, body);
+        } else {
+            assert!(matches!(result, PrepareSourceDocumentResult::Skipped(_)));
+        }
+    }
+}
+
+#[test]
 fn injected_quality_cutoff_controls_filtering_without_changing_the_source() {
     let text = "Meaningful text that clears fifty characters but remains below the configured two hundred character default.";
     for (minimum, retained) in [(50, true), (200, false)] {

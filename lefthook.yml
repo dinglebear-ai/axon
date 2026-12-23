@@ -99,6 +99,8 @@ pre-commit:
       run: scripts/with_timeout.sh 30 -- taplo fmt --check {staged_files}
     rustfmt:
       glob: "**/*.rs"
+      # Preserve the published supplier code; workspace Rust still uses rustfmt.
+      exclude: "vendor/sqlx-sqlite/src/**"
       run: scripts/with_timeout.sh 30 -- scripts/clear-git-local-env.sh cargo fmt -- --check {staged_files}
     lefthook-speed:
       glob: "lefthook.yml"
