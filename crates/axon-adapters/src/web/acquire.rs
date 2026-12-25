@@ -54,7 +54,7 @@ use crate::web_engine::engine::url_utils::{redact_urls, sanitize_url_for_reporti
 
 #[cfg(test)]
 use super::binary::reject_binary_rendered_payload;
-use super::binary::uri_has_pdf_path;
+use super::binary::{BINARY_PAYLOAD, uri_has_pdf_path};
 #[cfg(test)]
 use super::fetch::build_fetch_request;
 use super::fetch::{acquire_via_fetch, page_error};
@@ -443,49 +443,33 @@ async fn acquire_item(
     }
 
     if uri_has_pdf_path(&item.canonical_uri) {
-        let fetched = acquire_via_fetch(fetch, item, opts.cache_policy, &opts.headers).await?;
-        let fetched = fetched.map(|mut acquired| {
-            acquired.metadata.insert(
-                "web_render_bypass_reason".to_string(),
-                serde_json::json!("pdf_uri"),
-            );
-            acquired
-        });
-        return Ok(AcquiredItem {
-            item: fetched,
-            warnings,
-        });
+        return acquire_unrendered(fetch, item, opts, Some("pdf_uri"), warnings).await;
     }
 
+    // A direct fetch does send the headers.
+    let unrendered_warnings = warnings.clone();
     if opts.mode != RenderMode::Http && !opts.headers.is_empty() {
         let warning = headers_not_sent_warning(item);
         log_warn(&warning.message);
         warnings.push(warning);
     }
 
-    match opts.mode {
-        RenderMode::Http => {
-            let fetched = acquire_via_fetch(fetch, item, opts.cache_policy, &opts.headers).await?;
-            Ok(AcquiredItem {
-                item: fetched,
+    let rendered = match opts.mode {
+        RenderMode::Http => return acquire_unrendered(fetch, item, opts, None, warnings).await,
+        RenderMode::Chrome => render
+            .render(build_render_request(
+                item,
+                RenderMode::Chrome,
+                opts.automation_script.clone(),
+                opts.render_metadata.clone(),
+            ))
+            .await
+            .map_err(|error| page_error(item, error))
+            .and_then(|rendered| acquired_from_rendered(item, rendered, "chrome_render"))
+            .map(|acquired| AcquiredItem {
+                item: Some(acquired),
                 warnings,
-            })
-        }
-        RenderMode::Chrome => {
-            let rendered = render
-                .render(build_render_request(
-                    item,
-                    RenderMode::Chrome,
-                    opts.automation_script.clone(),
-                    opts.render_metadata.clone(),
-                ))
-                .await
-                .map_err(|error| page_error(item, error))?;
-            Ok(AcquiredItem {
-                item: Some(acquired_from_rendered(item, rendered, "chrome_render")?),
-                warnings,
-            })
-        }
+            }),
         RenderMode::AutoSwitch => {
             acquire_via_auto_switch(
                 render,
@@ -497,6 +481,13 @@ async fn acquire_item(
             )
             .await
         }
+    };
+    match rendered {
+        // The URL did not look like a PDF, but the response was binary.
+        Err(error) if error.code.to_string() == BINARY_PAYLOAD => {
+            acquire_unrendered(fetch, item, opts, Some("binary_response"), unrendered_warnings).await
+        }
+        rendered => rendered,
     }
 }
 
@@ -512,6 +503,23 @@ fn headers_not_sent_warning(item: &ManifestItem) -> SourceWarning {
         source_item_key: Some(item.source_item_key.clone()),
         retryable: false,
     }
+}
+
+async fn acquire_unrendered(
+    fetch: &dyn FetchProvider,
+    item: &ManifestItem,
+    opts: &AcquireOptions,
+    bypass_reason: Option<&str>,
+    warnings: Vec<SourceWarning>,
+) -> Result<AcquiredItem> {
+    let mut item = acquire_via_fetch(fetch, item, opts.cache_policy, &opts.headers).await?;
+    if let (Some(acquired), Some(reason)) = (item.as_mut(), bypass_reason) {
+        acquired.metadata.insert(
+            "web_render_bypass_reason".to_string(),
+            serde_json::json!(reason),
+        );
+    }
+    Ok(AcquiredItem { item, warnings })
 }
 
 /// `Http`-mode acquisition. A conditional `304 Not Modified` returns a

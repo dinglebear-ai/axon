@@ -10,11 +10,12 @@
 //! on this path.
 
 mod acquire;
-mod binary;
+pub(crate) mod binary;
 mod fetch;
 mod manifest_items;
 mod metadata;
 mod options;
+pub(crate) mod pdf;
 mod render;
 mod retained_policy;
 mod site_discovery;

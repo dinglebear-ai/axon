@@ -7,7 +7,7 @@ use crate::adapter::Result;
 use crate::boundary::RenderProvider;
 
 use super::acquire::AcquiredItem;
-use super::binary::reject_binary_rendered_payload;
+use super::binary::{binary_payload_error, reject_binary_rendered_payload};
 use super::fetch::{page_error, reject_error_status};
 use crate::web_engine::engine::url_utils::{redact_urls, sanitize_url_for_reporting};
 
@@ -29,6 +29,7 @@ pub(super) async fn acquire_via_auto_switch(
         .await
         .map_err(|error| page_error(item, error))?;
     if rendered_is_missing(&first)
+        || rendered_from_binary(&first)
         || (first.markdown.chars().count() >= min_markdown_chars
             && !says_it_is_loading(&first.markdown))
     {
@@ -143,6 +144,9 @@ pub(super) fn acquired_from_rendered(
             "confirmed missing rendered page; excluding response body from indexing");
     } else {
         reject_error_status(item, rendered_status(&rendered).unwrap_or(200))?;
+        if rendered_from_binary(&rendered) {
+            return Err(binary_payload_error(item));
+        }
         reject_empty_render(item, &rendered)?;
     }
     reject_binary_rendered_payload(item, &rendered.markdown)?;
@@ -233,6 +237,17 @@ fn rendered_status(rendered: &RenderedResource) -> Option<u64> {
         .metadata
         .get("web_status")
         .and_then(serde_json::Value::as_u64)
+}
+
+/// Whether the origin sent a PDF, or a binary body that the renderer dropped.
+fn rendered_from_binary(rendered: &RenderedResource) -> bool {
+    let content_type = rendered
+        .metadata
+        .get("web_content_type")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default();
+    super::pdf::is_pdf_type(content_type)
+        || (content_chars(rendered) == 0 && content_type.starts_with("application/octet-stream"))
 }
 
 fn content_chars(rendered: &RenderedResource) -> usize {

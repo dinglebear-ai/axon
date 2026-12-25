@@ -115,6 +115,7 @@ pub struct ScrapedPage {
     pub url: String,
     pub html: String,
     pub status_code: u16,
+    pub content_type: Option<String>,
 }
 
 fn canonical_url_for_match(input: &str) -> String {
@@ -233,6 +234,7 @@ pub(crate) async fn direct_fetch_requested_page(
             Ok(resp) => {
                 let status_code = resp.status().as_u16();
                 let final_url = resp.url().to_string();
+                let content_type = content_type_of(resp.headers());
                 validate_url_with_dns(&final_url)
                     .await
                     .map_err(|e| format!("redirect target blocked for {requested_url}: {e}"))?;
@@ -245,6 +247,7 @@ pub(crate) async fn direct_fetch_requested_page(
                     url: final_url,
                     html,
                     status_code,
+                    content_type,
                 });
             }
             Err(err) => {
@@ -292,6 +295,7 @@ pub async fn fetch_single_page(
                 url: page.get_url().to_string(),
                 html: page.get_html(),
                 status_code: page.status_code.as_u16(),
+                content_type: page.headers.as_ref().and_then(content_type_of),
             });
         }
         pages
@@ -321,6 +325,7 @@ pub async fn fetch_single_page(
             url: page.get_url().to_string(),
             html: page.get_html(),
             status_code: page.status_code.as_u16(),
+            content_type: page.headers.as_ref().and_then(content_type_of),
         }));
     }
     match pick_best_page_for_url(requested_url, candidates) {
@@ -488,6 +493,7 @@ pub fn map_scrape_payload(
 
 #[path = "scrape/result.rs"]
 mod result;
+use result::content_type_of;
 pub use result::scrape_to_result;
 pub(crate) use result::scrape_to_result_with_http_outcomes;
 

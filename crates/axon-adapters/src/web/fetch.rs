@@ -23,7 +23,7 @@ pub(crate) async fn acquire_via_fetch(
 ) -> Result<Option<AcquiredSourceItem>> {
     let (prior_etag, prior_last_modified) = prior_validators(item, cache_policy);
     let sent_prior_validator = prior_etag.is_some() || prior_last_modified.is_some();
-    let fetched = fetch
+    let mut fetched = fetch
         .fetch(build_fetch_request(
             item,
             prior_etag,
@@ -43,12 +43,15 @@ pub(crate) async fn acquire_via_fetch(
         );
     }
     reject_error_status(item, u64::from(fetched.status))?;
-    Ok(Some(acquired_from_fetched(
-        item,
-        fetched,
-        prior_etag,
-        prior_last_modified,
-    )))
+    let is_pdf = !matches!(fetched.status, 404 | 410) && super::pdf::is_pdf(&fetched);
+    if is_pdf {
+        fetched.content = super::pdf::text_content(item, &fetched.content).await?;
+    }
+    let mut acquired = acquired_from_fetched(item, fetched, prior_etag, prior_last_modified);
+    if is_pdf {
+        acquired.manifest_item.content_kind = Some(ContentKind::PlainText);
+    }
+    Ok(Some(acquired))
 }
 
 /// Statuses whose body is an error page. A 404/410 is a confirmed removal,
@@ -272,7 +275,7 @@ pub(super) fn build_fetch_request(
     }
 }
 
-fn header_value(headers: &RedactedHeaders, name: &str) -> Option<String> {
+pub(super) fn header_value(headers: &RedactedHeaders, name: &str) -> Option<String> {
     headers
         .headers
         .iter()

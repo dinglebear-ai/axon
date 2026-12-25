@@ -307,12 +307,16 @@ impl ChromeRenderProvider {
             let mut metadata = request.metadata;
             metadata.remove("web_title");
             metadata.remove("web_status");
+            metadata.remove("web_content_type");
             if let Some(status) = result
                 .payload
                 .get("status_code")
                 .and_then(serde_json::Value::as_u64)
             {
                 metadata.insert("web_status".into(), serde_json::json!(status));
+            }
+            if let Some(content_type) = result.payload["content_type"].as_str() {
+                metadata.insert("web_content_type".into(), content_type.into());
             }
             if let Some(title) = result
                 .payload

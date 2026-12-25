@@ -459,7 +459,7 @@ async fn auto_switch_re_renders_with_chrome_when_thin() {
 }
 
 #[tokio::test]
-async fn auto_switch_pdf_url_bypasses_renderer_and_preserves_binary_content() {
+async fn auto_switch_pdf_url_bypasses_renderer_and_never_yields_binary_content() {
     let _loopback = axon_core::http::LoopbackGuard::allow();
     let server = MockServer::start_async().await;
     server
@@ -474,29 +474,17 @@ async fn auto_switch_pdf_url_bypasses_renderer_and_preserves_binary_content() {
     let fetch = HttpFetchProvider::new(HttpFetchConfig::default());
     let render = FakeAdapterProviders::new();
     let url = format!("{}/agenda.PDF?download=1#page=1", server.base_url());
-    let acquired = require_item(
-        acquire_item(
-            &fetch,
-            &render,
-            &item(&url),
-            &opts(RenderMode::AutoSwitch, 5),
-        )
-        .await
-        .unwrap(),
-        "PDF fetch should not be skipped",
-    );
+    let error = acquire_item(
+        &fetch,
+        &render,
+        &item(&url),
+        &opts(RenderMode::AutoSwitch, 5),
+    )
+    .await
+    .expect_err("a broken PDF has no document");
 
     assert!(render.calls().await.is_empty());
-    assert_eq!(
-        acquired.manifest_item.content_kind,
-        Some(ContentKind::BinaryMetadata)
-    );
-    assert!(matches!(
-        acquired.content_ref,
-        ContentRef::InlineBytes { .. }
-    ));
-    assert_eq!(acquired.metadata["web_fetch_method"], "http_fetch");
-    assert_eq!(acquired.metadata["web_render_bypass_reason"], "pdf_uri");
+    assert!(error.code.to_string().starts_with("web.pdf."), "{error}");
 }
 
 #[test]

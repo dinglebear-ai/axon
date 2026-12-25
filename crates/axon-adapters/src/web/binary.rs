@@ -4,7 +4,9 @@ use axon_api::source::{ApiError, ErrorStage, ManifestItem};
 
 use crate::adapter::Result;
 
-pub(super) fn uri_has_pdf_path(uri: &str) -> bool {
+pub(super) const BINARY_PAYLOAD: &str = "web.render.binary_payload";
+
+pub(crate) fn uri_has_pdf_path(uri: &str) -> bool {
     let path = uri.split(['?', '#']).next().unwrap_or(uri);
     path.to_ascii_lowercase().ends_with(".pdf")
 }
@@ -23,8 +25,12 @@ pub(super) fn reject_binary_rendered_payload(item: &ManifestItem, content: &str)
         return Ok(());
     }
 
-    Err(ApiError::new(
-        "web.render.binary_payload",
+    Err(binary_payload_error(item).with_context("sample_bytes", sample.len().to_string()))
+}
+
+pub(super) fn binary_payload_error(item: &ManifestItem) -> ApiError {
+    ApiError::new(
+        BINARY_PAYLOAD,
         ErrorStage::Fetching,
         "render provider returned binary content as markdown",
     )
@@ -33,5 +39,4 @@ pub(super) fn reject_binary_rendered_payload(item: &ManifestItem, content: &str)
         "uri",
         crate::web_engine::engine::url_utils::sanitize_url_for_reporting(&item.canonical_uri),
     )
-    .with_context("sample_bytes", sample.len().to_string()))
 }
