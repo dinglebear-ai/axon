@@ -325,8 +325,8 @@ async fn web_inventory_rebuild_fetch_failure_preserves_committed_generation() {
         .unwrap_err();
     let api = error
         .downcast_ref::<ApiError>()
-        .expect("actionable incomplete refresh error");
-    assert_eq!(api.code.to_string(), "source.refresh.inventory_incomplete");
+        .expect("actionable failed refresh error");
+    assert_eq!(api.code.to_string(), "source.acquire.all_items_failed");
     assert_eq!(
         fixture
             .ledger
