@@ -99,6 +99,35 @@ async fn auto_switch_accepts_a_longer_or_thin_chrome_result_without_warning() {
 }
 
 #[tokio::test]
+async fn auto_switch_tries_chrome_when_the_page_says_it_is_loading() {
+    for shell in [
+        "Portal title\nWorking...\n# Procurement Portal\n* Open Public Opportunities",
+        "A menu that is long enough on its own\n**Loading\u{2026}**",
+        "Please wait\nA footer that is long enough on its own",
+    ] {
+        // A finished page counts even when it is shorter than the loading one.
+        for page in [
+            "Portal title\n| Bid 12 | Roof repair | Closes January 9 | and more rows |",
+            "Bid 12",
+        ] {
+            let acquired = auto_switch(shell, Some(page))
+                .await
+                .expect("chrome result");
+            assert_eq!(text(&acquired), page, "{shell}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn auto_switch_keeps_pages_that_only_mention_loading() {
+    let article = "Loading dock repairs start Monday\nCrews are working on Main Street";
+    let acquired = auto_switch(article, None)
+        .await
+        .expect("http result");
+    assert_eq!(text(&acquired), article);
+}
+
+#[tokio::test]
 async fn empty_successful_render_is_an_error() {
     let error = auto_switch("", Some(" \n"))
         .await
@@ -124,4 +153,31 @@ async fn chrome_failure_warning_keeps_the_cause_and_redacts_the_url() {
     let message = &acquired.warnings[0].message;
     assert!(message.contains("chrome unreachable"), "{message}");
     assert!(!message.contains("secret"), "{message}");
+}
+
+#[tokio::test]
+async fn html_format_returns_the_rendered_html() {
+    for (format, kind, expected) in [
+        (
+            "rawHtml",
+            ContentKind::Html,
+            "<table><tr><td>Bid 12</td></tr></table>",
+        ),
+        ("markdown", ContentKind::Markdown, "Bid 12"),
+    ] {
+        let mut metadata = MetadataMap::new();
+        metadata.insert("format".into(), serde_json::json!(format));
+        let request = build_render_request(&item(), RenderMode::Chrome, None, metadata);
+        let mut rendered = RenderProvider::render(&FakeAdapterProviders::new(), request)
+            .await
+            .expect("rendered");
+        rendered.markdown = "Bid 12".into();
+        rendered.html = Some("<table><tr><td>Bid 12</td></tr></table>".into());
+        let acquired = acquired_from_rendered(&item(), rendered, "chrome").expect("acquired");
+        assert_eq!(acquired.manifest_item.content_kind, Some(kind));
+        let ContentRef::InlineText { text } = acquired.content_ref else {
+            panic!("inline text expected");
+        };
+        assert_eq!(text, expected);
+    }
 }

@@ -54,6 +54,11 @@ pub(crate) fn apply_spider_browser_defaults_with_timeout(
     website.with_wait_for_idle_network0(Some(spider::configuration::WaitForIdleNetwork::new(
         Some(Duration::from_secs(cfg.chrome_network_idle_timeout_secs)),
     )));
+    // Script-rendered pages go quiet on the network before they draw the result.
+    website.with_wait_for_idle_dom(Some(WaitForSelector::new(
+        Some(Duration::from_secs(cfg.chrome_network_idle_timeout_secs)),
+        "body".to_string(),
+    )));
     let default_timeout_ms = cfg
         .chrome_network_idle_timeout_secs
         .saturating_add(30)

@@ -28,7 +28,10 @@ pub(super) async fn acquire_via_auto_switch(
         ))
         .await
         .map_err(|error| page_error(item, error))?;
-    if rendered_is_missing(&first) || first.markdown.chars().count() >= min_markdown_chars {
+    if rendered_is_missing(&first)
+        || (first.markdown.chars().count() >= min_markdown_chars
+            && !says_it_is_loading(&first.markdown))
+    {
         return Ok(AcquiredItem {
             item: Some(acquired_from_rendered(item, first, "auto_switch_http")?),
             warnings,
@@ -144,7 +147,12 @@ pub(super) fn acquired_from_rendered(
     }
     reject_binary_rendered_payload(item, &rendered.markdown)?;
     let mut manifest_item = item.clone();
-    manifest_item.content_kind = Some(ContentKind::Markdown);
+    if let Some(html) = requested_html(&mut rendered) {
+        rendered.markdown = html;
+        manifest_item.content_kind = Some(ContentKind::Html);
+    } else {
+        manifest_item.content_kind = Some(ContentKind::Markdown);
+    }
     manifest_item.content_hash = Some(super::manifest_items::content_ref_hash(
         &ContentRef::InlineText {
             text: rendered.markdown.clone(),
@@ -194,6 +202,28 @@ pub(super) fn acquired_from_rendered(
     })
 }
 
+/// The page's HTML when the caller asked for it instead of markdown.
+fn requested_html(rendered: &mut RenderedResource) -> Option<String> {
+    let format = rendered.metadata.get("format")?.as_str()?;
+    matches!(format, "html" | "rawHtml")
+        .then(|| rendered.html.take())
+        .flatten()
+}
+
+/// Whether a line holds nothing but a loading message, as on pages whose
+/// content arrives by script. Prose that only mentions loading doesn't match.
+fn says_it_is_loading(markdown: &str) -> bool {
+    markdown.lines().any(|line| {
+        let line = line
+            .trim_matches(|c: char| !c.is_alphabetic())
+            .to_lowercase();
+        matches!(
+            line.as_str(),
+            "loading" | "working" | "please wait" | "loading please wait"
+        )
+    })
+}
+
 fn rendered_is_missing(rendered: &RenderedResource) -> bool {
     matches!(rendered_status(rendered), Some(404 | 410))
 }
@@ -211,9 +241,14 @@ fn content_chars(rendered: &RenderedResource) -> usize {
 
 /// Whether the HTTP render is the better result. A Chrome 404/410 is still
 /// accepted, because it confirms the page is gone.
+/// A finished page may be shorter than the shell that said it was loading.
 fn chrome_returned_less(http: &RenderedResource, chrome: &RenderedResource) -> bool {
     let http_chars = content_chars(http);
-    http_chars > 0 && !rendered_is_missing(chrome) && content_chars(chrome) < http_chars
+    let chrome_chars = content_chars(chrome);
+    http_chars > 0
+        && !rendered_is_missing(chrome)
+        && (chrome_chars == 0
+            || (chrome_chars < http_chars && !says_it_is_loading(&http.markdown)))
 }
 
 fn reject_empty_render(item: &ManifestItem, rendered: &RenderedResource) -> Result<()> {
