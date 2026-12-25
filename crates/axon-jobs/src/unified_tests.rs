@@ -1890,7 +1890,7 @@ async fn control_operations_cancel_retry_recover_cleanup_and_list_artifacts() {
         "job_artifacts",
     ] {
         let sql = format!("SELECT COUNT(*) FROM {table} WHERE job_id = ?");
-        let remaining = sqlx::query_scalar::<_, i64>(&sql)
+        let remaining = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql))
             .bind(running.job_id.0.to_string())
             .fetch_one(&store.pool)
             .await
@@ -2088,7 +2088,7 @@ async fn delete_jobs_deletes_terminal_rows_skips_live_rows_and_reports_missing()
         "job_artifacts",
     ] {
         let sql = format!("SELECT COUNT(*) FROM {table} WHERE job_id = ?");
-        let remaining = sqlx::query_scalar::<_, i64>(&sql)
+        let remaining = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql))
             .bind(terminal.job_id.0.to_string())
             .fetch_one(&store.pool)
             .await

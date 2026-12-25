@@ -28,7 +28,7 @@ impl SqliteUnifiedJobStore {
         let limit = clamp_page_limit(request.limit);
         sql.push_str(" ORDER BY sequence ASC LIMIT ");
         sql.push_str(&(limit + 1).to_string());
-        let rows = sqlx::query(&sql)
+        let rows = sqlx::query(sqlx::AssertSqlSafe(sql))
             .bind(request.job_id.0.to_string())
             .fetch_all(&self.pool)
             .await

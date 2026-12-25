@@ -224,7 +224,10 @@ async fn count_sqlite_legacy_rows(path: &std::path::Path) -> Result<u64, String>
         }
         // Fixed allowlist table names — not user input.
         let sql = format!("SELECT COUNT(*) FROM \"{table}\"");
-        let count: i64 = sqlx::query_scalar(&sql).fetch_one(&pool).await.unwrap_or(0);
+        let count: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+            .fetch_one(&pool)
+            .await
+            .unwrap_or(0);
         total = total.saturating_add(count.max(0) as u64);
     }
     pool.close().await;

@@ -62,9 +62,9 @@ pub(super) fn append_job_filters(
 }
 
 pub(super) fn bind_job_filters<'q>(
-    mut query: Query<'q, Sqlite, SqliteArguments<'q>>,
+    mut query: Query<'q, Sqlite, SqliteArguments>,
     bindings: &'q JobFilterBindings,
-) -> Query<'q, Sqlite, SqliteArguments<'q>> {
+) -> Query<'q, Sqlite, SqliteArguments> {
     if let Some(source_id) = bindings.source_id.as_deref() {
         query = query.bind(source_id);
     }

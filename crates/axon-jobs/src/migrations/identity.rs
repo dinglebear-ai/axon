@@ -413,8 +413,11 @@ async fn foreign_key_inventory(
     let tables = table_inventory(connection).await?;
     let mut actual = BTreeSet::new();
     for table in tables {
-        let sql = format!("PRAGMA foreign_key_list('{table}')");
-        for row in sqlx::query(&sql).fetch_all(&mut *connection).await? {
+        let rows = sqlx::query("SELECT * FROM pragma_foreign_key_list(?)")
+            .bind(&table)
+            .fetch_all(&mut *connection)
+            .await?;
+        for row in rows {
             actual.insert((
                 table.clone(),
                 row.get::<String, _>("from"),
@@ -444,7 +447,7 @@ fn canonical_foreign_key_inventory() -> BTreeSet<ForeignKeyIdentity> {
 
 async fn pragma_names(
     connection: &mut SqliteConnection,
-    sql: &str,
+    sql: &'static str,
     column: &str,
 ) -> Result<BTreeSet<String>, sqlx::Error> {
     Ok(sqlx::query(sql)

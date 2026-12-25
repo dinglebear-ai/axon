@@ -43,8 +43,22 @@ sha2 = "0.10"
 # Axon web-engine crawl transport (Spider-based HTTP/Chrome crawl, manifest,
 # sitemap, screenshot). Relocated in-crate from the former `axon-crawl` crate
 # (issue #298 Wave 2a) — see `crates/axon-adapters/src/web_engine.rs`.
+# The members of spider's `basic` feature, without `disk_native_tls`: its SQLite
+# link cache pins sqlx 0.8, which cannot use a patched SQLite (RUSTSEC-2026-0459).
 spider = { version = "2", default-features = false, features = [
-  "basic",
+  "sync",
+  "cookies",
+  "encoding",
+  "string_interner_buffer_backend",
+  "balance",
+  "real_browser",
+  "adaptive_concurrency",
+  "priority_frontier",
+  "dns_cache",
+  "rate_limit",
+  "request_coalesce",
+  "auto_throttle",
+  "reqwest_native_tls_native_roots",
   "chrome",
   "chrome_intercept",
   "regex",

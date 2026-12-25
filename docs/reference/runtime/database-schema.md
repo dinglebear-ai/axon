@@ -15,7 +15,7 @@ See the family contract for declared output paths.
 | Path | SHA-256 |
 |---|---|
 | `crates/axon-graph/src/migrations` | `sha256:222ae287de4e9bbeb3966b778ae3c68fccac17ab72cf773d6b6b5b6112c3873c` |
-| `crates/axon-jobs/src/migrations` | `sha256:747ea27f11d0c7daca8e6b35a199f9a630f7495dc2eaa21e77b5b198604baebd` |
+| `crates/axon-jobs/src/migrations` | `sha256:7fbfe71f1a0d8d15f19dc2cbeb9b059878d5b05cff87d72a3b10ccdeb1007528` |
 | `crates/axon-ledger/src/migrations` | `sha256:95f984814ad431c9296e239e8b6961259022666c2819d53327953125b3fdc6f3` |
 | `crates/axon-memory/src/migrations` | `sha256:1d08bb6ab6696a4c7e574a3915cd003c270ec427b12ab2e68592aaf686c7958a` |
 | `crates/axon-observe/src/migrations` | `sha256:ae4a86b45a62940c12d472880ab4facf253c284dcc985721d58ae0c8c7f2f723` |

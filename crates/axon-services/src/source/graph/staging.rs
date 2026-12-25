@@ -259,7 +259,7 @@ async fn publish_atomic(
     stage.prepare_activation(&mut connection).await?;
     let mut tx = sqlx::Transaction::<sqlx::Sqlite>::begin(
         &mut *connection,
-        Some(std::borrow::Cow::Borrowed("BEGIN IMMEDIATE")),
+        Some(sqlx::SqlSafeStr::into_sql_str("BEGIN IMMEDIATE")),
     )
     .await?;
     let ledger = axon_ledger::sqlite::SqliteLedgerStore::from_pool(pool.clone());

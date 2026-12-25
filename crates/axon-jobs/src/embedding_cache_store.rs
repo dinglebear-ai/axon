@@ -256,7 +256,7 @@ impl EmbeddingVectorCacheStore for SqliteEmbeddingVectorCacheStore {
     }
 }
 
-fn push_key_bind_list<'a>(query: &mut QueryBuilder<'a, Sqlite>, keys: &'a [String]) {
+fn push_key_bind_list(query: &mut QueryBuilder<Sqlite>, keys: &[String]) {
     let mut separated = query.separated(", ");
     for key in keys {
         separated.push_bind(key);

@@ -182,7 +182,7 @@ async fn commit_publication(
 ) {
     let mut tx = sqlx::Transaction::<sqlx::Sqlite>::begin(
         connection,
-        Some(std::borrow::Cow::Borrowed("BEGIN IMMEDIATE")),
+        Some(sqlx::SqlSafeStr::into_sql_str("BEGIN IMMEDIATE")),
     )
     .await
     .unwrap();

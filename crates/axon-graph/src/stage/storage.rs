@@ -3,7 +3,7 @@ use super::*;
 mod integrity;
 use futures_util::TryStreamExt;
 pub(super) use integrity::digests;
-use sqlx::Row;
+use sqlx::{AssertSqlSafe, Row};
 use std::fs;
 #[cfg(unix)]
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
@@ -111,15 +111,16 @@ pub(super) async fn bound_private_rows(pool: &SqlitePool) -> Result<()> {
         .fetch_one(pool)
         .await
         .map_err(error)?;
-    sqlx::query(&format!(
+    sqlx::query(AssertSqlSafe(format!(
         "PRAGMA max_page_count={}",
         PHYSICAL_STAGE_LIMIT / page_size as u64
-    ))
+    )))
     .execute(pool)
     .await
     .map_err(error)?;
     for (table, _) in TABLES {
-        let columns = sqlx::query(&format!("PRAGMA table_info({table})"))
+        let columns = sqlx::query("SELECT name FROM pragma_table_info(?)")
+            .bind(*table)
             .fetch_all(pool)
             .await
             .map_err(error)?;
@@ -132,7 +133,7 @@ pub(super) async fn bound_private_rows(pool: &SqlitePool) -> Result<()> {
             .collect::<Vec<_>>()
             .join("+");
         for operation in ["INSERT", "UPDATE"] {
-            sqlx::raw_sql(&format!("CREATE TRIGGER stage_bound_{table}_{operation} BEFORE {operation} ON {table} WHEN ({bytes})>{MAX_STORED_ROW_BYTES} BEGIN SELECT RAISE(ABORT,'private graph row exceeds 8 MiB stored window'); END;"))
+            sqlx::raw_sql(AssertSqlSafe(format!("CREATE TRIGGER stage_bound_{table}_{operation} BEFORE {operation} ON {table} WHEN ({bytes})>{MAX_STORED_ROW_BYTES} BEGIN SELECT RAISE(ABORT,'private graph row exceeds 8 MiB stored window'); END;")))
                 .execute(pool).await.map_err(error)?;
         }
     }
@@ -186,7 +187,8 @@ pub(super) async fn seed(
     let mut target = scratch.begin().await.map_err(error)?;
     let mut charged = 0u64;
     for (table, key) in TABLES {
-        let cols = sqlx::query(&format!("PRAGMA table_info({table})"))
+        let cols = sqlx::query("SELECT name FROM pragma_table_info(?)")
+            .bind(*table)
             .fetch_all(&mut *snapshot)
             .await
             .map_err(error)?
@@ -215,7 +217,9 @@ pub(super) async fn seed(
         let query = format!(
             "SELECT {key} AS row_key,CASE WHEN ({row_bytes})<={MAX_STORED_ROW_BYTES} THEN json_object({objects}) END AS image FROM {table} WHERE {filter}"
         );
-        let q = sqlx::query(&query).bind(&ids_json).bind(&edges_json);
+        let q = sqlx::query(AssertSqlSafe(query))
+            .bind(&ids_json)
+            .bind(&edges_json);
         let mut rows = q.fetch(&mut *snapshot);
         let extracts = cols
             .iter()
@@ -294,7 +298,8 @@ pub(super) fn summary(source: &SourceId, candidates: &[GraphCandidate]) -> Graph
 }
 pub(super) async fn bulk_apply(conn: &mut SqliteConnection) -> Result<()> {
     for (table, _) in TABLES {
-        let cols = sqlx::query(&format!("PRAGMA main.table_info({table})"))
+        let cols = sqlx::query("SELECT name FROM pragma_table_info(?, 'main')")
+            .bind(*table)
             .fetch_all(&mut *conn)
             .await
             .map_err(error)?
@@ -322,7 +327,7 @@ pub(super) async fn bulk_apply(conn: &mut SqliteConnection) -> Result<()> {
             .map(|c| format!("{table}.{c} IS NOT excluded.{c}"))
             .collect::<Vec<_>>()
             .join(" OR ");
-        sqlx::query(&format!("INSERT INTO main.{table} SELECT * FROM axon_stage.{table} WHERE true ON CONFLICT({}) DO UPDATE SET {updates} WHERE {changed}",keys.join(","))).execute(&mut *conn).await.map_err(error)?;
+        sqlx::query(AssertSqlSafe(format!("INSERT INTO main.{table} SELECT * FROM axon_stage.{table} WHERE true ON CONFLICT({}) DO UPDATE SET {updates} WHERE {changed}",keys.join(",")))).execute(&mut *conn).await.map_err(error)?;
     }
     Ok(())
 }
@@ -415,10 +420,10 @@ async fn insert_seed_batch(
 ) -> Result<()> {
     let json = serde_json::to_string(images)
         .map_err(|_| graph_storage_error("graph seed batch serialization failed"))?;
-    sqlx::query(&format!(
+    sqlx::query(AssertSqlSafe(format!(
         "INSERT OR IGNORE INTO {table}({}) SELECT {extracts} FROM json_each(?)",
         cols.join(",")
-    ))
+    )))
     .bind(json)
     .execute(target)
     .await
@@ -435,7 +440,10 @@ pub(super) async fn disable_private_revision_triggers(pool: &SqlitePool) -> Resu
             ));
         }
     }
-    sqlx::raw_sql(&sql).execute(pool).await.map_err(error)?;
+    sqlx::raw_sql(AssertSqlSafe(sql))
+        .execute(pool)
+        .await
+        .map_err(error)?;
     Ok(())
 }
 

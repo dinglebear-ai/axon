@@ -35,7 +35,7 @@ resolver = "2"
 # `axon` package keeps an explicit `version` too (the release checker reads it as
 # a string); `cargo xtask bump-version patch --component cli` moves both in lockstep.
 [workspace.package]
-version = "7.5.1"
+version = "7.5.2"
 edition = "2024"
 rust-version = "1.97.1"
 keywords = ["rag", "mcp", "qdrant", "embeddings", "crawler"]
@@ -74,19 +74,16 @@ private_intra_doc_links = "warn"
 redundant_explicit_links = "warn"
 unescaped_backticks = "warn"
 
-# Override lab-auth from the git source with a local vendored copy that uses
-# rusqlite 0.32 (libsqlite3-sys 0.30) instead of rusqlite 0.39 (libsqlite3-sys
-# 0.37). Both libsqlite3-sys versions declare `links = "sqlite3"`, which Cargo
-# forbids when two different versions of a links-crate coexist in the same
-# build graph. sqlx-sqlite 0.8 pins libsqlite3-sys = "0.30.1", so using
-# rusqlite 0.32 here resolves to the same libsqlite3-sys version and eliminates
-# the conflict.
+# Override lab-auth from the git source with the in-repo copy, so its rusqlite
+# (0.41) resolves to the same libsqlite3-sys (0.39) as sqlx-sqlite 0.9.1.
+# libsqlite3-sys declares `links = "sqlite3"`, and Cargo allows only one version
+# of a links crate in a build graph.
 [patch."https://github.com/dinglebear-ai/labby.git"]
 lab-auth = { path = "vendor/lab-auth" }
 
 [package]
 name = "axon"
-version = "7.5.1"
+version = "7.5.2"
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true

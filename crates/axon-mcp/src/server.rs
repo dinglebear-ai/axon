@@ -80,7 +80,7 @@ use rmcp::{
         CallToolRequestParams, CallToolResponse, CallToolResult, CancelTaskParams, GetTaskParams,
         GetTaskResult, InitializeRequestParams, InitializeResult, ListResourcesResult,
         ListToolsResult, PaginatedRequestParams, ReadResourceRequestParams, ReadResourceResponse,
-        RequestMetaObject, ServerInfo, TASKS_EXTENSION_ID, Tool, UpdateTaskParams,
+        RequestMetaObject, ServerConfig, TASKS_EXTENSION_ID, Tool, UpdateTaskParams,
     },
     service::RequestContext,
     tool, tool_router,
@@ -407,7 +407,7 @@ impl ServerHandler for AxonMcpServer {
         handler_meta::initialize(self, request).await
     }
 
-    fn get_info(&self) -> ServerInfo {
+    fn get_info(&self) -> ServerConfig {
         handler_meta::get_info(self)
     }
 

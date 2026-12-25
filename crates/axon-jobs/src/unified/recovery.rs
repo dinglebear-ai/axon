@@ -59,7 +59,7 @@ impl SqliteUnifiedJobStore {
               job_id ASC LIMIT ",
         );
         sql.push_str(&limit.to_string());
-        let mut query = sqlx::query(&sql);
+        let mut query = sqlx::query(sqlx::AssertSqlSafe(sql));
         if let Some(cutoff) = cutoff.as_ref() {
             query = query.bind(cutoff.0.as_str());
         }

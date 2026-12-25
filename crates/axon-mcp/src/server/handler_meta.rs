@@ -7,7 +7,7 @@ use rmcp::{
     model::{
         ExtensionCapabilities, InitializeRequestParams, InitializeResult, ListResourcesResult,
         MetaObject, PaginatedRequestParams, ReadResourceRequestParams, ReadResourceResult,
-        Resource, ResourceContents, ServerCapabilities, ServerInfo,
+        Resource, ResourceContents, ServerCapabilities, ServerConfig,
     },
     service::RequestContext,
 };
@@ -97,9 +97,9 @@ pub(super) async fn initialize(
         .with_instructions(info.instructions.unwrap_or_default()))
 }
 
-pub(super) fn get_info(server: &AxonMcpServer) -> ServerInfo {
+pub(super) fn get_info(server: &AxonMcpServer) -> ServerConfig {
     tracing::info!("mcp_app get_info called — client connected");
-    let mut info = ServerInfo::default();
+    let mut info = ServerConfig::default();
     info.instructions = Some(format!(
         "{}\n{}",
         projection_instructions(server),

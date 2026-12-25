@@ -172,7 +172,7 @@ pub async fn ensure_schema(pool: &SqlitePool) -> Result<(), axon_api::source::Ap
         .await
         .map_err(|e| graph_storage_error(format!("failed to enable foreign keys: {e}")))?;
     for stmt in SCHEMA {
-        sqlx::query(stmt)
+        sqlx::query(*stmt)
             .execute(pool)
             .await
             .map_err(|e| graph_storage_error(format!("failed to run graph migration: {e}")))?;

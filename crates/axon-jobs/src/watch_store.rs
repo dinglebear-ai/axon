@@ -261,7 +261,7 @@ impl WatchStore for SqliteWatchStore {
             where_sql.push_str(" AND (created_at < ? OR (created_at = ? AND watch_id < ?))");
         }
         let count_sql = format!("SELECT COUNT(*) FROM axon_source_watches{where_sql}");
-        let mut count_query = sqlx::query_scalar::<_, i64>(&count_sql);
+        let mut count_query = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(count_sql));
         if let Some(enabled) = request.enabled {
             count_query = count_query.bind(if enabled { 1 } else { 0 });
         }
@@ -287,7 +287,7 @@ impl WatchStore for SqliteWatchStore {
             "SELECT * FROM axon_source_watches{where_sql} \
              ORDER BY created_at DESC, watch_id DESC LIMIT ?"
         );
-        let mut query = sqlx::query(&list_sql);
+        let mut query = sqlx::query(sqlx::AssertSqlSafe(list_sql));
         if let Some(enabled) = request.enabled {
             query = query.bind(if enabled { 1 } else { 0 });
         }
@@ -375,7 +375,7 @@ impl WatchStore for SqliteWatchStore {
             sql.push_str(" AND (r.created_at < ? OR (r.created_at = ? AND r.id < ?))");
         }
         sql.push_str(" ORDER BY r.created_at DESC, r.id DESC LIMIT ?");
-        let mut query = sqlx::query(&sql).bind(&request.watch_id.0);
+        let mut query = sqlx::query(sqlx::AssertSqlSafe(sql)).bind(&request.watch_id.0);
         if let Some(status) = request.status {
             let status = serde_json::to_value(status)
                 .ok()

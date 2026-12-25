@@ -1,10 +1,9 @@
 //! RAII guard for SQLite `BEGIN IMMEDIATE` write transactions.
 
-use std::borrow::Cow;
 use std::ops::{Deref, DerefMut};
 use std::time::{Duration, Instant};
 
-use sqlx::{Sqlite, SqliteConnection, SqlitePool, Transaction};
+use sqlx::{SqlSafeStr, Sqlite, SqliteConnection, SqlitePool, Transaction};
 
 use super::{SqliteWriteGate, SqliteWriteGuard};
 
@@ -27,7 +26,7 @@ impl ImmediateTx {
                 "sqlite: connection checkout blocked"
             );
         }
-        let tx = Transaction::begin(conn, Some(Cow::Borrowed("BEGIN IMMEDIATE"))).await?;
+        let tx = Transaction::begin(conn, Some("BEGIN IMMEDIATE".into_sql_str())).await?;
         Ok(Self {
             tx,
             _write_guard: None,
