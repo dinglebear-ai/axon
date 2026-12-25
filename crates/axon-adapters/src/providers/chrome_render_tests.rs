@@ -659,3 +659,28 @@ async fn unresolvable_host_is_a_retryable_dns_error() {
     assert!(error.retryable);
     assert!(!error.to_string().contains("SSRF"), "{error}");
 }
+
+/// A polite crawl sends `fetch_retries: 0`: Spider must not ask again after a
+/// site refused, and the caller must learn the status.
+#[tokio::test]
+async fn render_request_can_turn_off_retries_and_reports_the_refusal() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = MockServer::start_async().await;
+    for status in [403, 429] {
+        let refused = server
+            .mock_async(|when, then| {
+                when.path(format!("/{status}"));
+                then.status(status).body("go away");
+            })
+            .await;
+        let mut request = request(server.url(format!("/{status}")), RenderMode::Http);
+        request
+            .metadata
+            .insert("fetch_retries".to_string(), serde_json::json!(0));
+
+        let error = provider().render(request).await.expect_err("refused");
+
+        assert_eq!(error.details.get("status"), Some(&status.to_string()));
+        assert_eq!(refused.calls_async().await, 1, "HTTP {status}");
+    }
+}

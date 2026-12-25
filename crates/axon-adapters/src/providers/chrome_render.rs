@@ -186,6 +186,8 @@ impl ChromeRenderProvider {
                 .as_ref()
                 .map(|artifact| automation_script_path(&artifact.uri)),
             chrome_user_agent: string_value("user_agent"),
+            fetch_retries: u64_value("fetch_retries")
+                .map_or_else(|| Config::default().fetch_retries, |value| value as usize),
             ..Config::default()
         };
         if let Some(remote_url) = &self.config.chrome_remote_url {
