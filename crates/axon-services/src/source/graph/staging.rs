@@ -151,7 +151,8 @@ async fn eligible_manifest(
         let states = dispositions.get(&item.source_item_key).ok_or_else(|| ApiError::new(
             "graph.publication_status_unknown", ErrorStage::Graphing,
             "staging cannot establish final item disposition; inspect document statuses before retry",
-        ).with_source_id(manifest.source_id.0.clone()))?;
+        ).with_source_id(manifest.source_id.0.clone())
+            .with_source_item_key(item.source_item_key.0.clone()))?;
         if states.is_empty()
             || states.iter().any(|s| {
                 !matches!(
@@ -169,6 +170,8 @@ async fn eligible_manifest(
                 ErrorStage::Graphing,
                 "graph item disposition is not final; inspect document statuses before retry",
             )
+            .with_source_id(manifest.source_id.0.clone())
+            .with_source_item_key(item.source_item_key.0.clone())
             .into());
         }
     }
