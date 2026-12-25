@@ -16,6 +16,23 @@ where
     Fut: Future<Output = anyhow::Result<MaterializedSource>> + Send + 'a,
 {
     let source_id = input.plan.route.source.source_id.clone();
+    // Take the lease before touching the summary: a rejected refresh must not
+    // overwrite the state that the active job owns.
+    let lease = runtime
+        .ledger
+        .acquire_lease(LeaseRequest {
+            lease_key: format!("source:{}", source_id.0),
+            owner_id: input.owner_id.to_string(),
+            ttl_seconds: SOURCE_LEASE_TTL_SECONDS,
+            job_id: Some(input.plan.job_id),
+            metadata: MetadataMap::new(),
+        })
+        .await?
+        .ok_or_else(|| already_running(&source_id))?;
+    let mut release_on_error = ReleaseOnCancellation {
+        ledger: runtime.ledger.clone(),
+        lease: Some(lease.clone()),
+    };
     let previous = runtime.ledger.get_source(source_id.clone()).await?;
     // Upsert the source BEFORE job status: jobs.source_id references sources.
     // Otherwise a foreign-key error can mask the original source failure.
@@ -40,17 +57,7 @@ where
         "acquiring source lease",
     )
     .await?;
-    let lease = runtime
-        .ledger
-        .acquire_lease(LeaseRequest {
-            lease_key: format!("source:{}", source_id.0),
-            owner_id: input.owner_id.to_string(),
-            ttl_seconds: SOURCE_LEASE_TTL_SECONDS,
-            job_id: Some(input.plan.job_id),
-            metadata: MetadataMap::new(),
-        })
-        .await?
-        .ok_or_else(|| anyhow::anyhow!("source refresh already running for {}", source_id.0))?;
+    release_on_error.lease = None;
     let result = maintain(
         runtime.ledger.clone(),
         &lease,
@@ -83,6 +90,20 @@ where
         (Ok(_), Err(summary)) => Err(summary),
     };
     merge_source_and_release(runtime, result, release).await
+}
+
+fn already_running(source_id: &SourceId) -> ApiError {
+    let mut error = ApiError::new(
+        "source.refresh.already_running",
+        ErrorStage::Leasing,
+        format!(
+            "source refresh already running for {}; retry after the active job finishes",
+            source_id.0
+        ),
+    )
+    .with_source_id(source_id.0.clone());
+    error.retryable = true;
+    error
 }
 
 /// Renew independently of pipeline polling, including while a provider holds
