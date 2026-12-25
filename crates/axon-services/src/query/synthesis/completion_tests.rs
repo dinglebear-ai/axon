@@ -315,3 +315,28 @@ async fn judge_llm_non_streaming_with_runner_builds_completion_request() {
             .stream(false)
     );
 }
+
+fn stream_in_small_pieces(answer: &str) -> (String, bool) {
+    let mut state = StreamProcessorState::default();
+    for piece in answer.as_bytes().chunks(4) {
+        let piece = std::str::from_utf8(piece).unwrap();
+        if process_one_delta(&mut state, piece, false, false).is_err() {
+            break;
+        }
+    }
+    (state.answer, state.repeat_guard_triggered)
+}
+
+#[test]
+fn one_sources_section_arriving_in_small_pieces_is_not_a_repeat() {
+    let answer = "Two hospitals are building.\n\n## Sources\n- [S1] First\n- [S2] Second\n";
+    assert_eq!(stream_in_small_pieces(answer), (answer.to_string(), false));
+}
+
+#[test]
+fn second_sources_section_arriving_in_small_pieces_is_cut() {
+    let first = "Answer.\n\n## Sources\n- [S1] First\n";
+    let (answer, stopped) = stream_in_small_pieces(&format!("{first}\n## Sources\n- [S1] First\n"));
+    assert!(stopped);
+    assert_eq!(answer, first);
+}

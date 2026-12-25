@@ -124,8 +124,12 @@ fn check_sources_repetition(
     search_from: usize,
     first_sources_pos: &mut Option<usize>,
 ) -> Option<usize> {
-    let haystack = answer.get(search_from..).unwrap_or("").to_ascii_lowercase();
     let needle = "\n## sources";
+    // `search_from` overlaps the previous delta, so step past the first section
+    // or it is found again and mistaken for a repeat.
+    let search_from =
+        first_sources_pos.map_or(search_from, |first| search_from.max(first + needle.len()));
+    let haystack = answer.get(search_from..).unwrap_or("").to_ascii_lowercase();
     if let Some(rel) = haystack.find(needle) {
         let abs = search_from + rel;
         match *first_sources_pos {
