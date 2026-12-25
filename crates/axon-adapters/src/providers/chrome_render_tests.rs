@@ -583,20 +583,20 @@ async fn render_chrome_mode_runs_automation_script_against_a_live_browser() {
 }
 
 #[tokio::test]
-async fn render_sends_custom_headers_and_user_agent_without_echoing_them() {
+async fn render_sends_the_user_agent_but_never_request_headers() {
     let server = MockServer::start_async().await;
     let page = server
         .mock_async(|when, then| {
             when.method(GET)
-                .path("/private")
-                .header("x-api-key", "render-secret")
+                .path("/page")
+                .header_missing("x-api-key")
                 .header("user-agent", "Custom/1.0");
             then.status(200)
                 .header("content-type", "text/html")
-                .body("<html><body><p>private page</p></body></html>");
+                .body("<html><body><p>public page</p></body></html>");
         })
         .await;
-    let mut request = request(format!("{}/private", server.base_url()), RenderMode::Http);
+    let mut request = request(format!("{}/page", server.base_url()), RenderMode::Http);
     request.metadata.insert(
         "headers".to_string(),
         serde_json::json!({ "X-Api-Key": "render-secret" }),
@@ -609,15 +609,10 @@ async fn render_sends_custom_headers_and_user_agent_without_echoing_them() {
     let rendered = provider()
         .render(request)
         .await
-        .expect("the page requires the custom header");
+        .expect("the page must be asked for without the custom header");
 
     assert!(page.calls_async().await > 0);
-    assert!(rendered.markdown.contains("private page"));
-    assert!(
-        !serde_json::to_string(&rendered.metadata)
-            .unwrap()
-            .contains("render-secret")
-    );
+    assert!(rendered.markdown.contains("public page"));
 }
 
 #[tokio::test]

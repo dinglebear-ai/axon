@@ -141,7 +141,6 @@ pub(super) fn render_metadata(values: &MetadataMap) -> MetadataMap {
         "chrome_screenshot",
         "format",
         "output_dir",
-        "headers",
         "user_agent",
     ];
     MetadataMap(

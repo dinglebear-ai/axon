@@ -239,7 +239,7 @@ fn render_metadata_carries_only_render_provider_options() {
 }
 
 #[test]
-fn render_metadata_carries_request_headers_and_user_agent() {
+fn render_metadata_carries_the_user_agent_but_never_request_headers() {
     let values: MetadataMap = serde_json::from_value(json!({
         "headers": { "X-Api-Key": "k" },
         "user_agent": "Custom/1.0"
@@ -248,6 +248,6 @@ fn render_metadata_carries_request_headers_and_user_agent() {
 
     let metadata = render_metadata(&values);
 
-    assert_eq!(metadata.get("headers"), Some(&json!({ "X-Api-Key": "k" })));
+    assert_eq!(metadata.get("headers"), None);
     assert_eq!(metadata.get("user_agent"), Some(&json!("Custom/1.0")));
 }

@@ -186,7 +186,6 @@ impl ChromeRenderProvider {
                 .as_ref()
                 .map(|artifact| automation_script_path(&artifact.uri)),
             chrome_user_agent: string_value("user_agent"),
-            custom_headers: header_lines(&request.metadata),
             ..Config::default()
         };
         if let Some(remote_url) = &self.config.chrome_remote_url {
@@ -308,8 +307,6 @@ impl ChromeRenderProvider {
             let mut metadata = request.metadata;
             metadata.remove("web_title");
             metadata.remove("web_status");
-            // Request headers can carry credentials; never echo them.
-            metadata.remove("headers");
             if let Some(status) = result
                 .payload
                 .get("status_code")
@@ -345,7 +342,6 @@ impl ChromeRenderProvider {
 
 #[path = "chrome_render/modes.rs"]
 mod modes;
-use modes::header_lines;
 pub(crate) use modes::{map_core_render_mode, map_render_mode};
 
 #[path = "chrome_render/failure.rs"]

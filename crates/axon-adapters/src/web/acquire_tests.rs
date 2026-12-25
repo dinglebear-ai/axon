@@ -897,6 +897,76 @@ fn provider_message_survives_url_redaction() {
     );
 }
 
+/// Records what each provider was asked for.
+#[derive(Default)]
+struct RecordingProviders(std::sync::Mutex<Vec<String>>);
+
+#[async_trait::async_trait]
+impl RenderProvider for RecordingProviders {
+    async fn render(&self, request: RenderRequest) -> Result<RenderedResource> {
+        let seen = serde_json::to_string(&request).unwrap();
+        self.0.lock().unwrap().push(seen);
+        RenderProvider::render(&FakeAdapterProviders::new(), request).await
+    }
+    async fn capabilities(&self) -> Result<ProviderCapability> {
+        RenderProvider::capabilities(&FakeAdapterProviders::new()).await
+    }
+}
+
+#[async_trait::async_trait]
+impl FetchProvider for RecordingProviders {
+    async fn fetch(&self, request: FetchRequest) -> Result<FetchedResource> {
+        let seen = serde_json::to_string(&request).unwrap();
+        self.0.lock().unwrap().push(seen);
+        FetchProvider::fetch(&FakeAdapterProviders::new(), request).await
+    }
+    async fn capabilities(&self) -> Result<ProviderCapability> {
+        FetchProvider::capabilities(&FakeAdapterProviders::new()).await
+    }
+}
+
+#[tokio::test]
+async fn request_headers_reach_only_plain_fetches_and_renders_say_so() {
+    for (mode, uri, sent) in [
+        (RenderMode::Http, "https://example.com/docs", true),
+        (RenderMode::Chrome, "https://example.com/docs", false),
+        (RenderMode::AutoSwitch, "https://example.com/docs", false),
+        (RenderMode::Chrome, "https://example.com/manual.pdf", true),
+    ] {
+        let mut plan = crate::web_tests::web_plan(uri, SourceScope::Page);
+        let values = &mut plan.route.validated_options.values;
+        values.insert("render_mode".into(), serde_json::json!(mode));
+        values.insert("verticals_enabled".into(), serde_json::json!(false));
+        values.insert(
+            "headers".into(),
+            serde_json::json!({ "X-Api-Key": "header-secret" }),
+        );
+        let providers = RecordingProviders::default();
+        let acquired = acquire_item(
+            &providers,
+            &providers,
+            &item(uri),
+            &streaming::acquire_options(&plan),
+        )
+        .await
+        .expect("page");
+
+        let requests = providers.0.into_inner().unwrap();
+        assert!(!requests.is_empty());
+        for request in requests {
+            assert_eq!(request.contains("header-secret"), sent, "{mode:?} {uri}");
+        }
+        let codes: Vec<_> = acquired.warnings.iter().map(|w| w.code.as_str()).collect();
+        let expected: &[&str] = if sent {
+            &[]
+        } else {
+            &["web.render.headers_not_sent"]
+        };
+        assert_eq!(codes, expected, "{mode:?} {uri}");
+        assert!(!format!("{:?}", acquired.warnings).contains("header-secret"));
+    }
+}
+
 /// The real render provider, with Chrome renders served over HTTP so that no
 /// browser is needed. Records the requested modes.
 struct RealRender {

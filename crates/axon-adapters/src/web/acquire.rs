@@ -457,6 +457,12 @@ async fn acquire_item(
         });
     }
 
+    if opts.mode != RenderMode::Http && !opts.headers.is_empty() {
+        let warning = headers_not_sent_warning(item);
+        log_warn(&warning.message);
+        warnings.push(warning);
+    }
+
     match opts.mode {
         RenderMode::Http => {
             let fetched = acquire_via_fetch(fetch, item, opts.cache_policy, &opts.headers).await?;
@@ -491,6 +497,20 @@ async fn acquire_item(
             )
             .await
         }
+    }
+}
+
+/// A renderer would send the headers to every host a page touches, so renders
+/// go without them. The message never names a header or its value.
+fn headers_not_sent_warning(item: &ManifestItem) -> SourceWarning {
+    SourceWarning {
+        code: "web.render.headers_not_sent".to_string(),
+        severity: Severity::Warning,
+        message: "custom request headers were not sent, because a rendered page could pass them \
+                  to other sites; use the http render mode to send them"
+            .to_string(),
+        source_item_key: Some(item.source_item_key.clone()),
+        retryable: false,
     }
 }
 
