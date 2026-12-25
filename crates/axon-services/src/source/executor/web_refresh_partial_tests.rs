@@ -88,6 +88,14 @@ async fn forced_refresh_keeps_a_known_page_that_is_down() {
             .any(|warning| warning.source_item_key.is_some() && warning.degrades_completion())
     );
     assert_eq!(fixture.committed_statuses(&refreshed).await.len(), 2);
+    assert!(
+        refreshed
+            .warnings
+            .iter()
+            .any(|warning| warning.message.contains("kept the previously indexed copy")),
+        "{:?}",
+        refreshed.warnings
+    );
 }
 
 #[tokio::test]

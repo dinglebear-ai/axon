@@ -18,6 +18,7 @@ use axon_api::source::*;
 use crate::LEDGER_GENERATION_RETENTION_COMMITTED;
 use crate::cleanup_debt::{generation_vector_delete_debt, ledger_prune_debt};
 use crate::migration::sqlite_error;
+use crate::sqlite::cleanup::insert_cleanup_debt_once_in_tx;
 use crate::store::Result;
 
 pub(super) async fn ledger_prune_cleanup_debt_in_tx(
@@ -82,6 +83,32 @@ pub(super) async fn ledger_prune_cleanup_debt_in_tx(
         }
     }
     Ok(cleanup_debt)
+}
+
+/// A map of an indexed site leaves its listing on a completed generation that is
+/// never published, so the retention walk above never sees it. It holds no
+/// vectors, and the next completed generation makes it obsolete.
+pub(super) async fn queue_old_map_listings_in_tx(
+    tx: &mut sqlx::SqliteConnection,
+    completed: &SourceGeneration,
+) -> Result<()> {
+    let listings: Vec<String> = sqlx::query_scalar(
+        "SELECT g.generation FROM source_generations g JOIN source_manifests m
+         ON m.source_id = g.source_id AND m.generation = g.generation
+         WHERE g.source_id = ?1 AND g.generation != ?2
+         AND g.published_at IS NULL AND g.status = 'completed'
+         AND json_extract(m.manifest_json, '$.scope') = 'map'",
+    )
+    .bind(&completed.source_id.0)
+    .bind(&completed.generation.0)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(sqlite_error)?;
+    for listing in listings {
+        let debt = ledger_prune_debt(&completed.source_id, &SourceGenerationId::new(listing));
+        insert_cleanup_debt_once_in_tx(tx, debt).await?;
+    }
+    Ok(())
 }
 
 /// Whether `generation` still has unresolved cleanup debt of any kind other

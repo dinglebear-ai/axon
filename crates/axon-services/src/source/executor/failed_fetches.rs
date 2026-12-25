@@ -14,6 +14,11 @@ pub(super) async fn settle(
     attempted: u64,
 ) -> anyhow::Result<generation_state::FinalizedGeneration> {
     let warnings = &finalized.vectorized.warnings;
+    let item_keys = |manifest: &SourceManifest| -> BTreeSet<_> {
+        let items = manifest.items.iter();
+        items.map(|item| item.source_item_key.clone()).collect()
+    };
+    let listed = item_keys(manifest);
     let carried;
     (finalized.diff, carried) = carry_or_drop(
         runtime,
@@ -24,6 +29,21 @@ pub(super) async fn settle(
         attempted,
     )
     .await?;
+    let kept = item_keys(manifest);
+    for warning in &mut finalized.vectorized.warnings {
+        let Some(key) = &warning.source_item_key else {
+            continue;
+        };
+        if carried.contains(key) {
+            warning
+                .message
+                .push_str("; kept the previously indexed copy, which may be out of date");
+        } else if listed.contains(key) && !kept.contains(key) {
+            warning
+                .message
+                .push_str("; left this page out of the index, the next crawl tries it again");
+        }
+    }
     refresh_inventory::validate_rebuilt(runtime.ledger.as_ref(), manifest, &carried).await?;
     Ok(finalized)
 }

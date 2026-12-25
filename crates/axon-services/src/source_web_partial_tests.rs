@@ -291,6 +291,15 @@ async fn map_after_crawl_lists_urls_and_leaves_crawled_pages_live() {
     let recrawled = site.run(request(SourceScope::Site)).await.unwrap();
     assert_eq!(recrawled.status, LifecycleStatus::Completed);
     assert_eq!(site.live_urls(&recrawled).await, urls(&[ROOT, ALPHA, BETA]));
+
+    // The next listing queues the old one for removal, and only that one.
+    site.run(map_request(&[ROOT, ALPHA])).await.unwrap();
+    let pruned: Vec<String> =
+        sqlx::query_scalar("SELECT generation_key FROM cleanup_debt WHERE kind='ledger_prune'")
+            .fetch_all(pool.as_ref())
+            .await
+            .unwrap();
+    assert_eq!(pruned, [mapped.ledger.generation.0]);
 }
 
 #[tokio::test]
