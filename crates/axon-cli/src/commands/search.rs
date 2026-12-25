@@ -42,9 +42,16 @@ pub async fn run_search(
     };
 
     let search_start = std::time::Instant::now();
-    let result = search_and_index_sources(cfg, service_context, &query, opts, None)
-        .await
-        .map_err(|err| -> Box<dyn Error> { err.to_string().into() })?;
+    let result = search_and_index_sources(
+        cfg,
+        service_context,
+        &query,
+        opts,
+        cfg.search_auto_source,
+        None,
+    )
+    .await
+    .map_err(|err| -> Box<dyn Error> { err.to_string().into() })?;
     let duration_ms = search_start.elapsed().as_millis();
 
     if cfg.json_output {
@@ -64,7 +71,7 @@ pub async fn run_search(
     print_search_results(&query, &result.results);
     log_source_index_summary(cfg, &result.source_jobs, &result.source_jobs_rejected);
 
-    if !result.results.is_empty() && result.source_jobs.is_empty() {
+    if cfg.search_auto_source && !result.results.is_empty() && result.source_jobs.is_empty() {
         let reason = result
             .source_jobs_rejected
             .first()

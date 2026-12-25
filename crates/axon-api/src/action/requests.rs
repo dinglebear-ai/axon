@@ -345,6 +345,8 @@ pub struct SearchRequest {
     pub limit: Option<usize>,
     pub offset: Option<usize>,
     pub search_time_range: Option<SearchTimeRange>,
+    /// Queue one Source job per result URL. Defaults to false.
+    pub auto_source: Option<bool>,
     pub response_mode: Option<ResponseMode>,
 }
 

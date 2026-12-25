@@ -39,10 +39,10 @@ pub(super) enum CliCommand {
     Endpoints(EndpointArgs),
     /// LLM-powered structured data extraction from URLs
     Extract(ExtractArgs),
-    /// Web search via SearXNG/Tavily, auto-queues Source jobs for results
-    Search(TextArg),
-    /// Web research via SearXNG/Tavily with LLM synthesis and auto-indexing
-    Research(TextArg),
+    /// Web search via SearXNG/Tavily; `--auto-source` also queues Source jobs for results
+    Search(SearchArgs),
+    /// Web research with LLM synthesis; `--auto-source` also queues Source jobs for results
+    Research(SearchArgs),
     /// Fetch/render/normalize exactly one web page and embed it by default
     Scrape(ScrapeSourceArgs),
     /// Crawl one or more source roots through the canonical source pipeline
@@ -655,6 +655,15 @@ pub(super) struct EndpointArgs {
 pub(super) struct TextArg {
     #[arg(value_name = "TEXT")]
     pub(super) value: Vec<String>,
+}
+
+#[derive(Debug, Args)]
+pub(super) struct SearchArgs {
+    #[command(flatten)]
+    pub(super) text: TextArg,
+    /// Queue one Source job per result URL so the results get indexed.
+    #[arg(long, action = ArgAction::SetTrue)]
+    pub(super) auto_source: bool,
 }
 
 #[derive(Debug, Args)]

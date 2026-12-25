@@ -188,6 +188,7 @@ impl AxonMcpServer {
             &service_context,
             &query,
             opts,
+            req.auto_source.unwrap_or(false),
             caller_auth_snapshot,
         )
         .await
@@ -312,6 +313,7 @@ impl AxonMcpServer {
             .query
             .ok_or_else(|| invalid_params("query is required for research"))?;
         let response_mode = req.response_mode;
+        let auto_source = req.auto_source.unwrap_or(false);
         let opts = to_search_options(
             req.limit,
             req.offset,
@@ -332,6 +334,7 @@ impl AxonMcpServer {
             &query,
             opts,
             None,
+            auto_source,
             caller_auth_snapshot,
         )
         .await
@@ -449,3 +452,7 @@ impl AxonMcpServer {
         .await
     }
 }
+
+#[cfg(test)]
+#[path = "handlers_query_tests.rs"]
+mod tests;

@@ -286,6 +286,7 @@ impl Default for Config {
             chrome_screenshot: false,
             research_depth: None,
             search_time_range: None,
+            search_auto_source: false,
             since: None,
             before: None,
             seed_url: None,

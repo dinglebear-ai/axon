@@ -114,6 +114,19 @@ fn monitor_jobs_watch_is_accepted() {
 }
 
 #[test]
+fn auto_source_is_opt_in_for_search_and_research() {
+    let _guard = env_guard();
+    for command in ["search", "research"] {
+        let cfg = into_config_via_args(&[command, "rust async"]).expect(command);
+        assert!(!cfg.search_auto_source, "{command}");
+
+        let cfg = into_config_via_args(&[command, "rust async", "--auto-source"]).expect(command);
+        assert!(cfg.search_auto_source, "{command}");
+        assert_eq!(cfg.positional, ["rust async"]);
+    }
+}
+
+#[test]
 fn watch_rejected_for_non_status_non_monitor_command() {
     let _guard = env_guard();
     let err = into_config_via_args(&["stats", "--watch"])

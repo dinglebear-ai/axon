@@ -38,7 +38,7 @@ Index sources or create watches only when the task calls for acquisition or moni
 
 For a **single web page**, set `scope: "page"`; a bare web URL defaults to site scope. Non-web sources usually have an appropriate family default. `source` is the canonical indexing path. Focused `scrape`, `crawl`, `embed`, and `ingest` MCP actions remain supported projections on the current server, as does `code_search` for committed code vectors. They do not have separate pipelines. Current source: `docs/reference/mcp/tool-schema.md` and `crates/axon-mcp/src/server.rs`.
 
-Axon web `search` queues one-page source jobs for returned URLs. If the user only needs an answer from material already indexed, start with `query` or `ask`. For outside sources, verify dates and citations in the returned evidence.
+Axon web `search` and `research` do not index what they find. Set `auto_source: true` (CLI: `--auto-source`) to also queue a one-page source job for each returned URL. If the user only needs an answer from material already indexed, start with `query` or `ask`. For outside sources, verify dates and citations in the returned evidence.
 
 ## Job and response handling
 

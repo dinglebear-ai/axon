@@ -327,7 +327,7 @@ pub(crate) const MCP_ACTION_SPECS: &[McpActionSpec] = &[
         request_dto: "ResearchRequest",
         request_schema: request_schema::<crate::schema::ResearchRequest>,
         scope: ActionScope::Read,
-        description: "Run SearXNG/Tavily research with synthesis and auto-indexing",
+        description: "Run SearXNG/Tavily research with synthesis and optionally queue source auto-index jobs for results",
         cost: "expensive",
     },
     McpActionSpec {

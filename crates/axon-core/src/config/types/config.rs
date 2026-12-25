@@ -1203,6 +1203,10 @@ pub struct Config {
     /// Passed to `SearchOptions::with_time_range`. Default: None. Flag: `--search-time-range`.
     pub search_time_range: Option<String>,
 
+    /// Queue one Source job per result URL. Default: false.
+    /// Flag: `search|research --auto-source`.
+    pub search_auto_source: bool,
+
     /// Lower bound for `embedded_at` payload filter on query/ask. Accepts `7d`, `30d`, `1w`,
     /// `YYYY-MM-DD`, or RFC3339. Default: None (no lower bound). Flag: `--since`.
     pub since: Option<String>,

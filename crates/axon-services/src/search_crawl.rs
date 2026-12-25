@@ -14,8 +14,8 @@ use crate::search::SearchError;
 
 /// Typed result returned by [`search_and_index_sources`].
 ///
-/// Contains search results plus the outcome of auto-enqueueing
-/// one bounded Source job per result URL.
+/// Contains search results plus the outcome of enqueueing one bounded Source
+/// job per result URL, when the caller asked for that.
 pub struct SearchAndSourceIndexResult {
     pub results: Vec<Value>,
     pub source_jobs: Vec<SearchSourceJob>,
@@ -48,7 +48,9 @@ pub enum SearchSourceRejectionKind {
     WaitFailed,
 }
 
-/// Run a SearXNG/Tavily search and enqueue one bounded Source job per result URL.
+/// Run a SearXNG/Tavily search. Only when `auto_source` is true, also enqueue
+/// one bounded Source job per result URL; otherwise nothing is queued and the
+/// status is `not_queued`.
 ///
 /// This is the canonical entry point for both the CLI and MCP search action.
 /// Callers receive a typed result and decide their own UX (error on zero jobs,
@@ -59,9 +61,18 @@ pub async fn search_and_index_sources(
     service_context: &ServiceContext,
     query: &str,
     opts: SearchOptions,
+    auto_source: bool,
     auth_snapshot: Option<AuthSnapshot>,
 ) -> Result<SearchAndSourceIndexResult, SearchError> {
     let results = search_batch(cfg, &[query], opts, None).await?.results;
+    if !auto_source {
+        return Ok(SearchAndSourceIndexResult {
+            results,
+            source_jobs: Vec::new(),
+            source_jobs_rejected: Vec::new(),
+            source_index_status: "not_queued",
+        });
+    }
     let source_output = enqueue_search_sources(cfg, service_context, &results, auth_snapshot).await;
     let source_index_status = source_index_status(&results, &source_output);
     Ok(SearchAndSourceIndexResult {
@@ -396,3 +407,7 @@ pub(crate) fn source_index_status_for_output<T>(
         "partial"
     }
 }
+
+#[cfg(test)]
+#[path = "search_crawl_tests.rs"]
+mod tests;

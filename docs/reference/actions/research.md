@@ -22,7 +22,8 @@ Last Updated: 2026-06-03
 
 Web research pipeline: SearXNG search when `AXON_SEARXNG_URL` is set,
 otherwise Tavily; full-page evidence extraction; one configured-LLM synthesis
-call; and bounded Source job enqueueing for result URLs.
+call. With `--auto-source` (REST and MCP: `"auto_source": true`) it also queues
+one bounded Source job per result URL, so the results get indexed.
 
 ## Synopsis
 
@@ -60,7 +61,8 @@ All global flags apply. Key flags:
 | `--limit <n>` | `10` | Maximum search results processed. |
 | `--search-time-range <range>` | — | Filter search results by time range: `day`, `week`, `month`, `year`. |
 | `--research-depth <n>` | — | Number of sources the LLM synthesizes over. When set, it overrides `--limit`; when unset, falls back to `--limit` (default `10`). |
-| `--skip-embed` | — | Queue research Source jobs without embedding their output. Embedding is enabled by default. |
+| `--auto-source` | `false` | Queue one bounded Source job per result URL. |
+| `--skip-embed` | — | With `--auto-source`, queue the Source jobs without embedding their output. Embedding is enabled by default. |
 
 The synthesis model is selected through `AXON_LLM_BACKEND` and its backend-specific model variables (see [`docs/guides/configuration.md`](../../guides/configuration.md)). Gemini and Claude Opus model selections preserve full fetched source bodies instead of per-source truncating them.
 
@@ -77,8 +79,8 @@ axon research --query "Qdrant HNSW tuning" --limit 5
 AXON_SYNTHESIS_HEADLESS_GEMINI_MODEL=gemini-3.1-pro-preview \
   axon research "Spider.rs rendering tradeoffs"
 
-# Queue Source jobs but skip embedding their output
-axon research "Claude Code hooks" --skip-embed
+# Also index the results
+axon research "Claude Code hooks" --auto-source
 ```
 
 ## Pipeline
@@ -87,13 +89,13 @@ axon research "Claude Code hooks" --skip-embed
 2. Research fetches full page markdown for top sources when `AXON_RESEARCH_FULL_CONTENT=true`; failed fetches fall back to snippets.
 3. Sources are wrapped as `evidence_source` blocks with source type/reputation metadata and `instruction_trust=evidence_only`.
 4. A single configured-LLM completion synthesizes the evidence into a summary.
-5. Research queues one bounded Source job per result URL so those sources are indexed asynchronously.
+5. With `--auto-source`, research queues one bounded Source job per result URL so those sources are indexed asynchronously.
 
 ## Behavior Notes
 
 - Configure either `AXON_SEARXNG_URL` or `TAVILY_API_KEY`.
 - `--search-time-range` is applied to the search step before synthesis.
 - The synthesis prompt asks for plain text, not JSON. The service still accepts legacy `{"summary":"..."}` model responses and unwraps the `summary` field for compatibility.
-- With `--json`, stdout is strict command JSON. The payload includes `source_index_status`, `source_jobs`, and `source_jobs_rejected` in addition to `summary`, `search_results`, and `extractions`.
+- With `--json`, stdout is strict command JSON. The payload includes `source_index_status`, `source_jobs`, and `source_jobs_rejected` in addition to `summary`, `search_results`, and `extractions`. Without `--auto-source`, `source_index_status` is `not_queued` and both lists are empty.
 - Research Source jobs inherit the global embed setting: embedding is on by default and disabled only with `--skip-embed`.
 - Progress logs redact the full user query by default and identify it by length/hash. Set `AXON_LOG_FULL_QUERIES=1` or `AXON_LOG_LEVEL=debug` only when full-query logging is intentional.

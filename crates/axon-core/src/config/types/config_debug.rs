@@ -388,6 +388,7 @@ impl fmt::Debug for Config {
             .field("chrome_screenshot", &self.chrome_screenshot)
             .field("research_depth", &self.research_depth)
             .field("search_time_range", &self.search_time_range)
+            .field("search_auto_source", &self.search_auto_source)
             .field("since", &self.since)
             .field("before", &self.before)
             .field("seed_url", &self.seed_url)

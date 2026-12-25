@@ -14,8 +14,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Drives the Search mode screen. Tavily-backed live web search via `/v1/search` —
- * the server auto-enqueues crawl jobs for results (subject to the
- * `AXON_MAX_PENDING_CRAWL_JOBS` cap; see R16 for the queue-full callout).
+ * the server queues source jobs for results only when `auto_source` is set,
+ * which this client does not do.
  *
  * State machine uses the shared [Resource] sealed interface (R8): Idle → Loading → Ready | Error.
  * Blank queries are a no-op and never round-trip to the server.

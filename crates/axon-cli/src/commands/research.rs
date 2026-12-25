@@ -122,6 +122,7 @@ pub async fn run_research(
         &query,
         opts,
         Some(event_tx),
+        cfg.search_auto_source,
     )
     .await;
 
@@ -227,3 +228,7 @@ fn print_extraction_preview(i: usize, extraction: &ResearchExtraction) {
     }
     println!();
 }
+
+#[cfg(test)]
+#[path = "research_tests.rs"]
+mod tests;

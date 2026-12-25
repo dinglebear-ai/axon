@@ -238,6 +238,7 @@ fn populate_identity_and_crawl(cfg: &mut Config, inputs: &LiteralInputs<'_>) {
     cfg.prune_generation = inputs.dispatched.prune_generation.clone();
     cfg.prune_confirm = inputs.dispatched.prune_confirm;
     cfg.reset_plan_id = inputs.dispatched.reset_plan_id.clone();
+    cfg.search_auto_source = inputs.dispatched.search_auto_source;
     cfg.doctor_diagnose = inputs.dispatched.doctor_diagnose;
     // `extract` defaults to the exact single-page path when omitted. The crawl
     // page-cap default + ceiling are NOT resolved here — that policy lives in the

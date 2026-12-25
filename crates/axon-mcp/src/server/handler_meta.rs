@@ -125,7 +125,7 @@ pub(super) fn get_info(server: &AxonMcpServer) -> ServerConfig {
             "- `summarize` — scrape URL context + configured LLM summary\n",
             "- `evaluate` — compare RAG quality against a baseline with judge diagnostics\n",
             "- `suggest` — propose new source targets from indexed coverage\n",
-            "- `research` — SearXNG/Tavily web research with LLM synthesis and auto-indexing\n",
+            "- `research` — SearXNG/Tavily web research with LLM synthesis; indexes the results only with `auto_source`\n",
             "- `extract` — structured data extraction via LLM\n",
             "- `status` / `doctor` — job queue health and service diagnostics\n",
             "- MCP Apps enabled — exposes `ui://axon/status-dashboard` for live queue status widgets\n",

@@ -192,6 +192,8 @@ pub struct RestSearchRequest {
     pub limit: Option<usize>,
     pub offset: Option<usize>,
     pub time_range: Option<String>,
+    /// Queue one Source job per result URL. Defaults to false.
+    pub auto_source: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
@@ -201,6 +203,8 @@ pub struct RestResearchRequest {
     pub limit: Option<usize>,
     pub offset: Option<usize>,
     pub time_range: Option<String>,
+    /// Queue one Source job per result URL. Defaults to false.
+    pub auto_source: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, utoipa::ToSchema)]

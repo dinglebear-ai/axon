@@ -34,7 +34,7 @@ Axon supports legacy, atomic and both tool projections, selected by --mcp-tool-p
 | `ask` | read | true | false | `AskRequest` | false | Answer a question with RAG over indexed content |
 | `evaluate` | read | false | false | `EvaluateRequest` | false | Evaluate RAG quality against a baseline and judge diagnostics |
 | `suggest` | read | false | false | `SuggestRequest` | false | Suggest new documentation URLs to index |
-| `research` | read | true | false | `ResearchRequest` | false | Run SearXNG/Tavily research with synthesis and auto-indexing |
+| `research` | read | true | false | `ResearchRequest` | false | Run SearXNG/Tavily research with synthesis and optionally queue source auto-index jobs for results |
 | `screenshot` | write | true | false | `ScreenshotRequest` | false | Capture a full-page screenshot through headless Chrome |
 | `brand` | write | true | false | `BrandRequest` | false | Extract brand identity metadata from a URL |
 | `diff` | write | true | false | `DiffRequest` | false | Compare two URLs for content, metadata, and link changes |
@@ -185,16 +185,16 @@ Every response uses `AxonToolResponse` (see `$defs.AxonToolResponse` in the gene
 | Path | SHA-256 |
 |---|---|
 | `crates/axon-api/src/action/prune_request.rs` | `sha256:56370b8c7b8fa0062f040c3d579ad7c12ad29ed36d8a4e48e0f9d13c1013afec` |
-| `crates/axon-api/src/action/requests.rs` | `sha256:8a1aef6466df04ff0e37182ad914ec6d98b3d69c351561c2e9369044891d5415` |
+| `crates/axon-api/src/action/requests.rs` | `sha256:5bf2237b1613a8adaa0574cfbd080192a4781302694805f6cc3332e6b3eaa7e7` |
 | `crates/axon-api/src/action/requests/discovery.rs` | `sha256:74cc0184db8d8f39740e9822a92509b4eb468caa1c731a7e23ea557167dfc5d7` |
 | `crates/axon-api/src/action/requests/graph.rs` | `sha256:7410995cbb94cd5d66658b7bb87962c00ed5e22bebf7f9a512d3657e84052be1` |
 | `crates/axon-api/src/action/requests/watch.rs` | `sha256:3eccef765e6779a4991e2affe31e51ec3e8836de3e815057a68a3abe82946a4a` |
-| `crates/axon-api/src/action/utility.rs` | `sha256:ac9fa00cf1abb7729800cbe0a4bd1c9e6ef0b5a15c76357bec8cc2169a56da68` |
+| `crates/axon-api/src/action/utility.rs` | `sha256:0d8cdee4ed98e40682fd25b72c4a4cdee1b560423423bb71a50643cfaf13cdfd` |
 | `crates/axon-mcp/src/schema.rs` | `sha256:4e5b3d4f726347ca3dd93cbe6919bafcb7f745b5ba058677a5dace06f032b6e2` |
 | `crates/axon-mcp/src/schema_registry.rs` | `sha256:702c8d8b832392ac9879791c69a3ceabfc22b90d567568df9ad98035a777fac1` |
 | `crates/axon-mcp/src/server.rs` | `sha256:988d2fcff4e4a5b1970effd5e25a45a1eba4c9a4ab1ee24e3a04f49a4dcd6f94` |
-| `crates/axon-mcp/src/server/action_specs.rs` | `sha256:81cbac8e7456fedff6b40b57575d3d2eff29a0345df8ee4cc857809f012513aa` |
-| `crates/axon-mcp/src/server/authz.rs` | `sha256:b725a33e4c6f28a60159b04f52d07fcca493191c39b67e441fbece7c86d976d6` |
+| `crates/axon-mcp/src/server/action_specs.rs` | `sha256:8112f77270e8962b8005a751af8ebda1d332076b1b5af3b775568d21b5131270` |
+| `crates/axon-mcp/src/server/authz.rs` | `sha256:104f1ba5f5f4c77397b930b1e8c04913bf0e529d3a506da1c774cc096763a50e` |
 | `crates/axon-mcp/src/server/operation_schema.rs` | `sha256:9c49af42baefcc858d7aeba64535431779340581b1529714b90c031b847e802a` |
 | `crates/axon-mcp/src/server/operations.rs` | `sha256:2d9fb5b00a3c99170cec8760c965e056e7099c6f93dabf2507c84a99513a3d11` |
 | `crates/axon-mcp/src/server/system_requests.rs` | `sha256:ff977a83bffb782175626386eef486f11aaf0d2b274aa70d5a4a23276bbe46e2` |
