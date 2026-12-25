@@ -410,7 +410,8 @@
 # research-full-content = true
 
 [providers.fetch]
-# Delay between requests in milliseconds.
+# Shortest pause between requests to one host, in milliseconds. Above 0, web
+# sources read one page at a time per host and stop when the host refuses.
 # delay-ms = 0
 # Per-request HTTP timeout. Unset to use performance-profile default.
 # request-timeout-ms = 20000
@@ -497,7 +498,8 @@ remote-local-policy = false
 # fulldoc-skip-score-delta = 0.15
 
 [crawl]
-# Respect robots.txt directives.
+# Obey robots.txt and its Crawl-delay, read one page at a time per host, and
+# stop when the host refuses.
 # respect-robots = false
 # Discover and backfill URLs from sitemap.xml after crawl.
 # discover-sitemaps = true

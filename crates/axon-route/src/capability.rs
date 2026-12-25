@@ -92,6 +92,7 @@ const WEB_ADAPTER_OPTION_KEYS: &[&str] = &[
     "max_depth",
     "include_subdomains",
     "respect_robots",
+    "delay_ms",
     "render_mode",
     "headers",
     "discover_sitemaps",

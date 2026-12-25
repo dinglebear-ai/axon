@@ -2,7 +2,8 @@
 //!
 //! Mirrors the "Web Adapter" required-options table in
 //! `docs/pipeline-unification/sources/adapter-scopes.md` (lines 188-210):
-//! `max_pages`, `max_depth`, `include_subdomains`, `respect_robots`, `render_mode`, `headers`,
+//! `max_pages`, `max_depth`, `include_subdomains`, `respect_robots`, `delay_ms`,
+//! `render_mode`, `headers`,
 //! `discover_sitemaps`, `discover_llms_txt`, `max_llms_txt_urls`,
 //! `max_sitemaps`, `sitemap_since_days`,
 //! `url_whitelist`, `url_blacklist`, `etag_conditional`, `cache_policy`,
@@ -46,7 +47,7 @@ pub(crate) fn validate(values: &MetadataMap) -> Result<(), ApiError> {
 fn validate_option(key: &str, value: &Value) -> Result<(), ApiError> {
     match key {
         "max_pages" | "max_depth" | "max_sitemaps" | "max_llms_txt_urls" | "sitemap_since_days"
-        | "min_markdown_chars" => expect_non_negative_integer(key, value),
+        | "min_markdown_chars" | "delay_ms" => expect_non_negative_integer(key, value),
         "include_subdomains" | "respect_robots" | "discover_sitemaps" | "discover_llms_txt"
         | "etag_conditional" | "drop_thin_markdown" | "verticals_enabled" | "cache_http_only"
         | "normalize" | "block_assets" | "chrome_screenshot" | "sitemap_only" => {
@@ -145,8 +146,8 @@ fn expect_bool(key: &str, value: &Value) -> Result<(), ApiError> {
 }
 
 /// `max_pages`/`max_depth`/`max_sitemaps`/`max_llms_txt_urls`/
-/// `sitemap_since_days`/`min_markdown_chars` are all documented as plain
-/// (non-negative) integers
+/// `sitemap_since_days`/`min_markdown_chars`/`delay_ms` are all documented as
+/// plain (non-negative) integers
 /// with no fixed upper bound of their own — the doc calls them "hard caps",
 /// not range-limited fields — so this only rejects negative numbers,
 /// non-integers, and non-numbers.

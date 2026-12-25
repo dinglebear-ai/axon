@@ -1,5 +1,5 @@
-//! Page limits must survive the trip from a detached request, through the
-//! stored job row, to the worker that runs it.
+//! Page limits and politeness options must survive the trip from a detached
+//! request, through the stored job row, to the worker that runs it.
 use super::*;
 use async_trait::async_trait;
 use axon_adapters::boundary::{
@@ -12,6 +12,8 @@ use std::sync::Mutex;
 struct TwoPageSite {
     capabilities: FakeAdapterProviders,
     served: Mutex<Vec<String>>,
+    robots: Option<&'static str>,
+    rate_limits_second: bool,
 }
 
 #[async_trait]
@@ -22,7 +24,17 @@ impl FetchProvider for TwoPageSite {
         if page {
             self.served.lock().unwrap().push(path.clone());
         }
-        let body = if page {
+        if path == "/second" && self.rate_limits_second {
+            return Err(ApiError::new(
+                "fetch.rate_limited",
+                ErrorStage::Fetching,
+                "provider returned HTTP 429",
+            ));
+        }
+        let robots = self.robots.filter(|_| path == "/robots.txt");
+        let body = if let Some(robots) = robots {
+            robots.to_string()
+        } else if page {
             format!(
                 "<html><body><a href=\"/second\">second</a><p>Page {path} has complete useful \
                  text for checking that stored page limits are enforced.</p></body></html>"
@@ -33,7 +45,7 @@ impl FetchProvider for TwoPageSite {
         Ok(FetchedResource {
             uri: request.uri.clone(),
             final_uri: request.uri,
-            status: if page { 200 } else { 404 },
+            status: if page || robots.is_some() { 200 } else { 404 },
             bytes: Some(body.len() as u64),
             content: ContentRef::InlineText { text: body },
             headers: RedactedHeaders {
@@ -64,9 +76,22 @@ impl RenderProvider for TwoPageSite {
 
 /// Enqueue the way a detached caller does, then run the stored job.
 async fn run_detached_site(limits: SourceLimits) -> (SourceResult, Vec<String>) {
+    let mut request = SourceRequest::new("https://two-pages.example.test/");
+    request.scope = Some(SourceScope::Site);
+    request.limits = limits;
+    Box::pin(run_detached_request(request, None, false)).await
+}
+
+async fn run_detached_request(
+    mut request: SourceRequest,
+    robots: Option<&'static str>,
+    rate_limits_second: bool,
+) -> (SourceResult, Vec<String>) {
     let site = Arc::new(TwoPageSite {
         capabilities: FakeAdapterProviders::new(),
         served: Mutex::new(Vec::new()),
+        robots,
+        rate_limits_second,
     });
     let harness = Box::pin(crate::test_support::source_context_with_web_providers(
         site.clone(),
@@ -76,9 +101,6 @@ async fn run_detached_site(limits: SourceLimits) -> (SourceResult, Vec<String>) 
     .unwrap();
     let store = SqliteUnifiedJobStore::new((*harness.ctx().sqlite_pool().unwrap()).clone());
 
-    let mut request = SourceRequest::new("https://two-pages.example.test/");
-    request.scope = Some(SourceScope::Site);
-    request.limits = limits;
     request
         .options
         .values
@@ -207,4 +229,39 @@ async fn worker_accepts_a_page_queued_from_a_search_result() {
     let result = Box::pin(run_stored_job(ctx, &store, job.job_id)).await;
 
     assert_eq!(result.counts.documents_total, 1, "{:?}", result.warnings);
+}
+
+/// The body REST, MCP and `axon crawl --request-file` all parse and project.
+fn crawl_request(options: serde_json::Value) -> SourceRequest {
+    let request: CrawlRequest = serde_json::from_value(serde_json::json!({
+        "inputs": [{"input": "https://two-pages.example.test/"}],
+        "options": {"options": options}
+    }))
+    .unwrap();
+    project_crawl(&request).unwrap().remove(0)
+}
+
+fn has_warning(result: &SourceResult, code: &str) -> bool {
+    result.warnings.iter().any(|warning| warning.code == code)
+}
+
+#[tokio::test]
+async fn worker_obeys_the_robots_option_stored_with_a_detached_job() {
+    let robots = Some("User-agent: *\nDisallow: /second\n");
+    let request = crawl_request(serde_json::json!({"respect_robots": true}));
+    let (result, pages) = Box::pin(run_detached_request(request, robots, false)).await;
+    assert_eq!(pages, ["/"]);
+    assert!(has_warning(&result, "web.robots.disallowed"));
+
+    let request = crawl_request(serde_json::json!({}));
+    let (_, pages) = Box::pin(run_detached_request(request, robots, false)).await;
+    assert_eq!(pages, ["/", "/second"], "robots.txt stays opt-in");
+}
+
+#[tokio::test]
+async fn worker_keeps_pages_and_reports_a_site_that_stopped_a_polite_crawl() {
+    let request = crawl_request(serde_json::json!({"delay_ms": 10}));
+    let (result, _) = Box::pin(run_detached_request(request, None, true)).await;
+    assert_eq!(result.counts.documents_total, 1);
+    assert!(has_warning(&result, "web.site.refused"));
 }

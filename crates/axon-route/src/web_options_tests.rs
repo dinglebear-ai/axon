@@ -17,6 +17,7 @@ fn accepts_every_documented_option_with_a_good_value() {
         ("max_depth", json!(10)),
         ("include_subdomains", json!(false)),
         ("respect_robots", json!(true)),
+        ("delay_ms", json!(1500)),
         ("render_mode", json!("http")),
         ("render_mode", json!("chrome")),
         ("render_mode", json!("auto_switch")),
@@ -86,6 +87,7 @@ fn rejects_negative_integer_options() {
         "max_llms_txt_urls",
         "sitemap_since_days",
         "min_markdown_chars",
+        "delay_ms",
     ] {
         let values = single(key, json!(-1));
         let err = validate(&values).expect_err(&format!("negative {key} must fail"));
