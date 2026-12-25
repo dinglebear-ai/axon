@@ -3692,6 +3692,8 @@ export interface components {
             source_urls?: string[] | null;
         };
         RestResearchRequest: {
+            /** @description Queue one Source job per result URL. Defaults to false. */
+            auto_source?: boolean | null;
             limit?: number | null;
             offset?: number | null;
             query: string;
@@ -3712,6 +3714,8 @@ export interface components {
             viewport?: string | null;
         };
         RestSearchRequest: {
+            /** @description Queue one Source job per result URL. Defaults to false. */
+            auto_source?: boolean | null;
             limit?: number | null;
             offset?: number | null;
             query: string;
@@ -9317,7 +9321,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Search results and queued source auto-index jobs */
+            /** @description Search results, plus queued source jobs when auto_source is true */
             200: {
                 headers: {
                     [name: string]: unknown;

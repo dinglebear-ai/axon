@@ -15,13 +15,13 @@ See the family contract for declared output paths.
 | Path | SHA-256 |
 |---|---|
 | `crates/axon-cli/src/schema_registry.rs` | `sha256:707482ba0d3348ece1913c8e26970460e7b1c817424dd050920ac174102c5014` |
-| `crates/axon-core/src/config/cli.rs` | `sha256:88f712e049e56a7a232ad904968531f67b22bf900a2d0efc08658cf797a79211` |
+| `crates/axon-core/src/config/cli.rs` | `sha256:d373f774efca72dcec18ab574e15b456b4ab2eee58894c648f7415e9012b9070` |
 | `crates/axon-core/src/config/cli/config_args.rs` | `sha256:4dd1a47605f798d0504820d3118d205cc335d048febdd97e5656bf7f7e38caa7` |
 | `crates/axon-core/src/config/cli/resources_args.rs` | `sha256:220dffa6f6fd4159b35794c8e1950cfdab0738da9ca5f7b6760b4638347705c2` |
 | `crates/axon-core/src/config/cli/setup_args.rs` | `sha256:f6f110b35fc5342a42b3a6bd625fc1394d09d6a78be59c83b4fe76fb28ef34b6` |
 | `docs/pipeline-unification/schemas/cli-schema.md` | `sha256:e542f512c3329c4f102fc3b93f57415906a00de3b302d1d836b5d9131e5d1a08` |
 | `xtask/src/schemas/cli_registry.rs` | `sha256:dbd6c81106df8b302a43d12402ca61f3450da036c13a44c7420a500fcf6faa3e` |
-| `xtask/src/schemas/cli_registry/part1.rs` | `sha256:f456755aae6da2988c91cb49d70ed41b888d724d8376611ef4d0f41957a33838` |
+| `xtask/src/schemas/cli_registry/part1.rs` | `sha256:b723d1ca85c45fd44822989ecd138a696d8cb8ca3df613cff09b2d6716163e4b` |
 | `xtask/src/schemas/cli_registry/part2.rs` | `sha256:95a0e61d6e097be6a01c4f27dff6fa18e7f076d723ac2562d53db6a6437bcc4f` |
 | `xtask/src/schemas/cli_registry/part3.rs` | `sha256:9fe3b32d6ca7e8bf75b66a37c87c9da7f874e50617d79e70f69a8d6ea690b088` |
 | `xtask/src/schemas/cli_registry/part4.rs` | `sha256:c58a8a803ac40c73a7d76e3840bbf9e0b1ff516cc522e534afdcde2f808759f7` |
@@ -141,12 +141,12 @@ Run `cargo xtask generated-contracts check`.
 | `prune exec` | `prune` | Execute a prune target's plan (destructive; requires --confirm) | yes | `admin` | no |
 | `prune plan` | `prune` | Resolve a prune target into a reviewable dry-run plan | no | `read` | no |
 | `query` | `query` | Semantic vector search over the Qdrant index | no | `read` | no |
-| `research` | `research` | Web research via SearXNG/Tavily with LLM synthesis and auto-indexing | yes | `read` | no |
+| `research` | `research` | Web research with LLM synthesis; `--auto-source` also queues Source jobs for results | yes | `read` | no |
 | `reset` | `reset` | Plan a clean-slate reset or execute a reviewed plan with flags | yes | `admin` | no |
 | `retrieve` | `retrieve` | Fetch stored document chunks from Qdrant by URL | no | `read` | no |
 | `scrape` | `scrape` | Fetch, normalize, and index exactly one web page through the scrape projection | yes | `write` | yes |
 | `screenshot` | `screenshot` | Capture a full-page screenshot of one or more URLs | yes | `write` | no |
-| `search` | `search` | Web search via SearXNG/Tavily, auto-queues Source jobs for results | yes | `read` | no |
+| `search` | `search` | Web search via SearXNG/Tavily; `--auto-source` also queues Source jobs for results | yes | `read` | no |
 | `serve` | `serve` | Start service runtimes | no | `admin` | no |
 | `serve mcp` | `serve` | Start unified web + MCP HTTP runtime | no | `admin` | no |
 | `sessions` | `sessions` | Index AI session exports (Claude, Codex, Gemini) into Qdrant | yes | `write` | yes |

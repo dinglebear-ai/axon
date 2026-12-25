@@ -331,7 +331,7 @@
         {
           "path": "crates/axon-core/src/config/cli.rs",
           "kind": "rust_module",
-          "checksum": "sha256:88f712e049e56a7a232ad904968531f67b22bf900a2d0efc08658cf797a79211"
+          "checksum": "sha256:d373f774efca72dcec18ab574e15b456b4ab2eee58894c648f7415e9012b9070"
         },
         {
           "path": "crates/axon-core/src/config/cli/config_args.rs",
@@ -361,7 +361,7 @@
         {
           "path": "xtask/src/schemas/cli_registry/part1.rs",
           "kind": "rust_module",
-          "checksum": "sha256:f456755aae6da2988c91cb49d70ed41b888d724d8376611ef4d0f41957a33838"
+          "checksum": "sha256:b723d1ca85c45fd44822989ecd138a696d8cb8ca3df613cff09b2d6716163e4b"
         },
         {
           "path": "xtask/src/schemas/cli_registry/part2.rs",
@@ -379,7 +379,7 @@
           "checksum": "sha256:c58a8a803ac40c73a7d76e3840bbf9e0b1ff516cc522e534afdcde2f808759f7"
         }
       ],
-      "manifest_checksum": "sha256:b9a7dfcf0d73a8a3ec62700040317ba200163c408cf8676d3773c9fb71beaa92"
+      "manifest_checksum": "sha256:a01648411f27dd21ca1d794f5cd275d4077176ebbffe37059eb0be07c8fa6890"
     },
     {
       "family": "config",
@@ -563,7 +563,7 @@
         {
           "path": "crates/axon-api/src/action/requests.rs",
           "kind": "rust_module",
-          "checksum": "sha256:8a1aef6466df04ff0e37182ad914ec6d98b3d69c351561c2e9369044891d5415"
+          "checksum": "sha256:5bf2237b1613a8adaa0574cfbd080192a4781302694805f6cc3332e6b3eaa7e7"
         },
         {
           "path": "crates/axon-api/src/action/requests/discovery.rs",
@@ -583,7 +583,7 @@
         {
           "path": "crates/axon-api/src/action/utility.rs",
           "kind": "rust_module",
-          "checksum": "sha256:ac9fa00cf1abb7729800cbe0a4bd1c9e6ef0b5a15c76357bec8cc2169a56da68"
+          "checksum": "sha256:0d8cdee4ed98e40682fd25b72c4a4cdee1b560423423bb71a50643cfaf13cdfd"
         },
         {
           "path": "crates/axon-mcp/src/schema.rs",
@@ -603,12 +603,12 @@
         {
           "path": "crates/axon-mcp/src/server/action_specs.rs",
           "kind": "rust_module",
-          "checksum": "sha256:81cbac8e7456fedff6b40b57575d3d2eff29a0345df8ee4cc857809f012513aa"
+          "checksum": "sha256:8112f77270e8962b8005a751af8ebda1d332076b1b5af3b775568d21b5131270"
         },
         {
           "path": "crates/axon-mcp/src/server/authz.rs",
           "kind": "rust_module",
-          "checksum": "sha256:b725a33e4c6f28a60159b04f52d07fcca493191c39b67e441fbece7c86d976d6"
+          "checksum": "sha256:104f1ba5f5f4c77397b930b1e8c04913bf0e529d3a506da1c774cc096763a50e"
         },
         {
           "path": "crates/axon-mcp/src/server/operation_schema.rs",
@@ -661,7 +661,7 @@
           "checksum": "sha256:99732a3eeb6720e2c6c39e68ef9926b93578191b2a5eb2d5a22e660f92c4d8e6"
         }
       ],
-      "manifest_checksum": "sha256:9782d6c845660591a791aa91425dd21774c527d32b858a9e161ba08283623ee4"
+      "manifest_checksum": "sha256:16ecaf7896a7d4e31cf9ad9f0b62387ca09c131ee627b3dbbfb2e42dc5388e85"
     },
     {
       "family": "openapi",

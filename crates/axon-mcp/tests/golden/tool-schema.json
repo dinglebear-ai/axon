@@ -1304,6 +1304,13 @@
               "const": "search",
               "type": "string"
             },
+            "auto_source": {
+              "description": "Queue one Source job per result URL. Defaults to false.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
             "limit": {
               "format": "uint",
               "minimum": 0,
@@ -1921,6 +1928,13 @@
             "action": {
               "const": "research",
               "type": "string"
+            },
+            "auto_source": {
+              "description": "Queue one Source job per result URL. Defaults to false.",
+              "type": [
+                "boolean",
+                "null"
+              ]
             },
             "limit": {
               "format": "uint",
@@ -13830,6 +13844,13 @@
     "Operation_research_Input": {
       "additionalProperties": false,
       "properties": {
+        "auto_source": {
+          "description": "Queue one Source job per result URL. Defaults to false.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "limit": {
           "format": "uint",
           "minimum": 0,
@@ -14405,6 +14426,13 @@
     "Operation_search_Input": {
       "additionalProperties": false,
       "properties": {
+        "auto_source": {
+          "description": "Queue one Source job per result URL. Defaults to false.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "limit": {
           "format": "uint",
           "minimum": 0,
@@ -16278,6 +16306,13 @@
     "ResearchRequest": {
       "additionalProperties": false,
       "properties": {
+        "auto_source": {
+          "description": "Queue one Source job per result URL. Defaults to false.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "limit": {
           "format": "uint",
           "minimum": 0,
@@ -16821,6 +16856,13 @@
     "SearchRequest": {
       "additionalProperties": false,
       "properties": {
+        "auto_source": {
+          "description": "Queue one Source job per result URL. Defaults to false.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "limit": {
           "format": "uint",
           "minimum": 0,
@@ -18866,7 +18908,7 @@
       {
         "action": "research",
         "cost": "expensive",
-        "description": "Run SearXNG/Tavily research with synthesis and auto-indexing",
+        "description": "Run SearXNG/Tavily research with synthesis and optionally queue source auto-index jobs for results",
         "destructive": false,
         "idempotent": null,
         "inputSchema": {
@@ -19316,7 +19358,7 @@
         "path": "crates/axon-api/src/action/prune_request.rs"
       },
       {
-        "checksum": "sha256:8a1aef6466df04ff0e37182ad914ec6d98b3d69c351561c2e9369044891d5415",
+        "checksum": "sha256:5bf2237b1613a8adaa0574cfbd080192a4781302694805f6cc3332e6b3eaa7e7",
         "kind": "rust_module",
         "path": "crates/axon-api/src/action/requests.rs"
       },
@@ -19336,7 +19378,7 @@
         "path": "crates/axon-api/src/action/requests/watch.rs"
       },
       {
-        "checksum": "sha256:ac9fa00cf1abb7729800cbe0a4bd1c9e6ef0b5a15c76357bec8cc2169a56da68",
+        "checksum": "sha256:0d8cdee4ed98e40682fd25b72c4a4cdee1b560423423bb71a50643cfaf13cdfd",
         "kind": "rust_module",
         "path": "crates/axon-api/src/action/utility.rs"
       },
@@ -19356,12 +19398,12 @@
         "path": "crates/axon-mcp/src/server.rs"
       },
       {
-        "checksum": "sha256:81cbac8e7456fedff6b40b57575d3d2eff29a0345df8ee4cc857809f012513aa",
+        "checksum": "sha256:8112f77270e8962b8005a751af8ebda1d332076b1b5af3b775568d21b5131270",
         "kind": "rust_module",
         "path": "crates/axon-mcp/src/server/action_specs.rs"
       },
       {
-        "checksum": "sha256:b725a33e4c6f28a60159b04f52d07fcca493191c39b67e441fbece7c86d976d6",
+        "checksum": "sha256:104f1ba5f5f4c77397b930b1e8c04913bf0e529d3a506da1c774cc096763a50e",
         "kind": "rust_module",
         "path": "crates/axon-mcp/src/server/authz.rs"
       },

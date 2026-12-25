@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.6] - 2026-12-25
+
+### Changed
+
+- Search and research no longer index their results by default. Before, every call queued one background source job per result, which could pile up thousands of jobs. Set `auto_source: true` (REST and MCP) or pass `--auto-source` to `axon search` or `axon research` to index the results as before. Without it, `source_index_status` is `not_queued` and the job lists are empty.
+
 ## [7.5.5] - 2026-12-25
 
 ### Added

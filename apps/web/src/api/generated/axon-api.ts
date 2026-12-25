@@ -1439,6 +1439,7 @@ export type components = {
             "source_urls"?: string[] | null;
         };
         "RestResearchRequest": {
+            "auto_source"?: boolean | null;
             "limit"?: number | null;
             "offset"?: number | null;
             "query": string;
@@ -1459,6 +1460,7 @@ export type components = {
             "viewport"?: string | null;
         };
         "RestSearchRequest": {
+            "auto_source"?: boolean | null;
             "limit"?: number | null;
             "offset"?: number | null;
             "query": string;

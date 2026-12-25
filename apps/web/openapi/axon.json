@@ -11,7 +11,7 @@
       "name": "AGPL-3.0-only",
       "identifier": "AGPL-3.0-only"
     },
-    "version": "7.5.5"
+    "version": "7.5.6"
   },
   "paths": {
     "/healthz": {
@@ -7447,7 +7447,7 @@
         },
         "responses": {
           "200": {
-            "description": "Search results and queued source auto-index jobs",
+            "description": "Search results, plus queued source jobs when auto_source is true",
             "content": {
               "application/json": {
                 "schema": {}
@@ -17702,6 +17702,13 @@
           "query"
         ],
         "properties": {
+          "auto_source": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Queue one Source job per result URL. Defaults to false."
+          },
           "limit": {
             "type": [
               "integer",
@@ -17808,6 +17815,13 @@
           "query"
         ],
         "properties": {
+          "auto_source": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Queue one Source job per result URL. Defaults to false."
+          },
           "limit": {
             "type": [
               "integer",
