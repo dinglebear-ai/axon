@@ -3,6 +3,9 @@ use crate::web::options::exclude_hosts;
 use crate::web_engine::engine::url_utils::sanitize_url_for_reporting;
 
 pub(crate) const EXCLUDED_HOST: &str = "web.fetch.excluded_host";
+/// Request metadata key: return a checked redirect, with its target in the
+/// redirect chain, instead of following it.
+pub(crate) const ONE_HOP: &str = "one_redirect_hop";
 
 /// Why `url` must not be requested, when its host or a parent domain is in
 /// `hosts`.
@@ -129,6 +132,9 @@ impl HttpFetchProvider {
                 drop_entity_headers = true;
             }
             chain.push(next.to_string());
+            if request.metadata.contains_key(ONE_HOP) {
+                return Ok((response, chain));
+            }
             url = next;
         }
     }

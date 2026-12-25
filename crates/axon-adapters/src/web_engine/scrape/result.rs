@@ -75,7 +75,7 @@ async fn scrape_to_result_inner(
     if !usable_render_response(cfg.render_mode, status_code, &html)
         && !(allow_missing && matches!(status_code, 404 | 410))
     {
-        return Err(format!("scrape failed: HTTP {} for {}", status_code, normalized).into());
+        return Err(format!("scrape failed: HTTP {} for {}", status_code, final_url).into());
     }
 
     let sel_cfg = build_selector_config(cfg);

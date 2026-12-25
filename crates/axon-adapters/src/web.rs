@@ -71,7 +71,11 @@ impl WebSourceAdapter {
     }
 
     /// The providers this plan must use for every request.
-    fn providers(&self, plan: &SourcePlan) -> (Arc<dyn FetchProvider>, Arc<dyn RenderProvider>) {
+    fn providers(
+        &self,
+        plan: &SourcePlan,
+        discovering: bool,
+    ) -> (Arc<dyn FetchProvider>, Arc<dyn RenderProvider>) {
         let values = &plan.route.validated_options.values;
         if !polite::needed(values) {
             return (self.fetch.clone(), self.render.clone());
@@ -81,6 +85,7 @@ impl WebSourceAdapter {
             self.render.clone(),
             self.polite_hosts.clone(),
             values,
+            discovering.then_some(plan.route.source.canonical_uri.as_str()),
         ));
         (provider.clone(), provider)
     }
@@ -187,7 +192,7 @@ impl WebSourceAdapter {
             .chain(diff.modified.iter())
             .cloned()
             .collect();
-        let (fetch, render) = self.providers(plan);
+        let (fetch, render) = self.providers(plan, false);
         let outcome =
             acquire::acquire_changed_items(plan, &manifest_items, fetch, render, progress).await?;
 
@@ -239,7 +244,7 @@ impl SourceAdapter for WebSourceAdapter {
         } else {
             InventoryCompleteness::Partial
         };
-        let (fetch, render) = self.providers(plan);
+        let (fetch, render) = self.providers(plan, true);
         let (items, discovery_metadata) = match plan.route.scope {
             SourceScope::Map => {
                 if plan.route.validated_options.values.contains_key("map_urls") {
@@ -359,7 +364,7 @@ impl SourceAdapter for WebSourceAdapter {
                     .await
             }
         }
-        let (fetch, render) = self.providers(plan);
+        let (fetch, render) = self.providers(plan, false);
         acquire::acquire_changed_items_streaming(
             plan,
             &manifest_items,

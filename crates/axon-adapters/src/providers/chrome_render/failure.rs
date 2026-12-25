@@ -62,13 +62,15 @@ impl ChromeRenderProvider {
             RenderFailureClass::Fatal => ("render.fatal", None),
         };
         self.health.record_failure(code, retry.is_some()).await;
-        let status = message
+        let answer = message
             .strip_prefix("scrape failed: HTTP ")
-            .and_then(|rest| rest.split(' ').next())
-            .map(str::to_string);
+            .and_then(|rest| rest.split_once(" for "))
+            .map(|(status, url)| (status.to_string(), url.to_string()));
         let mut error = self.error(code, message);
-        if let Some(status) = status {
-            error = error.with_context("status", status);
+        if let Some((status, url)) = answer {
+            error = error
+                .with_context("status", status)
+                .with_context("final_uri", url);
         }
         match retry {
             Some(scope) => error.with_retry_policy(RetryPolicy::retryable(scope)),

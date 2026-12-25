@@ -4,7 +4,9 @@
 //! discovery and acquisition alike, through [`PoliteProvider`]. It waits its
 //! turn on the host, waits out the pause, and stops asking once the host
 //! answers HTTP 429 or refuses a second page with HTTP 403. `respect_robots`
-//! adds the site's robots.txt rules and Crawl-delay.
+//! adds the site's robots.txt rules and Crawl-delay. A fetch does this again
+//! for every redirect. A renderer follows redirects itself, so only its final
+//! answer is recorded, against the host that gave it.
 //!
 //! `exclude_hosts` uses the same provider, without the waiting: it refuses a
 //! request to an excluded host and passes the list on, so the inner provider
@@ -26,25 +28,54 @@ use tokio::sync::OwnedMutexGuard;
 use super::options;
 use crate::adapter::Result;
 use crate::boundary::{FetchProvider, RenderProvider};
-use crate::providers::http_fetch::redirects::{EXCLUDED_HOST, excluded_host};
+use crate::providers::http_fetch::MAX_REDIRECTS;
+use crate::providers::http_fetch::redirects::{EXCLUDED_HOST, ONE_HOP, excluded_host};
+use crate::web_engine::engine::url_utils::apex_host;
 
 /// How long a host's robots.txt and refusals are remembered after its last
 /// request.
 const HOST_MEMORY: Duration = Duration::from_secs(60 * 60);
 /// RFC 9309 asks crawlers to parse at least this much of robots.txt.
 const MAX_ROBOTS_BYTES: usize = 500 * 1024;
+/// A site that asks for longer pauses is not read.
+const MAX_CRAWL_DELAY: Duration = Duration::from_secs(60);
 
-pub(super) type PoliteHosts = Arc<Mutex<HashMap<String, Arc<tokio::sync::Mutex<Host>>>>>;
+pub(super) type PoliteHosts = Arc<Mutex<HashMap<String, Arc<Host>>>>;
 
 #[derive(Default)]
 pub(super) struct Host {
-    /// Rules for the named agent.
-    robots: Option<(String, Robot)>,
+    /// Rules for the named agent, or why they could not be read. Reading them
+    /// can take turns on any host, so never lock this while holding a turn.
+    robots: tokio::sync::Mutex<Option<(String, Result<Robot>)>>,
+    visits: Arc<tokio::sync::Mutex<Visits>>,
+}
+
+#[derive(Default)]
+struct Visits {
     last_request: Option<Instant>,
     /// First page that answered 403.
     forbidden: Option<String>,
     /// Status that made us stop.
     refused: Option<u16>,
+}
+
+/// One site: its host without `www.` or a trailing dot, and its port.
+fn site(url: &url::Url) -> String {
+    let host = apex_host(url.host_str().unwrap_or_default().trim_end_matches('.'));
+    match url.port() {
+        Some(port) => format!("{host}:{port}"),
+        None => host.to_string(),
+    }
+}
+
+fn parse(uri: &str) -> Result<url::Url> {
+    url::Url::parse(uri).map_err(|error| polite_error("web.acquire.invalid_uri", error.to_string()))
+}
+
+/// Identifies a page whichever spelling of its address is used.
+fn page_key(url: &url::Url) -> String {
+    let path = url.path().trim_end_matches('/');
+    format!("{}{path}?{}", site(url), url.query().unwrap_or_default())
 }
 
 /// Whether requests must take turns.
@@ -67,6 +98,9 @@ pub(super) struct PoliteProvider {
     delay: Duration,
     /// Name to look up in robots.txt; `None` leaves robots.txt unread.
     robots_agent: Option<String>,
+    /// During discovery, the requested page. The other addresses are guesses,
+    /// and a 403 for a guess says nothing about the site.
+    discovering: Option<String>,
 }
 
 impl PoliteProvider {
@@ -75,6 +109,7 @@ impl PoliteProvider {
         render: Arc<dyn RenderProvider>,
         hosts: PoliteHosts,
         values: &MetadataMap,
+        discovering: Option<&str>,
     ) -> Self {
         let user_agent = options::user_agent(values);
         let user_agent = user_agent
@@ -89,11 +124,14 @@ impl PoliteProvider {
             exclude_hosts: options::exclude_hosts(values),
             delay: options::delay(values),
             robots_agent: options::respect_robots(values).then_some(agent),
+            discovering: discovering
+                .and_then(|uri| parse(uri).ok())
+                .map(|url| page_key(&url)),
         }
     }
 
-    /// Check a request before it is sent and, for a polite read, wait its turn.
-    async fn admit(&self, uri: &str, metadata: &mut MetadataMap) -> Result<Option<Turn>> {
+    /// Refuse an excluded host, and pass the list on to the inner provider.
+    fn check_host(&self, uri: &str, metadata: &mut MetadataMap) -> Result<()> {
         if let Some(reason) = excluded_host(uri, &self.exclude_hosts) {
             return Err(polite_error(EXCLUDED_HOST, reason));
         }
@@ -103,63 +141,119 @@ impl PoliteProvider {
                 serde_json::json!(self.exclude_hosts),
             );
         }
-        if !self.take_turns {
-            return Ok(None);
-        }
-        self.turn(uri, metadata).await.map(Some)
+        Ok(())
     }
 
-    /// Wait until this host may be asked for `uri`. The host stays locked
-    /// until the returned guard is dropped.
-    async fn turn(&self, uri: &str, metadata: &MetadataMap) -> Result<Turn> {
-        let url = url::Url::parse(uri)
-            .map_err(|error| polite_error("web.acquire.invalid_uri", error.to_string()))?;
-        let name = url[url::Position::BeforeHost..url::Position::AfterPort].to_string();
-        let host = {
-            let mut hosts = self.hosts.lock().unwrap_or_else(|error| error.into_inner());
-            hosts.retain(|_, host| {
-                // A locked host is in use.
-                host.try_lock().map_or(true, |host| {
-                    host.last_request
+    fn counts(&self, page: &str) -> bool {
+        self.discovering
+            .as_deref()
+            .is_none_or(|start| start == page)
+    }
+
+    fn host(&self, name: &str) -> Arc<Host> {
+        let mut hosts = self.hosts.lock().unwrap_or_else(|error| error.into_inner());
+        hosts.retain(|_, host| {
+            // A shared host or a locked turn is in use.
+            Arc::strong_count(host) > 1
+                || host.visits.try_lock().map_or(true, |visits| {
+                    visits
+                        .last_request
                         .is_none_or(|last| last.elapsed() < HOST_MEMORY)
                 })
-            });
-            hosts.entry(name.clone()).or_default().clone()
-        };
-        let mut turn = Turn {
-            host: host.lock_owned().await,
-            name,
-        };
-        if let Some(status) = turn.host.refused {
-            return Err(turn.refusal(status));
-        }
-        if turn.host.forbidden.as_deref() == Some(uri) {
-            return Err(polite_error(
-                "web.fetch.error_status",
-                format!("{} already answered HTTP 403 for this page", turn.name),
-            )
-            .with_context("status", "403"));
-        }
+        });
+        hosts.entry(name.to_string()).or_default().clone()
+    }
+
+    /// Wait until this address may be requested for `page`, by its host and,
+    /// unless this reads robots.txt itself, by the host's rules.
+    async fn admit(
+        &self,
+        uri: &str,
+        page: &str,
+        metadata: &MetadataMap,
+        reading_robots: bool,
+    ) -> Result<Turn> {
+        let url = parse(uri)?;
+        let name = site(&url);
+        let host = self.host(&name);
         let mut delay = self.delay;
-        if let Some(agent) = &self.robots_agent {
-            if !matches!(&turn.host.robots, Some((known, _)) if known == agent) {
-                turn.pause(delay).await;
-                let robots = self.read_robots(&url, agent, metadata, &mut turn).await?;
-                turn.host.robots = Some((agent.clone(), robots));
+        if let Some(agent) = self.robots_agent.as_ref().filter(|_| !reading_robots) {
+            let mut robots = host.robots.lock().await;
+            if !matches!(&*robots, Some((known, _)) if known == agent) {
+                let rules = self.read_robots(&url, agent, metadata, &host).await;
+                *robots = Some((agent.clone(), rules));
             }
-            if let Some((_, robots)) = &turn.host.robots {
-                if !robots.allowed(uri) {
+            if let Some((_, rules)) = &*robots {
+                let rules = rules.as_ref().map_err(ApiError::clone)?;
+                if !rules.allowed(uri) {
                     return Err(polite_error(
                         "web.robots.disallowed",
-                        format!("robots.txt of {} disallows this page", turn.name),
+                        format!("robots.txt of {name} disallows this page"),
                     ));
                 }
-                let crawl_delay = robots.delay.unwrap_or_default();
+                let crawl_delay = rules.delay.unwrap_or_default();
                 delay = delay.max(Duration::try_from_secs_f32(crawl_delay).unwrap_or_default());
             }
         }
+        let mut turn = Turn(host.visits.clone().lock_owned().await);
+        if let Some(status) = turn.0.refused {
+            return Err(refusal(&name, status));
+        }
+        if turn.0.forbidden.as_deref() == Some(page) {
+            return Err(polite_error(
+                "web.fetch.error_status",
+                format!("{name} already answered HTTP 403 for this page"),
+            )
+            .with_context("status", "403"));
+        }
         turn.pause(delay).await;
         Ok(turn)
+    }
+
+    /// Fetch one redirect at a time. Each host is released before the next one
+    /// is waited for, so two hosts that redirect to each other cannot deadlock.
+    async fn fetch_hops(
+        &self,
+        mut request: FetchRequest,
+        reading_robots: bool,
+    ) -> Result<FetchedResource> {
+        let requested = request.uri.clone();
+        let page = page_key(&parse(&requested)?);
+        let counts = !reading_robots && self.counts(&page);
+        request.metadata.insert(ONE_HOP.to_string(), true.into());
+        let mut chain = Vec::new();
+        loop {
+            self.check_host(&request.uri, &mut request.metadata)?;
+            let mut turn = self
+                .admit(&request.uri, &page, &request.metadata, reading_robots)
+                .await?;
+            let result = self.fetch.fetch(request.clone()).await;
+            let status = match &result {
+                Ok(fetched) => Some(u64::from(fetched.status)),
+                Err(error) => error_status(error),
+            };
+            turn.settle(&page, counts, status);
+            drop(turn);
+            let mut fetched = result?;
+            chain.append(&mut fetched.redirect_chain);
+            match chain.last() {
+                Some(next) if matches!(fetched.status, 301 | 302 | 303 | 307 | 308) => {
+                    if chain.len() >= MAX_REDIRECTS {
+                        return Err(polite_error(
+                            "fetch.transport",
+                            "too many redirects".to_string(),
+                        ));
+                    }
+                    request.uri = next.clone();
+                }
+                _ => {
+                    fetched.uri = requested;
+                    fetched.redirect_chain = chain;
+                    fetched.metadata.remove(ONE_HOP);
+                    return Ok(fetched);
+                }
+            }
+        }
     }
 
     /// Per RFC 9309 a missing robots.txt allows everything, and one that cannot
@@ -169,7 +263,7 @@ impl PoliteProvider {
         url: &url::Url,
         agent: &str,
         metadata: &MetadataMap,
-        turn: &mut Turn,
+        host: &Host,
     ) -> Result<Robot> {
         let unavailable = |cause: String| {
             let mut error = polite_error(
@@ -179,25 +273,21 @@ impl PoliteProvider {
             error.retryable = true;
             error
         };
-        let uri = url[..url::Position::BeforePath].to_string() + "/robots.txt";
-        let result = self
-            .fetch
-            .fetch(FetchRequest {
-                uri: uri.clone(),
-                method: "GET".to_string(),
-                headers: RedactedHeaders {
-                    headers: Vec::new(),
-                },
-                body: None,
-                timeout_ms: None,
-                max_bytes: None,
-                credential_refs: Vec::new(),
-                metadata: metadata.clone(),
-            })
-            .await;
-        turn.settle(&uri, fetch_status(&result));
-        if let Some(status) = turn.host.refused {
-            return Err(turn.refusal(status));
+        let request = FetchRequest {
+            uri: url[..url::Position::BeforePath].to_string() + "/robots.txt",
+            method: "GET".to_string(),
+            headers: RedactedHeaders {
+                headers: Vec::new(),
+            },
+            body: None,
+            timeout_ms: None,
+            max_bytes: None,
+            credential_refs: Vec::new(),
+            metadata: metadata.clone(),
+        };
+        let result = Box::pin(self.fetch_hops(request, true)).await;
+        if let Some(status) = host.visits.lock().await.refused {
+            return Err(refusal(&site(url), status));
         }
         let fetched = result.map_err(|error| {
             if error.code.0 == EXCLUDED_HOST {
@@ -218,49 +308,57 @@ impl PoliteProvider {
             }
             _ => return Err(unavailable("unexpected response body".to_string())),
         };
-        Robot::new(agent, &body[..body.len().min(MAX_ROBOTS_BYTES)])
-            .map_err(|error| unavailable(error.to_string()))
+        let robots = Robot::new(agent, &body[..body.len().min(MAX_ROBOTS_BYTES)])
+            .map_err(|error| unavailable(error.to_string()))?;
+        match robots.delay {
+            Some(seconds) if seconds > MAX_CRAWL_DELAY.as_secs_f32() => Err(polite_error(
+                "web.robots.crawl_delay_too_long",
+                format!(
+                    "robots.txt of {} asks for {seconds} s between requests, above the limit of \
+                     {} s, so the site was not read",
+                    site(url),
+                    MAX_CRAWL_DELAY.as_secs()
+                ),
+            )),
+            _ => Ok(robots),
+        }
     }
 }
 
-struct Turn {
-    host: OwnedMutexGuard<Host>,
-    name: String,
-}
+struct Turn(OwnedMutexGuard<Visits>);
 
 impl Turn {
     async fn pause(&mut self, delay: Duration) {
-        if let Some(last) = self.host.last_request {
+        if let Some(last) = self.0.last_request {
             tokio::time::sleep(delay.saturating_sub(last.elapsed())).await;
         }
         // Also covers a request that is dropped before it settles.
-        self.host.last_request = Some(Instant::now());
+        self.0.last_request = Some(Instant::now());
     }
 
-    /// Record an answer, and stop the host when it means the site wants us gone.
-    fn settle(&mut self, uri: &str, status: Option<u64>) {
-        self.host.last_request = Some(Instant::now());
+    /// Record an answer, and stop the host when it means the site wants us
+    /// gone. `counts` says whether a 403 is about a page we were asked to read.
+    fn settle(&mut self, page: &str, counts: bool, status: Option<u64>) {
+        self.0.last_request = Some(Instant::now());
         match status {
-            Some(429) => self.host.refused = Some(429),
-            Some(403) if self.host.forbidden.is_some() => self.host.refused = Some(403),
-            Some(403) => self.host.forbidden = Some(uri.to_string()),
+            Some(429) => self.0.refused = Some(429),
+            Some(403) if !counts => {}
+            Some(403) if self.0.forbidden.is_some() => self.0.refused = Some(403),
+            Some(403) => self.0.forbidden = Some(page.to_string()),
             _ => {}
         }
     }
+}
 
-    /// The error for a page that was not requested. It is retryable, because a
-    /// final failure can remove the page's indexed copy.
-    fn refusal(&self, status: u16) -> ApiError {
-        let mut error = polite_error(
-            "web.site.refused",
-            format!(
-                "{} refused us with HTTP {status}; stopped reading it",
-                self.name
-            ),
-        );
-        error.retryable = true;
-        error
-    }
+/// The error for a page that was not requested. It is retryable, because a
+/// final failure can remove the page's indexed copy.
+fn refusal(name: &str, status: u16) -> ApiError {
+    let mut error = polite_error(
+        "web.site.refused",
+        format!("{name} refused us with HTTP {status}; stopped reading it"),
+    );
+    error.retryable = true;
+    error
 }
 
 fn polite_error(code: &str, message: String) -> ApiError {
@@ -273,23 +371,14 @@ fn error_status(error: &ApiError) -> Option<u64> {
     error.details.get("status")?.parse().ok()
 }
 
-fn fetch_status(result: &Result<FetchedResource>) -> Option<u64> {
-    match result {
-        Ok(page) => Some(u64::from(page.status)),
-        Err(error) => error_status(error),
-    }
-}
-
 #[async_trait]
 impl FetchProvider for PoliteProvider {
     async fn fetch(&self, mut request: FetchRequest) -> Result<FetchedResource> {
-        let uri = request.uri.clone();
-        let turn = self.admit(&uri, &mut request.metadata).await?;
-        let result = self.fetch.fetch(request).await;
-        if let Some(mut turn) = turn {
-            turn.settle(&uri, fetch_status(&result));
+        if self.take_turns {
+            return self.fetch_hops(request, false).await;
         }
-        result
+        self.check_host(&request.uri, &mut request.metadata)?;
+        self.fetch.fetch(request).await
     }
 
     async fn capabilities(&self) -> Result<ProviderCapability> {
@@ -300,20 +389,37 @@ impl FetchProvider for PoliteProvider {
 #[async_trait]
 impl RenderProvider for PoliteProvider {
     async fn render(&self, mut request: RenderRequest) -> Result<RenderedResource> {
-        let uri = request.uri.clone();
-        let Some(mut turn) = self.admit(&uri, &mut request.metadata).await? else {
+        self.check_host(&request.uri, &mut request.metadata)?;
+        if !self.take_turns {
             return self.render.render(request).await;
-        };
+        }
+        let url = parse(&request.uri)?;
+        let page = page_key(&url);
+        let mut turn = self
+            .admit(&request.uri, &page, &request.metadata, false)
+            .await?;
         // Spider retries 403 and 429 inside one render.
         request
             .metadata
             .insert("fetch_retries".to_string(), serde_json::json!(0));
         let result = self.render.render(request).await;
-        let status = match &result {
-            Ok(page) => page.metadata.get("web_status").and_then(|v| v.as_u64()),
-            Err(error) => error_status(error),
+        let (status, final_uri) = match &result {
+            Ok(page) => (
+                page.metadata.get("web_status").and_then(|v| v.as_u64()),
+                Some(&page.final_uri),
+            ),
+            Err(error) => (error_status(error), error.details.get("final_uri")),
         };
-        turn.settle(&uri, status);
+        let target = final_uri
+            .and_then(|uri| parse(uri).ok())
+            .map(|url| site(&url))
+            .filter(|target| *target != site(&url));
+        if let Some(target) = target {
+            turn.settle(&page, false, None);
+            drop(turn);
+            turn = Turn(self.host(&target).visits.clone().lock_owned().await);
+        }
+        turn.settle(&page, self.counts(&page), status);
         result
     }
 

@@ -48,7 +48,7 @@ const SENSITIVE_RESPONSE_HEADERS: &[&str] = &[
 
 /// Total redirect hops the provider will follow before giving up — matches
 /// `web_engine::scrape`'s `build_scrape_fallback_client` limit.
-const MAX_REDIRECTS: usize = 10;
+pub(crate) const MAX_REDIRECTS: usize = 10;
 
 /// Self-tracked health/cooldown capacity — sized generously, purely to fold
 /// live outcomes into `capabilities()`, not to gate concurrency.

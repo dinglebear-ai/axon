@@ -15,6 +15,8 @@ struct Site {
     robots: Option<&'static str>,
     sitemap: Option<&'static str>,
     robots_down: bool,
+    /// Which paths answer 403.
+    forbids: Option<fn(&str) -> bool>,
     visits: Mutex<Vec<(String, Instant, Instant)>>,
 }
 
@@ -69,6 +71,10 @@ impl FetchProvider for Site {
             .await?;
         if robots && self.robots.is_none() {
             page.status = 404;
+        }
+        let path = url::Url::parse(&uri).unwrap().path().to_string();
+        if self.forbids.is_some_and(|forbids| forbids(&path)) {
+            page.status = 403;
         }
         Ok(page)
     }
@@ -171,12 +177,131 @@ async fn an_unreadable_robots_file_means_do_not_crawl() {
     let plan = plan("https://example.test/", &[("respect_robots", json!(true))]);
 
     let acquired = site_adapter(&site)
-        .acquire(&plan, &pages(&plan, &example(&["/a"])))
+        .acquire(&plan, &pages(&plan, &example(&["/a", "/b"])))
         .await
         .unwrap();
 
+    assert_eq!(site.paths(), example(&["/robots.txt"]), "it is asked once");
+    assert_eq!(codes(&acquired), ["web.robots.unavailable"; 2]);
+}
+
+#[tokio::test]
+async fn a_very_long_crawl_delay_fails_the_site_at_once() {
+    let site = Arc::new(Site {
+        robots: Some("User-agent: *\nCrawl-delay: 3600\n"),
+        ..Site::default()
+    });
+    let plan = plan("https://example.test/", &[("respect_robots", json!(true))]);
+    let diff = pages(&plan, &example(&["/a", "/b"]));
+    let adapter = site_adapter(&site);
+
+    let acquired = tokio::time::timeout(Duration::from_secs(5), adapter.acquire(&plan, &diff))
+        .await
+        .expect("must not sleep")
+        .unwrap();
+
     assert_eq!(site.paths(), example(&["/robots.txt"]));
-    assert_eq!(codes(&acquired), ["web.robots.unavailable"]);
+    assert_eq!(codes(&acquired), ["web.robots.crawl_delay_too_long"; 2]);
+}
+
+/// Some hosts answer 403 for every file that does not exist.
+#[tokio::test]
+async fn a_403_for_a_guessed_file_does_not_count_against_the_site() {
+    let site = Arc::new(Site {
+        forbids: Some(|path| path.ends_with(".xml") || path.ends_with(".txt")),
+        ..Site::default()
+    });
+    let adapter = site_adapter(&site);
+    let plan = plan("https://example.test/", &[("respect_robots", json!(true))]);
+
+    adapter.discover(&plan).await.unwrap();
+    let acquired = adapter
+        .acquire(&plan, &pages(&plan, &example(&["/a", "/b"])))
+        .await
+        .unwrap();
+
+    assert_eq!(codes(&acquired), [""; 0]);
+    assert_eq!(acquired.fetched_items.len(), 2);
+}
+
+#[tokio::test]
+async fn a_403_for_the_requested_page_counts_during_discovery() {
+    let site = Arc::new(Site {
+        forbids: Some(|path| matches!(path, "/" | "/b")),
+        ..Site::default()
+    });
+    let adapter = site_adapter(&site);
+    let plan = plan("https://example.test/", &[("delay_ms", json!(1))]);
+
+    let _ = adapter.discover(&plan).await;
+    let acquired = adapter
+        .acquire(&plan, &pages(&plan, &example(&["/b", "/c"])))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        codes(&acquired),
+        ["web.fetch.error_status", "web.site.refused"]
+    );
+}
+
+#[tokio::test]
+async fn www_and_a_trailing_dot_share_one_turn() {
+    let site = Arc::new(Site::default());
+    let plan = plan("https://example.test/", &[("delay_ms", json!(50))]);
+    let urls = [
+        "https://example.test/a",
+        "https://www.example.test/b",
+        "https://example.test./c",
+    ]
+    .map(String::from);
+
+    site_adapter(&site)
+        .acquire(&plan, &pages(&plan, &urls))
+        .await
+        .unwrap();
+
+    assert_eq!(site.paths().len(), 3);
+    assert!(site.shortest_pause().expect("no overlap") >= Duration::from_millis(50));
+}
+
+/// The bound on the root render must not cover the pause before it.
+#[tokio::test]
+async fn a_pause_longer_than_the_render_timeout_does_not_fail_discovery() {
+    struct CountsRenders(std::sync::atomic::AtomicUsize);
+    #[async_trait]
+    impl RenderProvider for CountsRenders {
+        async fn render(&self, request: RenderRequest) -> Result<RenderedResource> {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            assert_eq!(request.timeout_ms, Some(20));
+            FakeAdapterProviders::new().render(request).await
+        }
+        async fn capabilities(&self) -> Result<ProviderCapability> {
+            RenderProvider::capabilities(&FakeAdapterProviders::new()).await
+        }
+    }
+    let render = Arc::new(CountsRenders(Default::default()));
+    let adapter = WebSourceAdapter::new(Arc::new(Site::default()), render.clone());
+    let plan = plan("https://example.test/", &[("delay_ms", json!(100))]);
+    let (fetch, render_politely) = adapter.providers(&plan, true);
+    let cfg = axon_core::config::Config {
+        discover_sitemaps: false,
+        discover_llms_txt: false,
+        render_mode: axon_core::config::RenderMode::Chrome,
+        request_timeout_ms: Some(20),
+        ..Default::default()
+    };
+
+    crate::web_engine::engine::discover_site_urls(
+        &cfg,
+        "https://example.test/",
+        fetch,
+        render_politely,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(render.0.load(std::sync::atomic::Ordering::Relaxed), 1);
 }
 
 #[tokio::test]
@@ -412,6 +537,158 @@ async fn a_redirect_to_an_excluded_host_never_contacts_it() {
             );
         }
     }
+}
+
+async fn serve(server: &MockServer, path: &str, status: u16, body: &str) {
+    server
+        .mock_async(|when, then| {
+            when.path(path);
+            then.status(status).body(body);
+        })
+        .await;
+}
+
+async fn redirect(server: &MockServer, path: &str, to: String) {
+    server
+        .mock_async(|when, then| {
+            when.path(path);
+            then.status(302).header("location", to);
+        })
+        .await;
+}
+
+fn real_adapter() -> WebSourceAdapter {
+    WebSourceAdapter::new(
+        Arc::new(HttpFetchProvider::new(HttpFetchConfig::default())),
+        Arc::new(ChromeRenderProvider::new(ChromeRenderConfig::default())),
+    )
+}
+
+/// Each server has its own port, so each one is its own site.
+#[tokio::test]
+async fn a_429_after_a_redirect_stops_the_host_that_sent_it() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let (first, second) = (
+        MockServer::start_async().await,
+        MockServer::start_async().await,
+    );
+    let refused = second
+        .mock_async(|when, then| {
+            when.path("/busy");
+            then.status(429);
+        })
+        .await;
+    redirect(&first, "/1", second.url("/busy")).await;
+    redirect(&first, "/2", second.url("/busy")).await;
+    serve(&first, "/ok", 200, "ok").await;
+    let plan = plan(&first.url("/"), &[("delay_ms", json!(1))]);
+    let urls = ["/1", "/2", "/ok"].map(|path| first.url(path));
+
+    let acquired = real_adapter()
+        .acquire(&plan, &pages(&plan, &urls))
+        .await
+        .unwrap();
+
+    assert_eq!(refused.calls_async().await, 1);
+    assert_eq!(
+        codes(&acquired),
+        ["web.fetch.error_status", "web.site.refused"]
+    );
+    assert_eq!(
+        acquired.fetched_items.len(),
+        1,
+        "the first host still reads"
+    );
+}
+
+#[tokio::test]
+async fn a_render_that_ends_on_another_host_stops_that_host() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let (first, second) = (
+        MockServer::start_async().await,
+        MockServer::start_async().await,
+    );
+    // Long enough for `auto_switch` to stop after its plain HTTP attempt.
+    let body = "<p>tender list</p>".repeat(40);
+    redirect(&first, "/1", second.url("/busy")).await;
+    serve(&second, "/busy", 429, "").await;
+    serve(&first, "/ok", 200, &body).await;
+    serve(&second, "/ok", 200, &body).await;
+    let adapter = real_adapter();
+    let options = [
+        ("delay_ms", json!(1)),
+        ("render_mode", json!("auto_switch")),
+    ];
+    let plan = plan(&first.url("/"), &options);
+    let mut seen = Vec::new();
+    for url in [first.url("/1"), first.url("/ok"), second.url("/ok")] {
+        let acquired = adapter.acquire(&plan, &pages(&plan, &[url])).await.unwrap();
+        seen.extend(codes(&acquired));
+        seen.push(acquired.fetched_items.len().to_string());
+    }
+
+    assert_eq!(
+        seen,
+        ["web.fetch.error_status", "0", "1", "web.site.refused", "0"]
+    );
+}
+
+#[tokio::test]
+async fn robots_rules_of_a_redirect_target_apply() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let (first, second) = (
+        MockServer::start_async().await,
+        MockServer::start_async().await,
+    );
+    serve(&first, "/robots.txt", 404, "").await;
+    redirect(&first, "/1", second.url("/private")).await;
+    // The rules themselves may live on another host.
+    redirect(&second, "/robots.txt", first.url("/rules")).await;
+    serve(&first, "/rules", 200, "User-agent: *\nDisallow: /private\n").await;
+    let private = second
+        .mock_async(|when, then| {
+            when.path("/private");
+            then.status(200).body("private");
+        })
+        .await;
+    let plan = plan(&first.url("/"), &[("respect_robots", json!(true))]);
+
+    let acquired = real_adapter()
+        .acquire(&plan, &pages(&plan, &[first.url("/1")]))
+        .await
+        .unwrap();
+
+    assert_eq!(private.calls_async().await, 0);
+    assert_eq!(codes(&acquired), ["web.robots.disallowed"]);
+}
+
+#[tokio::test]
+async fn hosts_that_redirect_to_each_other_do_not_deadlock() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let (first, second) = (
+        MockServer::start_async().await,
+        MockServer::start_async().await,
+    );
+    for (from, to) in [(&first, &second), (&second, &first)] {
+        redirect(from, "/robots.txt", to.url("/rules")).await;
+        serve(from, "/rules", 200, "").await;
+        redirect(from, "/go", to.url("/ok")).await;
+        serve(from, "/ok", 200, "ok").await;
+    }
+    let options = [("respect_robots", json!(true)), ("delay_ms", json!(30))];
+    let plan = plan(&first.url("/"), &options);
+    let diff = pages(&plan, &[first.url("/go"), second.url("/go")]);
+    let adapter = real_adapter();
+    let started = Instant::now();
+
+    let acquired = tokio::time::timeout(Duration::from_secs(20), adapter.acquire(&plan, &diff))
+        .await
+        .expect("no deadlock")
+        .unwrap();
+
+    assert_eq!(acquired.fetched_items.len(), 2, "{:?}", codes(&acquired));
+    // Each host answers four requests, with a pause before the last three.
+    assert!(started.elapsed() >= Duration::from_millis(3 * 30));
 }
 
 /// Finds that every page is a PDF, so that each one is fetched directly.
