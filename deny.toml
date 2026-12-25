@@ -10,6 +10,10 @@ ignore = [
   # No patched release exists. No application RSA decryption endpoint was found;
   # this retained waiver is an upstream risk, not a claim of remediation.
   "RUSTSEC-2023-0071",
+  # RUSTSEC-2026-0543: chrono is unmaintained. Informational, not a known
+  # vulnerability. No patched release exists and Axon uses chrono throughout.
+  # Remove this waiver when Axon moves to a maintained date library.
+  "RUSTSEC-2026-0543",
 ]
 [licenses]
 allow = [
