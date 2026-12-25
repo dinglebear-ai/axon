@@ -3,21 +3,19 @@ use crate::schema::{AxonRequest, parse_axon_request};
 use axon_core::http::LoopbackGuard;
 use axon_services::context::ServiceContext;
 use httpmock::MockServer;
+use serde_json::{Value, json};
 use std::sync::Arc;
 use tokio::sync::OnceCell;
 
-/// Parse and run a `search` call against a mock SearXNG. Its only result is a
-/// private address, which indexing always rejects: a rejection proves that
-/// indexing ran without queueing a job.
-async fn call_search(extra: serde_json::Value) -> serde_json::Value {
+/// Parse and run an MCP call against a mock SearXNG that returns `results`.
+/// Returns the response data.
+async fn call(action: &str, extra: Value, results: Value) -> Value {
     let _loopback = LoopbackGuard::allow();
     let searxng = MockServer::start_async().await;
     searxng
         .mock_async(|when, then| {
             when.method(httpmock::Method::GET).path("/search");
-            then.status(200).json_body(serde_json::json!({
-                "results": [{"url": "http://10.0.0.1/page", "title": "t", "content": "c"}]
-            }));
+            then.status(200).json_body(json!({ "results": results }));
         })
         .await;
     let temp = tempfile::tempdir().unwrap();
@@ -31,34 +29,45 @@ async fn call_search(extra: serde_json::Value) -> serde_json::Value {
         Arc::new(OnceCell::new()),
     );
 
-    let mut raw = serde_json::json!({
-        "action": "search", "query": "q", "response_mode": "inline"
-    });
+    let mut raw = json!({ "action": action, "query": "q", "response_mode": "inline" });
     raw.as_object_mut()
         .unwrap()
         .extend(extra.as_object().unwrap().clone());
-    let AxonRequest::Search(req) =
-        parse_axon_request(raw.as_object().unwrap().clone()).expect("search should parse")
-    else {
-        panic!("expected a search request");
+    let response = match parse_axon_request(raw.as_object().unwrap().clone()).expect("parse") {
+        AxonRequest::Search(req) => server.handle_search(req).await,
+        AxonRequest::Research(req) => server.handle_research(req).await,
+        _ => panic!("unexpected action {action}"),
     };
-    let response = server.handle_search(req).await.expect("search");
-    response.data["inline"].clone()
+    response.expect(action).data
 }
 
+/// The only result is a private address, which indexing always rejects: a
+/// rejection proves that indexing ran without queueing a job.
 #[tokio::test]
 async fn search_indexes_results_only_when_auto_source_is_true() {
-    for extra in [
-        serde_json::json!({}),
-        serde_json::json!({ "auto_source": false }),
-    ] {
-        let data = call_search(extra).await;
+    let results = json!([{"url": "http://10.0.0.1/page", "title": "t", "content": "c"}]);
+    for extra in [json!({}), json!({ "auto_source": false })] {
+        let data = call("search", extra, results.clone()).await["inline"].clone();
         assert_eq!(data["results"].as_array().unwrap().len(), 1, "{data}");
         assert_eq!(data["source_index_status"], "not_queued", "{data}");
-        assert_eq!(data["source_jobs"], serde_json::json!([]));
-        assert_eq!(data["source_jobs_rejected"], serde_json::json!([]));
+        assert_eq!(data["source_jobs"], json!([]));
+        assert_eq!(data["source_jobs_rejected"], json!([]));
     }
 
-    let data = call_search(serde_json::json!({ "auto_source": true })).await;
+    let data = call("search", json!({ "auto_source": true }), results).await["inline"].clone();
     assert_eq!(data["source_jobs_rejected"][0]["kind"], "invalid_url");
+}
+
+/// With no results there is no LLM call. Indexing then reports `no_results`,
+/// which proves that it ran.
+#[tokio::test]
+async fn research_indexes_results_only_when_auto_source_is_true() {
+    for (extra, status) in [
+        (json!({}), "not_queued"),
+        (json!({ "auto_source": false }), "not_queued"),
+        (json!({ "auto_source": true }), "no_results"),
+    ] {
+        let data = call("research", extra, json!([])).await;
+        assert_eq!(data["shape"]["source_index_status"], status, "{data}");
+    }
 }

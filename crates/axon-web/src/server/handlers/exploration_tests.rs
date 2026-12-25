@@ -108,3 +108,60 @@ async fn search_indexes_results_only_when_auto_source_is_true() {
 
     stop(shutdown, handle).await;
 }
+
+/// The mock SearXNG has no results, so no LLM call is made. Indexing then
+/// reports `no_results`, which proves that it ran.
+async fn assert_research_indexes_only_with_auto_source(route: &str) {
+    use crate::server::test_support::{EnvGuard, spawn_full_test_server_with_config, stop};
+    use axon_authz::http::AuthPolicy;
+
+    let _env = EnvGuard::set(None);
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let searxng = httpmock::MockServer::start_async().await;
+    searxng
+        .mock_async(|when, then| {
+            when.method(httpmock::Method::GET).path("/search");
+            then.status(200).json_body(json!({ "results": [] }));
+        })
+        .await;
+    let cfg = Config {
+        searxng_url: searxng.base_url(),
+        ..Config::default()
+    };
+    let (base, shutdown, handle) =
+        spawn_full_test_server_with_config(AuthPolicy::LoopbackDev, cfg).await;
+    let client = reqwest::Client::new();
+
+    for (body, status) in [
+        (json!({ "query": "q" }), "not_queued"),
+        (json!({ "query": "q", "auto_source": false }), "not_queued"),
+        (json!({ "query": "q", "auto_source": true }), "no_results"),
+    ] {
+        let response = client
+            .post(format!("{base}{route}"))
+            .json(&body)
+            .send()
+            .await
+            .expect("research request");
+        assert_eq!(response.status(), StatusCode::OK, "{body}");
+        let text = response.text().await.expect("research response");
+        assert!(
+            text.contains(&format!("\"source_index_status\":\"{status}\"")),
+            "{body}: {text}"
+        );
+    }
+
+    stop(shutdown, handle).await;
+}
+
+#[tokio::test]
+#[serial_test::serial]
+async fn research_indexes_results_only_when_auto_source_is_true() {
+    assert_research_indexes_only_with_auto_source("/v1/research").await;
+}
+
+#[tokio::test]
+#[serial_test::serial]
+async fn research_stream_indexes_results_only_when_auto_source_is_true() {
+    assert_research_indexes_only_with_auto_source("/v1/research/stream").await;
+}

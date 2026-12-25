@@ -276,6 +276,7 @@ pub(crate) async fn research_stream(
                 &query,
                 opts,
                 Some(event_tx),
+                true,
                 caller_auth_snapshot,
             ),
         )

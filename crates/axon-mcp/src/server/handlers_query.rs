@@ -333,6 +333,7 @@ impl AxonMcpServer {
             &query,
             opts,
             None,
+            true,
             caller_auth_snapshot,
         )
         .await

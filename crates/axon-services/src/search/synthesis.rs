@@ -327,6 +327,7 @@ pub async fn research_with_context(
     query: &str,
     opts: SearchOptions,
     tx: Option<mpsc::Sender<ServiceEvent>>,
+    auto_source: bool,
     auth_snapshot: Option<AuthSnapshot>,
 ) -> Result<ResearchResult, SearchError> {
     let mut result = research(cfg, query, opts, tx).await?;

@@ -159,6 +159,7 @@ pub async fn research_with_context_tracked(
     query: &str,
     opts: SearchOptions,
     tx: Option<mpsc::Sender<ServiceEvent>>,
+    auto_source: bool,
 ) -> Result<ResearchResult, SearchError> {
     research_with_context_tracked_with_auth(
         cfg,
@@ -166,6 +167,7 @@ pub async fn research_with_context_tracked(
         query,
         opts,
         tx,
+        auto_source,
         Some(axon_api::source::AuthSnapshot::trusted_cli("runtime")),
     )
     .await
@@ -180,6 +182,7 @@ pub async fn research_with_context_tracked_with_auth(
     query: &str,
     opts: SearchOptions,
     tx: Option<mpsc::Sender<ServiceEvent>>,
+    auto_source: bool,
     auth_snapshot: Option<axon_api::source::AuthSnapshot>,
 ) -> Result<ResearchResult, SearchError> {
     let request_json = serde_json::json!({
@@ -189,7 +192,15 @@ pub async fn research_with_context_tracked_with_auth(
         "offset": opts.offset,
     });
     job_tracking::track_research_job(service_context, request_json, auth_snapshot.clone(), || {
-        research_with_context(cfg, service_context, query, opts, tx, auth_snapshot)
+        research_with_context(
+            cfg,
+            service_context,
+            query,
+            opts,
+            tx,
+            auto_source,
+            auth_snapshot,
+        )
     })
     .await
 }

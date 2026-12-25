@@ -373,6 +373,7 @@ pub(crate) async fn research(
             &query,
             opts,
             None,
+            true,
             caller_auth_snapshot,
         ),
     )
