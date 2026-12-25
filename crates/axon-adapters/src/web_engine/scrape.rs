@@ -248,7 +248,7 @@ pub(crate) async fn direct_fetch_requested_page(
                 });
             }
             Err(err) => {
-                last_err = Some(err.to_string());
+                last_err = Some(super::engine::url_utils::describe_error(&err));
                 if attempt < attempts {
                     sleep(Duration::from_millis(cfg.retry_backoff_ms)).await;
                 }

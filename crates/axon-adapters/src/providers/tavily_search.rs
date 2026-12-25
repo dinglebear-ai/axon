@@ -20,6 +20,7 @@ use axon_observe::reservation::{ProviderReservationConfig, ProviderReservationMa
 use spider_agent::{Agent, AgentError, SearchError, SearchOptions as TavilySearchOptions};
 
 use crate::boundary::{Result, SearchProvider};
+use crate::web_engine::engine::url_utils::describe_error;
 
 const PROVIDER_ID: &str = "tavily_search";
 
@@ -88,7 +89,15 @@ impl TavilySearchProvider {
             }
             AgentError::Http(_) | AgentError::Search(SearchError::RequestFailed(_)) => {
                 self.health.record_failure("provider.transport", true).await;
-                self.error("search.transport", err.to_string())
+                // `spider_agent` flattens its Tavily transport failures into
+                // `RequestFailed(String)`, so only `Http` still has a cause chain.
+                let message = match err {
+                    AgentError::Http(error) => describe_error(error),
+                    other => other.to_string(),
+                };
+                let mut failure = self.error("search.transport", message);
+                failure.retryable = true;
+                failure
             }
             _ => {
                 self.health.record_failure("provider.fatal", false).await;

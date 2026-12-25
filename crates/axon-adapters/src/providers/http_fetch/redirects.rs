@@ -61,10 +61,7 @@ impl HttpFetchProvider {
             }
             let response = match outgoing.send().await {
                 Ok(response) => response,
-                Err(error) => {
-                    self.record_fatal().await;
-                    return Err(self.error("fetch.transport", error.to_string()));
-                }
+                Err(error) => return Err(self.transport_error(error).await),
             };
             if !matches!(response.status().as_u16(), 301 | 302 | 303 | 307 | 308) {
                 return Ok((response, chain));

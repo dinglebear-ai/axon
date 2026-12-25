@@ -232,3 +232,14 @@ fn normalize_map_candidate_url_still_rejects_foreign_hosts() {
     assert!(normalize_map_candidate_url("https://evil.com/x", &scope, true).is_none());
     assert!(normalize_map_candidate_url("https://www.evil.com/x", &scope, true).is_none());
 }
+
+#[test]
+fn redact_urls_keeps_the_message_and_drops_credentials() {
+    assert_eq!(
+        redact_urls(
+            "error sending request for url (https://user:pw@example.com/a(b)?token=s3cret): dns error, see wss://host/x?k=v#f."
+        ),
+        "error sending request for url (https://example.com/a(b)?redacted): dns error, see wss://host/x?redacted."
+    );
+    assert_eq!(redact_urls("plain  message\n"), "plain  message\n");
+}

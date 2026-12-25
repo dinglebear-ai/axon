@@ -41,6 +41,40 @@ pub(crate) fn sanitize_url_for_reporting(raw: &str) -> String {
     url.to_string()
 }
 
+/// Remove URL credentials and query values, plus known secret shapes, from a
+/// provider message before it is reported.
+pub(crate) fn redact_urls(text: &str) -> String {
+    let redacted: String = text
+        .split_inclusive(char::is_whitespace)
+        .map(|token| {
+            let Some(separator) = token.find("://") else {
+                return token.to_string();
+            };
+            let start = token[..separator]
+                .rfind(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '+' | '.' | '-')))
+                .map_or(0, |index| index + 1);
+            // Trailing prose punctuation belongs to the message, not the URL.
+            let url = token[start..].trim_end_matches(|c: char| {
+                c.is_whitespace()
+                    || matches!(c, ')' | ']' | '>' | '"' | '\'' | ',' | ';' | ':' | '.')
+            });
+            format!(
+                "{}{}{}",
+                &token[..start],
+                sanitize_url_for_reporting(url),
+                &token[start + url.len()..]
+            )
+        })
+        .collect();
+    axon_core::redact::redact_secrets(&redacted)
+}
+
+/// Describe an error with its full cause chain (DNS, refused, TLS), with
+/// credentials and query values removed from any URL it mentions.
+pub(crate) fn describe_error(error: &(dyn std::error::Error + 'static)) -> String {
+    redact_urls(&axon_core::error::error_chain(error))
+}
+
 /// Strip a leading `www.` label, case-insensitively.
 ///
 /// `www.example.com` and `example.com` are the same site in practice: hosts

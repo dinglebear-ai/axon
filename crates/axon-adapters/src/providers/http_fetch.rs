@@ -28,6 +28,7 @@ use futures_util::StreamExt;
 use reqwest::Method;
 
 use crate::boundary::{FetchProvider, Result};
+use crate::web_engine::engine::url_utils::describe_error;
 
 mod redirects;
 
@@ -254,6 +255,18 @@ impl HttpFetchProvider {
         self.health.record_failure("provider.fatal", false).await;
     }
 
+    async fn transport_error(&self, error: reqwest::Error) -> ApiError {
+        if error.is_timeout() {
+            self.record_timeout().await;
+            return self.error("fetch.timeout", describe_error(&error));
+        }
+        self.record_fatal().await;
+        let retryable = error.is_connect();
+        let mut failure = self.error("fetch.transport", describe_error(&error));
+        failure.retryable = retryable;
+        failure
+    }
+
     /// Finalizes a non-error (not 429/5xx) HTTP response into a
     /// [`FetchedResource`]: extracts headers/etag, reads and size-caps the
     /// body, then records success. Split out of `fetch()` to keep that
@@ -294,7 +307,7 @@ impl HttpFetchProvider {
         let mut bytes = Vec::with_capacity(initial_capacity);
         let mut body = response.bytes_stream();
         while let Some(chunk) = body.next().await {
-            let chunk = chunk.map_err(|err| self.error("fetch.body_read", err.to_string()))?;
+            let chunk = chunk.map_err(|err| self.error("fetch.body_read", describe_error(&err)))?;
             if bytes.len() as u64 + chunk.len() as u64 > effective_max_bytes {
                 return Err(self.error(
                     "fetch.response_too_large",

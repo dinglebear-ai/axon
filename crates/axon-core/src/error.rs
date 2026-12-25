@@ -120,6 +120,18 @@ pub fn diagnostics_from_error<'a>(err: &'a (dyn StdError + 'static)) -> Option<&
     None
 }
 
+/// Join an error and its sources with `: ` so the root cause survives formatting.
+pub fn error_chain(err: &(dyn StdError + 'static)) -> String {
+    let mut chain = err.to_string();
+    let mut cursor = err.source();
+    while let Some(cause) = cursor {
+        chain.push_str(": ");
+        chain.push_str(&cause.to_string());
+        cursor = cause.source();
+    }
+    chain
+}
+
 #[cfg(test)]
 #[path = "error_tests.rs"]
 mod tests;

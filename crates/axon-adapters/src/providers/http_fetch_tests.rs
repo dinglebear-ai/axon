@@ -480,3 +480,55 @@ async fn a_successful_fetch_recovers_a_previously_cooling_provider() {
     assert_eq!(recovered.health, HealthStatus::Healthy);
     assert!(recovered.cooldown_until.is_none());
 }
+
+/// Bind and drop a listener so the returned loopback address refuses connections.
+fn closed_port_url() -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    format!("http://{}", listener.local_addr().unwrap())
+}
+
+#[tokio::test]
+async fn refused_connection_reports_the_cause_without_the_query_string() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let err = provider(Duration::from_secs(5))
+        .fetch(request(format!("{}/page?token=secret", closed_port_url())))
+        .await
+        .expect_err("a closed port must fail");
+
+    assert_eq!(err.code.to_string(), "fetch.transport");
+    assert!(
+        err.message.to_lowercase().contains("connection refused"),
+        "{}",
+        err.message
+    );
+    assert!(!err.message.contains("secret"), "{}", err.message);
+    assert!(err.retryable, "connection failures are transient");
+}
+
+#[tokio::test]
+async fn truncated_body_reports_the_cause_without_the_query_string() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut request = [0_u8; 2048];
+        let _ = stream.read(&mut request).await.unwrap();
+        stream
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nshort")
+            .await
+            .unwrap();
+    });
+
+    let err = provider(Duration::from_secs(5))
+        .fetch(request(format!("http://{address}/page?token=secret")))
+        .await
+        .expect_err("a truncated body must fail");
+    server.await.unwrap();
+
+    assert_eq!(err.code.to_string(), "fetch.body_read");
+    assert!(err.message.contains("end of file"), "{}", err.message);
+    assert!(!err.message.contains("secret"), "{}", err.message);
+}
