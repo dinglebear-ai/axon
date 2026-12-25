@@ -19,6 +19,7 @@ pub(crate) enum RenderFailureClass {
 pub(crate) fn classify_render_error(message: &str) -> RenderFailureClass {
     let lower = message.to_ascii_lowercase();
     if lower.contains("chrome did not render")
+        || lower.contains("failed to configure browser")
         || lower.contains("connect to chrome at")
         || lower.contains("connecting to chrome at")
     {
@@ -27,7 +28,9 @@ pub(crate) fn classify_render_error(message: &str) -> RenderFailureClass {
         RenderFailureClass::RateLimited
     } else if lower.contains("timeout") || lower.contains("timed out") {
         RenderFailureClass::Timeout
-    } else if lower.contains("http 5") {
+    } else if lower.contains("http 5")
+        || (lower.contains("direct fetch fallback failed") && !lower.contains("ssrf"))
+    {
         RenderFailureClass::Transient
     } else {
         RenderFailureClass::Fatal
@@ -54,7 +57,14 @@ impl ChromeRenderProvider {
             RenderFailureClass::Fatal => ("render.fatal", None),
         };
         self.health.record_failure(code, retry.is_some()).await;
-        let error = self.error(code, message);
+        let status = message
+            .strip_prefix("scrape failed: HTTP ")
+            .and_then(|rest| rest.split(' ').next())
+            .map(str::to_string);
+        let mut error = self.error(code, message);
+        if let Some(status) = status {
+            error = error.with_context("status", status);
+        }
         match retry {
             Some(scope) => error.with_retry_policy(RetryPolicy::retryable(scope)),
             None => error,

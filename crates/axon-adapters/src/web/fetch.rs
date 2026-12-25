@@ -31,7 +31,7 @@ pub(crate) async fn acquire_via_fetch(
             headers,
         ))
         .await
-        .map_err(|error| sanitize_provider_error(error, &item.canonical_uri))?;
+        .map_err(|error| page_error(item, error))?;
     if fetched.status == 304 {
         return not_modified_item(
             item,
@@ -53,7 +53,7 @@ pub(crate) async fn acquire_via_fetch(
 
 /// Statuses whose body is an error page. A 404/410 is a confirmed removal,
 /// which acquisition records as an empty document instead.
-pub(super) fn is_error_status(status: u64) -> bool {
+fn is_error_status(status: u64) -> bool {
     status >= 400 && !matches!(status, 404 | 410)
 }
 
@@ -71,8 +71,19 @@ pub(super) fn reject_error_status(item: &ManifestItem, status: u64) -> Result<()
     .with_source_id(item.source_id.0.clone())
     .with_context("uri", report_uri)
     .with_context("status", status.to_string());
-    error.retryable = matches!(status, 408 | 429);
+    error.retryable = matches!(status, 408 | 429 | 500..);
     Err(error)
+}
+
+/// The error for a page a provider could not deliver. Providers name status
+/// failures differently, so one that carries a status gets the shared code.
+pub(super) fn page_error(item: &ManifestItem, error: ApiError) -> ApiError {
+    error
+        .details
+        .get("status")
+        .and_then(|status| status.parse().ok())
+        .and_then(|status| reject_error_status(item, status).err())
+        .unwrap_or_else(|| sanitize_provider_error(error, &item.canonical_uri))
 }
 
 fn prior_validators(

@@ -6,14 +6,18 @@ impl HttpFetchProvider {
         let status = response.status();
         if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
             self.record_rate_limited().await;
-            return Err(self.error("fetch.rate_limited", "provider returned HTTP 429"));
+            return Err(self
+                .error("fetch.rate_limited", "provider returned HTTP 429")
+                .with_context("status", "429"));
         }
         if status.is_server_error() {
             self.record_fatal().await;
-            return Err(self.error(
-                "fetch.server_error",
-                format!("provider returned HTTP {}", status.as_u16()),
-            ));
+            return Err(self
+                .error(
+                    "fetch.server_error",
+                    format!("provider returned HTTP {}", status.as_u16()),
+                )
+                .with_context("status", status.as_str()));
         }
         self.finish_success(request, response, status, chain).await
     }

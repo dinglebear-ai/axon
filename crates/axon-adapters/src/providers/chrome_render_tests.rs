@@ -324,6 +324,27 @@ fn classify_render_error_recognizes_retryable_server_errors() {
     );
 }
 
+/// A final failure can remove an indexed page, so an outage must not be one.
+#[test]
+fn classify_render_error_keeps_outages_retryable() {
+    for (message, class) in [
+        (
+            "fetch failed for scrape of https://x/: direct fetch fallback failed for https://x/: connection refused",
+            RenderFailureClass::Transient,
+        ),
+        (
+            "fetch failed for scrape of https://x/: direct fetch fallback failed for https://x/: SSRF: blocked",
+            RenderFailureClass::Fatal,
+        ),
+        (
+            "failed to configure browser for https://x/: authenticated Chrome discovery failed: refused",
+            RenderFailureClass::BrowserUnavailable,
+        ),
+    ] {
+        assert_eq!(classify_render_error(message), class, "{message}");
+    }
+}
+
 #[test]
 fn classify_render_error_defaults_unmatched_errors_to_fatal() {
     assert_eq!(

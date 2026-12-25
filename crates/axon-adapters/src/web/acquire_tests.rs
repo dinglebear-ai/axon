@@ -896,3 +896,62 @@ fn provider_message_survives_url_redaction() {
         warnings[0].message
     );
 }
+
+/// The real render provider, with Chrome renders served over HTTP so that no
+/// browser is needed. Records the requested modes.
+struct RealRender {
+    provider: crate::providers::chrome_render::ChromeRenderProvider,
+    modes: std::sync::Mutex<Vec<RenderMode>>,
+}
+
+#[async_trait::async_trait]
+impl RenderProvider for RealRender {
+    async fn render(&self, mut request: RenderRequest) -> Result<RenderedResource> {
+        self.modes.lock().unwrap().push(request.mode);
+        request.mode = RenderMode::Http;
+        self.provider.render(request).await
+    }
+
+    async fn capabilities(&self) -> Result<ProviderCapability> {
+        self.provider.capabilities().await
+    }
+}
+
+#[tokio::test]
+async fn blocked_pages_fail_with_their_status_and_are_not_retried_in_chrome() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = MockServer::start_async().await;
+    for (status, retryable) in [(401, false), (403, false), (429, true), (503, true)] {
+        let path = format!("/{status}");
+        server
+            .mock_async(|when, then| {
+                when.path(&path);
+                then.status(status)
+                    .body("<p>an error page over the minimum length</p>");
+            })
+            .await;
+        let item = item(&server.url(format!("{path}?token=secret")));
+        for mode in [RenderMode::AutoSwitch, RenderMode::Chrome] {
+            let render = RealRender {
+                provider: crate::providers::chrome_render::ChromeRenderProvider::new(
+                    Default::default(),
+                ),
+                modes: Default::default(),
+            };
+            let error = acquire_item(
+                &FakeAdapterProviders::new(),
+                &render,
+                &item,
+                &opts(mode, 20),
+            )
+            .await
+            .expect_err("a blocked page is not a document");
+            assert_eq!(error.code.to_string(), "web.fetch.error_status");
+            assert_eq!(error.details["status"], status.to_string());
+            assert_eq!(error.retryable, retryable, "HTTP {status}");
+            assert!(error.message.contains(&status.to_string()), "{error}");
+            assert!(!error.message.contains("secret"), "{error}");
+            assert_eq!(render.modes.into_inner().unwrap().len(), 1, "no retry");
+        }
+    }
+}

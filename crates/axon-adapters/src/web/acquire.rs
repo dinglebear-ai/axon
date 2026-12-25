@@ -15,10 +15,11 @@
 //!   representation's validator.
 //! - `Chrome` — a single [`RenderProvider::render`] call in Chrome mode.
 //! - `AutoSwitch` — render in `Http` mode first (this is the "fetch" step);
-//!   if the resulting markdown is thin (`< min_markdown_chars`) or an error
-//!   status, re-render in `Chrome` mode and keep that result. A Chrome
-//!   re-render that fails or returns less content falls back to the original
-//!   HTTP render, logs a warning, and records a
+//!   if the resulting markdown is thin (`< min_markdown_chars`), re-render in
+//!   `Chrome` mode and keep that result. A page that answers with an error
+//!   status fails at once and is never retried in Chrome. A Chrome re-render
+//!   that fails or returns less content falls back to the original HTTP
+//!   render, logs a warning, and records a
 //!   [`SourceWarning`] so the degradation is visible to the caller rather
 //!   than silently swallowed (mirrors the documented auto-switch gotcha:
 //!   "Chrome requires a running Chrome instance — if none is available, the
@@ -54,9 +55,9 @@ use crate::web_engine::engine::url_utils::{redact_urls, sanitize_url_for_reporti
 #[cfg(test)]
 use super::binary::reject_binary_rendered_payload;
 use super::binary::uri_has_pdf_path;
-use super::fetch::acquire_via_fetch;
 #[cfg(test)]
 use super::fetch::build_fetch_request;
+use super::fetch::{acquire_via_fetch, page_error};
 use super::options::{
     auto_dispatch_skip, automation_script_ref, cache_policy, effective_render_mode, headers,
     min_markdown_chars, render_metadata, user_agent, verticals_enabled, warc_path,
@@ -472,7 +473,8 @@ async fn acquire_item(
                     opts.automation_script.clone(),
                     opts.render_metadata.clone(),
                 ))
-                .await?;
+                .await
+                .map_err(|error| page_error(item, error))?;
             Ok(AcquiredItem {
                 item: Some(acquired_from_rendered(item, rendered, "chrome_render")?),
                 warnings,

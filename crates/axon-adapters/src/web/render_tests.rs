@@ -1,10 +1,10 @@
 use super::*;
 use crate::boundary::FakeAdapterProviders;
 
-/// Renders a fixed `(status, markdown)` per mode, or fails when `None`.
+/// Renders fixed markdown per mode, or fails when `None`.
 struct ScriptedRender {
-    http: (u16, &'static str),
-    chrome: Option<(u16, &'static str)>,
+    http: &'static str,
+    chrome: Option<&'static str>,
 }
 
 #[async_trait::async_trait]
@@ -14,7 +14,7 @@ impl RenderProvider for ScriptedRender {
             RenderMode::Http => Some(self.http),
             _ => self.chrome,
         };
-        let (status, markdown) = scripted.ok_or_else(|| {
+        let markdown = scripted.ok_or_else(|| {
             ApiError::new(
                 "render.transient",
                 ErrorStage::Rendering,
@@ -25,7 +25,7 @@ impl RenderProvider for ScriptedRender {
         rendered.markdown = markdown.into();
         rendered
             .metadata
-            .insert("web_status".into(), serde_json::json!(status));
+            .insert("web_status".into(), serde_json::json!(200));
         Ok(rendered)
     }
 
@@ -53,10 +53,7 @@ fn item() -> ManifestItem {
     }
 }
 
-async fn auto_switch(
-    http: (u16, &'static str),
-    chrome: Option<(u16, &'static str)>,
-) -> Result<AcquiredItem> {
+async fn auto_switch(http: &'static str, chrome: Option<&'static str>) -> Result<AcquiredItem> {
     acquire_via_auto_switch(
         &ScriptedRender { http, chrome },
         &item(),
@@ -77,12 +74,8 @@ fn text(acquired: &AcquiredItem) -> &str {
 
 #[tokio::test]
 async fn auto_switch_keeps_the_http_result_when_chrome_returns_less() {
-    for chrome in [
-        (200, ""),
-        (200, "short"),
-        (403, "Access denied, a long page"),
-    ] {
-        let acquired = auto_switch((200, "thin http page"), Some(chrome))
+    for chrome in ["", "short"] {
+        let acquired = auto_switch("thin http page", Some(chrome))
             .await
             .expect("the HTTP result is still usable");
         assert_eq!(text(&acquired), "thin http page");
@@ -97,7 +90,7 @@ async fn auto_switch_keeps_the_http_result_when_chrome_returns_less() {
 #[tokio::test]
 async fn auto_switch_accepts_a_longer_or_thin_chrome_result_without_warning() {
     for chrome in ["a longer page rendered by chrome", "thin chrome pg"] {
-        let acquired = auto_switch((200, "thin http page"), Some((200, chrome)))
+        let acquired = auto_switch("thin http page", Some(chrome))
             .await
             .expect("chrome result");
         assert_eq!(text(&acquired), chrome);
@@ -106,31 +99,8 @@ async fn auto_switch_accepts_a_longer_or_thin_chrome_result_without_warning() {
 }
 
 #[tokio::test]
-async fn auto_switch_tries_chrome_when_http_is_blocked() {
-    let acquired = auto_switch(
-        (403, "a blocked page that is well over the minimum length"),
-        Some((200, "real page")),
-    )
-    .await
-    .expect("chrome got through");
-    assert_eq!(text(&acquired), "real page");
-}
-
-#[tokio::test]
-async fn blocked_pages_are_errors_not_documents() {
-    for status in [401, 403, 429, 503] {
-        let error = auto_switch((status, "blocked"), Some((status, "blocked")))
-            .await
-            .expect_err("a blocked page is not a document");
-        assert_eq!(error.code.to_string(), "web.fetch.error_status");
-        assert!(error.message.contains(&status.to_string()), "{error}");
-        assert!(!error.message.contains("secret"), "{error}");
-    }
-}
-
-#[tokio::test]
 async fn empty_successful_render_is_an_error() {
-    let error = auto_switch((200, ""), Some((200, " \n")))
+    let error = auto_switch("", Some(" \n"))
         .await
         .expect_err("nothing was rendered");
     assert_eq!(error.code.to_string(), "web.render.empty");
@@ -138,7 +108,7 @@ async fn empty_successful_render_is_an_error() {
 
 #[tokio::test]
 async fn empty_http_render_reports_why_chrome_could_not_help() {
-    let error = auto_switch((200, ""), None)
+    let error = auto_switch("", None)
         .await
         .expect_err("neither mode produced content");
     assert_eq!(error.code.to_string(), "render.transient");
@@ -148,7 +118,7 @@ async fn empty_http_render_reports_why_chrome_could_not_help() {
 
 #[tokio::test]
 async fn chrome_failure_warning_keeps_the_cause_and_redacts_the_url() {
-    let acquired = auto_switch((200, "thin http page"), None)
+    let acquired = auto_switch("thin http page", None)
         .await
         .expect("HTTP fallback");
     let message = &acquired.warnings[0].message;

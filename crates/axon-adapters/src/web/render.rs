@@ -6,9 +6,9 @@ use axon_core::logging::log_warn;
 use crate::adapter::Result;
 use crate::boundary::RenderProvider;
 
-use super::acquire::{AcquiredItem, sanitize_provider_error};
+use super::acquire::AcquiredItem;
 use super::binary::reject_binary_rendered_payload;
-use super::fetch::{is_error_status, reject_error_status};
+use super::fetch::{page_error, reject_error_status};
 use crate::web_engine::engine::url_utils::{redact_urls, sanitize_url_for_reporting};
 
 pub(super) async fn acquire_via_auto_switch(
@@ -27,11 +27,8 @@ pub(super) async fn acquire_via_auto_switch(
             render_metadata.clone(),
         ))
         .await
-        .map_err(|error| sanitize_provider_error(error, &item.canonical_uri))?;
-    let first_blocked = is_error_status(rendered_status(&first).unwrap_or(200));
-    if rendered_is_missing(&first)
-        || (!first_blocked && first.markdown.chars().count() >= min_markdown_chars)
-    {
+        .map_err(|error| page_error(item, error))?;
+    if rendered_is_missing(&first) || first.markdown.chars().count() >= min_markdown_chars {
         return Ok(AcquiredItem {
             item: Some(acquired_from_rendered(item, first, "auto_switch_http")?),
             warnings,
@@ -46,7 +43,7 @@ pub(super) async fn acquire_via_auto_switch(
         ))
         .await
     {
-        Ok(rendered) if !first_blocked && chrome_returned_less(&first, &rendered) => {
+        Ok(rendered) if chrome_returned_less(&first, &rendered) => {
             let report_uri = sanitize_url_for_reporting(&item.canonical_uri);
             let status = rendered_status(&rendered)
                 .map_or_else(String::new, |status| format!(" (HTTP {status})"));
@@ -81,9 +78,7 @@ pub(super) async fn acquire_via_auto_switch(
             warnings,
         }),
         // There is no HTTP content to fall back to, so the Chrome cause wins.
-        Err(err) if !first_blocked && content_chars(&first) == 0 => {
-            Err(sanitize_provider_error(err, &item.canonical_uri))
-        }
+        Err(err) if content_chars(&first) == 0 => Err(page_error(item, err)),
         Err(err) => {
             let report_uri = sanitize_url_for_reporting(&item.canonical_uri);
             let cause = redact_urls(&err.message);
@@ -218,10 +213,7 @@ fn content_chars(rendered: &RenderedResource) -> usize {
 /// accepted, because it confirms the page is gone.
 fn chrome_returned_less(http: &RenderedResource, chrome: &RenderedResource) -> bool {
     let http_chars = content_chars(http);
-    http_chars > 0
-        && !rendered_is_missing(chrome)
-        && (is_error_status(rendered_status(chrome).unwrap_or(200))
-            || content_chars(chrome) < http_chars)
+    http_chars > 0 && !rendered_is_missing(chrome) && content_chars(chrome) < http_chars
 }
 
 fn reject_empty_render(item: &ManifestItem, rendered: &RenderedResource) -> Result<()> {

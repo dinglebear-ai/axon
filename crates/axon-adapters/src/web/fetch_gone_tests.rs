@@ -102,6 +102,31 @@ async fn blocked_http_page_is_an_error_not_a_document() {
     }
 }
 
+/// The real provider fails these statuses itself, under its own codes.
+#[tokio::test]
+async fn provider_status_failures_share_the_error_status_code() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = httpmock::MockServer::start_async().await;
+    let provider = crate::providers::http_fetch::HttpFetchProvider::new(Default::default());
+    for status in [429, 503] {
+        let path = format!("/{status}");
+        server
+            .mock_async(|when, then| {
+                when.path(&path);
+                then.status(status);
+            })
+            .await;
+        let mut item = missing_item();
+        item.canonical_uri = server.url(&path);
+        let error = acquire_via_fetch(&provider, &item, CachePolicy::Bypass, &[])
+            .await
+            .expect_err("the origin refused the page");
+        assert_eq!(error.code.to_string(), "web.fetch.error_status");
+        assert_eq!(error.details["status"], status.to_string());
+        assert!(error.retryable, "HTTP {status} can pass");
+    }
+}
+
 fn missing_item() -> ManifestItem {
     ManifestItem {
         source_id: SourceId::new("source"),
