@@ -81,6 +81,27 @@ async fn http_render_does_not_consume_a_chrome_page_slot() {
     assert!(permit.is_none());
 }
 
+#[test]
+fn configured_network_idle_wait_applies_unless_the_request_sets_one() {
+    let provider = ChromeRenderProvider::new(ChromeRenderConfig {
+        network_idle_timeout_secs: Some(5),
+        ..ChromeRenderConfig::default()
+    });
+    let mut request = request("https://example.com/".to_string(), RenderMode::Chrome);
+    let wait = |request: &RenderRequest| {
+        provider
+            .build_config(request)
+            .chrome_network_idle_timeout_secs
+    };
+
+    assert_eq!(wait(&request), 5);
+    request.metadata.insert(
+        "chrome_network_idle_timeout_secs".to_string(),
+        serde_json::json!(1),
+    );
+    assert_eq!(wait(&request), 1);
+}
+
 #[tokio::test]
 async fn chrome_page_capacity_wait_is_bounded_by_deadline() {
     let provider = ChromeRenderProvider::new(ChromeRenderConfig {
@@ -505,6 +526,7 @@ async fn render_chrome_mode_against_a_live_browser() {
         max_concurrent_pages: None,
         chrome_remote_url: std::env::var("AXON_CHROME_REMOTE_URL").ok(),
         default_timeout_ms: Some(10_000),
+        network_idle_timeout_secs: None,
     });
     let rendered = provider
         .render(request(
@@ -523,6 +545,7 @@ async fn concurrent_chrome_renders_all_reach_a_terminal_outcome() {
         max_concurrent_pages: Some(8),
         chrome_remote_url: std::env::var("AXON_CHROME_REMOTE_URL").ok(),
         default_timeout_ms: Some(10_000),
+        network_idle_timeout_secs: None,
     });
     let urls = [
         "https://nextjs.org/blog/composable-caching",
@@ -571,6 +594,7 @@ async fn render_chrome_mode_runs_automation_script_against_a_live_browser() {
         max_concurrent_pages: None,
         chrome_remote_url: std::env::var("AXON_CHROME_REMOTE_URL").ok(),
         default_timeout_ms: Some(10_000),
+        network_idle_timeout_secs: None,
     });
     let mut req = request("https://example.com/".to_string(), RenderMode::Chrome);
     req.automation_script = Some(automation_script_ref(&script_path.to_string_lossy()));

@@ -73,6 +73,9 @@ pub struct ChromeRenderConfig {
     /// Fallback request timeout applied when a [`RenderRequest`] does not set
     /// its own `timeout_ms`.
     pub default_timeout_ms: Option<u64>,
+    /// Seconds to wait for a quiet network when a [`RenderRequest`] does not
+    /// say. `None` uses the built-in default.
+    pub network_idle_timeout_secs: Option<u64>,
 }
 
 #[derive(Debug, Clone)]
@@ -180,6 +183,7 @@ impl ChromeRenderProvider {
             exclude_selector: string_value("exclude_selector"),
             chrome_screenshot: bool_value("chrome_screenshot").unwrap_or(false),
             chrome_network_idle_timeout_secs: u64_value("chrome_network_idle_timeout_secs")
+                .or(self.config.network_idle_timeout_secs)
                 .unwrap_or_else(|| Config::default().chrome_network_idle_timeout_secs),
             automation_script: request
                 .automation_script

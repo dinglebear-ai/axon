@@ -105,6 +105,7 @@ impl WebSourceAdapter {
                 max_concurrent_pages: Some(cfg.render_provider_concurrency),
                 chrome_remote_url: cfg.chrome_remote_url.clone(),
                 default_timeout_ms: cfg.request_timeout_ms,
+                network_idle_timeout_secs: Some(cfg.chrome_network_idle_timeout_secs),
             }));
         Self::new(fetch, render)
     }
