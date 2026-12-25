@@ -2,7 +2,8 @@
 
 use axon_core::config::{Config, RenderMode};
 use axon_core::http::{
-    cdp_discovery_url, cdp_spider_connection_url, ssrf_blacklist_compact_strings,
+    cdp_spider_connection_url, connect_cdp_websocket, resolve_cdp_ws_url,
+    ssrf_blacklist_compact_strings,
 };
 use axon_core::logging::log_warn;
 use spider::features::chrome_common::{
@@ -100,34 +101,39 @@ pub(crate) async fn configure_spider_browser(
     timeout_policy: BrowserTimeoutPolicy,
 ) -> Result<Website, Box<dyn Error>> {
     if let Some(remote_url) = &cfg.chrome_remote_url {
-        match super::engine::resolve_cdp_ws_url(remote_url).await {
-            Some(ws_url) => {
+        match resolve_cdp_ws_url(remote_url).await {
+            Ok(ws_url) => {
                 let bearer = std::env::var("AXON_CHROME_BEARER_TOKEN").ok();
-                let connection_url =
-                    spider_connection_url(remote_url, &ws_url, bearer.as_deref()).await?;
-                website.with_chrome_connection(Some(connection_url));
+                let connection = spider_connection_url(remote_url, &ws_url, bearer.as_deref())
+                    .await
+                    .map_err(|error| error.to_string());
+                match connection {
+                    Ok(connection_url) => {
+                        if mode == RenderMode::Chrome {
+                            // Spider redials a dead socket for ~40s and then
+                            // crawls over HTTP, so prove the socket opens first.
+                            connect_cdp_websocket(remote_url, &ws_url).await?;
+                        }
+                        website.with_chrome_connection(Some(connection_url));
+                    }
+                    Err(error) if mode == RenderMode::Chrome => return Err(error.into()),
+                    Err(error) => log_warn(&error),
+                }
             }
-            None if std::env::var("AXON_CHROME_BEARER_TOKEN")
-                .is_ok_and(|token| !token.is_empty()) =>
+            Err(error)
+                if std::env::var("AXON_CHROME_BEARER_TOKEN")
+                    .is_ok_and(|token| !token.is_empty()) =>
             {
-                return Err("authenticated Chrome discovery failed".into());
+                return Err(format!("authenticated Chrome discovery failed: {error}").into());
             }
-            None if super::engine::cdp_probe_skipped_in_docker() => {
-                // Inside Docker the hostname resolves on the bridge network;
-                // hand spider the discovery URL unresolved.
-                website.with_chrome_connection(Some(
-                    cdp_discovery_url(remote_url).unwrap_or_else(|| remote_url.clone()),
-                ));
-            }
-            None => {
-                // Probe ran on a host and failed: leaving the dead endpoint
-                // configured would make spider redial it (~11 attempts) and
-                // then degrade to a browserless HTTP crawl. Skipping the
-                // connection lets spider launch a local Chrome instead
-                // (bead axon_rust-nkh6y).
+            Err(error) => {
+                // Leaving the dead endpoint configured would make spider redial
+                // it (~11 attempts) and then degrade to a browserless HTTP
+                // crawl. Skipping the connection lets spider launch a local
+                // Chrome instead (bead axon_rust-nkh6y).
                 log_warn(&format!(
-                    "remote chrome at {remote_url} is unreachable; \
-                     using local Chrome launcher for this render"
+                    "remote chrome is unreachable; using local Chrome launcher for this render: \
+                     {error}"
                 ));
             }
         }

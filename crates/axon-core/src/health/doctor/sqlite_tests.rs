@@ -172,3 +172,62 @@ async fn authenticated_probe_rejects_redirects_without_leaking_credentials() {
     assert_eq!(result, (false, Some("http 302".to_string())));
     leaked.assert_calls_async(0).await;
 }
+
+async fn chrome_discovery_server(websocket_url: &str) -> MockServer {
+    let server = MockServer::start_async().await;
+    let body = serde_json::json!({ "webSocketDebuggerUrl": websocket_url });
+    server
+        .mock_async(|when, then| {
+            when.method(GET).path("/json/version");
+            then.status(200).json_body(body);
+        })
+        .await;
+    server
+}
+
+#[tokio::test]
+async fn chrome_probe_fails_when_the_advertised_socket_is_dead() {
+    let dead = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = dead.local_addr().unwrap();
+    drop(dead);
+    let server = chrome_discovery_server(&format!("ws://{address}/devtools/browser/dead")).await;
+
+    let (ok, detail) = probe_internal_chrome(Some(&server.base_url())).await;
+
+    let detail = detail.expect("failure detail");
+    assert!(!ok, "{detail}");
+    assert!(detail.contains(&address.to_string()), "{detail}");
+}
+
+#[tokio::test]
+async fn chrome_probe_rejects_a_socket_on_another_host() {
+    let server = chrome_discovery_server("ws://attacker.example:9222/devtools/browser/x").await;
+
+    let (ok, detail) = probe_internal_chrome(Some(&server.base_url())).await;
+
+    let detail = detail.expect("failure detail");
+    assert!(!ok, "{detail}");
+    assert!(detail.contains("ws://attacker.example:9222"), "{detail}");
+    assert!(detail.contains("HOSTNAME_OVERRIDE"), "{detail}");
+}
+
+#[tokio::test]
+async fn chrome_probe_passes_after_opening_the_advertised_socket() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let accepted = tokio::spawn(async move {
+        let (stream, _) = listener.accept().await.unwrap();
+        tokio_tungstenite::accept_async(stream).await.is_ok()
+    });
+    let server = chrome_discovery_server(&format!("ws://{address}/devtools/browser/live")).await;
+
+    let (ok, detail) = probe_internal_chrome(Some(&server.base_url())).await;
+
+    assert!(ok, "{detail:?}");
+    assert!(
+        tokio::time::timeout(std::time::Duration::from_secs(2), accepted)
+            .await
+            .expect("the probe must open the socket")
+            .unwrap()
+    );
+}

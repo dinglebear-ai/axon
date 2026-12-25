@@ -1,11 +1,16 @@
 //! Chrome DevTools Protocol discovery URL construction.
 
+use crate::config::parse::docker::running_in_container;
+use crate::config::parse::is_docker_service_host;
 use futures_util::{SinkExt, StreamExt};
 use spider::url::Url;
 use std::time::Duration;
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, TcpStream};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
+use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
+
+const CDP_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 const SPIDER_CDP_RELAY_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const SPIDER_CDP_RELAY_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
@@ -18,10 +23,12 @@ fn is_loopback_host(host: &str) -> bool {
 /// Return whether a discovered CDP socket is an authorized target for the
 /// configured Chrome endpoint.
 ///
-/// Exact origins are always accepted. A non-TLS loopback endpoint may rewrite
-/// between loopback names or ports because containerized Chrome commonly
-/// advertises its internal DevTools listener. Remote endpoints may never
-/// redirect the WebSocket handshake to another origin.
+/// Exact origins are always accepted. A non-TLS endpoint may advertise another
+/// port on the same host, because the bundled container answers discovery on
+/// its management port and serves CDP on another; loopback names count as one
+/// host. Discovery may never move the handshake to another host, and a TLS
+/// endpoint may not change port. This does not authorize sending credentials:
+/// see [`cdp_websocket_bearer_header`], which requires the exact origin.
 pub fn cdp_websocket_origin_is_authorized(remote_url: &str, websocket_url: &str) -> bool {
     let Ok(remote) = Url::parse(remote_url) else {
         return false;
@@ -55,8 +62,120 @@ pub fn cdp_websocket_origin_is_authorized(remote_url: &str, websocket_url: &str)
     }
     expected_ws_scheme == "ws"
         && websocket.scheme() == "ws"
-        && is_loopback_host(remote_host)
-        && is_loopback_host(websocket_host)
+        && (remote_host == websocket_host
+            || (is_loopback_host(remote_host) && is_loopback_host(websocket_host)))
+}
+
+/// Check a discovered CDP socket and explain how to repair a rejected one.
+///
+/// Only scheme, host, and port are reported, so credentials in the configured
+/// URL and the browser's session path stay out of the message.
+pub fn check_cdp_websocket_origin(remote_url: &str, websocket_url: &str) -> Result<(), String> {
+    if cdp_websocket_origin_is_authorized(remote_url, websocket_url) {
+        return Ok(());
+    }
+    Err(format!(
+        "Chrome discovery returned an unauthorized WebSocket origin: configured {}, advertised \
+         {}. The advertised host must match the configured host; set HOSTNAME_OVERRIDE on the \
+         Chrome container to the host name in AXON_CHROME_REMOTE_URL",
+        display_origin(remote_url),
+        display_origin(websocket_url)
+    ))
+}
+
+fn display_origin(raw: &str) -> String {
+    let Ok(url) = Url::parse(raw) else {
+        return "<invalid URL>".to_string();
+    };
+    let host = url.host_str().unwrap_or_default();
+    match url.port_or_known_default() {
+        Some(port) => format!("{}://{host}:{port}", url.scheme()),
+        None => format!("{}://{host}", url.scheme()),
+    }
+}
+
+fn chrome_bearer_token() -> Option<String> {
+    std::env::var("AXON_CHROME_BEARER_TOKEN")
+        .ok()
+        .filter(|token| !token.is_empty())
+}
+
+/// Resolve the CDP WebSocket URL advertised by the configured Chrome endpoint.
+///
+/// A `ws://` / `wss://` URL is already resolved and is returned unchanged.
+/// Otherwise this fetches `/json/version` and reads `webSocketDebuggerUrl`. On
+/// a host, a loopback endpoint that advertises a Docker service name is
+/// rewritten to `127.0.0.1`. The result is not authorized yet: check it with
+/// [`check_cdp_websocket_origin`] or connect with [`connect_cdp_websocket`].
+pub async fn resolve_cdp_ws_url(remote_url: &str) -> Result<String, String> {
+    if remote_url.starts_with("ws://") || remote_url.starts_with("wss://") {
+        return Ok(remote_url.to_string());
+    }
+    let endpoint = display_origin(remote_url);
+    let failed = |reason: String| format!("Chrome discovery at {endpoint} failed: {reason}");
+    let discovery_url = cdp_discovery_url(remote_url)
+        .ok_or_else(|| failed("AXON_CHROME_REMOTE_URL is not a valid URL".to_string()))?;
+
+    // Chrome is an operator-configured internal provider. The public-fetch
+    // client intentionally rejects private, loopback, and Tailscale addresses,
+    // so use the no-redirect internal client for discovery.
+    let client = super::internal_service_no_redirect_http_client()
+        .map_err(|error| failed(error.to_string()))?;
+    let mut request = client.get(&discovery_url);
+    if let Some(token) = chrome_bearer_token() {
+        request = request.bearer_auth(token);
+    }
+    let response = request
+        .send()
+        .await
+        .and_then(reqwest::Response::error_for_status)
+        .map_err(|error| failed(error.without_url().to_string()))?;
+    let body: serde_json::Value = super::read_response_json_bounded(response, 1024 * 1024)
+        .await
+        .map_err(|error| failed(error.to_string()))?;
+    let mut websocket = body
+        .get("webSocketDebuggerUrl")
+        .and_then(serde_json::Value::as_str)
+        .and_then(|url| Url::parse(url).ok())
+        .ok_or_else(|| failed("no valid webSocketDebuggerUrl in the response".to_string()))?;
+
+    let configured_loopback =
+        Url::parse(remote_url).is_ok_and(|url| url.host_str().is_some_and(is_loopback_host));
+    if configured_loopback
+        && !running_in_container()
+        && websocket.host_str().is_some_and(is_docker_service_host)
+    {
+        let _ = websocket.set_host(Some("127.0.0.1"));
+    }
+    Ok(websocket.to_string())
+}
+
+/// Open the CDP WebSocket after checking its origin, attaching the configured
+/// bearer token only when the socket has the exact configured origin.
+pub async fn connect_cdp_websocket(
+    remote_url: &str,
+    websocket_url: &str,
+) -> Result<WebSocketStream<MaybeTlsStream<TcpStream>>, String> {
+    check_cdp_websocket_origin(remote_url, websocket_url)?;
+    let endpoint = display_origin(websocket_url);
+    let mut request = websocket_url
+        .into_client_request()
+        .map_err(|error| format!("invalid Chrome WebSocket URL at {endpoint}: {error}"))?;
+    if let Some(token) = chrome_bearer_token() {
+        let header = cdp_websocket_bearer_header(remote_url, websocket_url, &token)
+            .ok_or("authenticated Chrome WebSocket origin or bearer token is invalid")?;
+        request
+            .headers_mut()
+            .insert(reqwest::header::AUTHORIZATION, header);
+    }
+    let (stream, _) = tokio::time::timeout(
+        CDP_CONNECT_TIMEOUT,
+        tokio_tungstenite::connect_async(request),
+    )
+    .await
+    .map_err(|_| format!("timeout connecting to Chrome at {endpoint}"))?
+    .map_err(|error| format!("failed to connect to Chrome at {endpoint}: {error}"))?;
+    Ok(stream)
 }
 
 /// Build a bearer authorization header for a CDP WebSocket handshake only when
@@ -116,9 +235,7 @@ pub async fn cdp_spider_connection_url(
     websocket_url: &str,
     bearer_token: Option<&str>,
 ) -> Result<String, String> {
-    if !cdp_websocket_origin_is_authorized(remote_url, websocket_url) {
-        return Err("Chrome discovery returned an unauthorized WebSocket origin".to_string());
-    }
+    check_cdp_websocket_origin(remote_url, websocket_url)?;
     let Some(token) = bearer_token.filter(|token| !token.is_empty()) else {
         return Ok(websocket_url.to_string());
     };
@@ -195,8 +312,8 @@ pub async fn cdp_spider_connection_url(
 }
 
 async fn relay_websocket_messages<S>(
-    downstream: tokio_tungstenite::WebSocketStream<tokio::net::TcpStream>,
-    upstream: tokio_tungstenite::WebSocketStream<S>,
+    downstream: WebSocketStream<TcpStream>,
+    upstream: WebSocketStream<S>,
 ) where
     S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
 {

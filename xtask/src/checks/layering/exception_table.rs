@@ -19,7 +19,6 @@ pub(super) const MANIFEST_EXCEPTIONS: &[ManifestException] = &[];
 #[rustfmt::skip]
 pub(super) const REACH_EXCEPTIONS: &[ReachException] = &[
     reach!("crates/axon-services/src/screenshot.rs", "reach:axon_adapters::web_engine", TASK_7, 2),
-    reach!("crates/axon-services/src/endpoints/capture.rs", "reach:axon_adapters::web_engine", TASK_7, 1),
     reach!("crates/axon-cli/src/commands/resources/graph.rs", "provider-type:GraphStore", TASK_6, 1),
     reach!("crates/axon-cli/src/commands/resources/graph.rs", "provider-op:GraphStore::get_edge", TASK_6, 1),
     reach!("crates/axon-cli/src/commands/resources/graph.rs", "provider-op:GraphStore::query", TASK_6, 1),

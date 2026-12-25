@@ -2,7 +2,9 @@
 
 use super::Config;
 use crate::health::doctor::{probe_tei_info, timed_probe};
-use crate::http::{internal_service_no_redirect_http_client, with_path};
+use crate::http::{
+    connect_cdp_websocket, internal_service_no_redirect_http_client, resolve_cdp_ws_url, with_path,
+};
 use reqwest::header::{HeaderName, HeaderValue};
 use serde_json::Value;
 use std::time::Duration;
@@ -106,9 +108,7 @@ pub(super) async fn collect_service_probes(cfg: &Config) -> ServiceProbes {
             };
             let chrome_probe = async {
                 match &chrome_auth {
-                    Ok(auth) => {
-                        timed_probe(probe_internal_chrome(client, chrome_url, auth.as_ref())).await
-                    }
+                    Ok(_) => timed_probe(probe_internal_chrome(chrome_url)).await,
                     Err(error) => ((false, Some(error.clone())), 0),
                 }
             };
@@ -149,16 +149,19 @@ fn failed_service_probes(detail: Option<String>) -> ServiceProbes {
     }
 }
 
-async fn probe_internal_chrome(
-    client: &reqwest::Client,
-    chrome_url: Option<&str>,
-    auth: Option<&ProbeAuth>,
-) -> (bool, Option<String>) {
-    match chrome_url {
-        Some(url) if !url.trim().is_empty() => {
-            probe_internal_http(client, url, &["/json/version", "/json"], auth).await
-        }
-        _ => (false, None),
+/// Resolve and open the CDP socket, because callers need the advertised socket
+/// and a healthy management API does not prove that it works.
+pub(super) async fn probe_internal_chrome(chrome_url: Option<&str>) -> (bool, Option<String>) {
+    let Some(url) = chrome_url.filter(|url| !url.trim().is_empty()) else {
+        return (false, None);
+    };
+    let probe = async {
+        let websocket_url = resolve_cdp_ws_url(url).await?;
+        connect_cdp_websocket(url, &websocket_url).await
+    };
+    match probe.await {
+        Ok(_) => (true, Some("cdp socket connected".to_string())),
+        Err(error) => (false, Some(error)),
     }
 }
 

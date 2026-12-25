@@ -672,3 +672,22 @@ fn env_example_only_contains_production_runtime_keys() {
         "unexpected production env keys in .env.example: {unexpected:?}"
     );
 }
+
+#[test]
+fn chrome_healthcheck_verifies_the_advertised_socket_host() {
+    let compose = fs::read_to_string("docker-compose.prod.yaml").expect("read prod compose");
+    let chrome = &compose[compose
+        .find("HOSTNAME_OVERRIDE: axon-chrome")
+        .expect("chrome must advertise the service name axon dials")..];
+    let healthcheck = chrome
+        .lines()
+        .find(|line| line.trim_start().starts_with("test:"))
+        .expect("chrome healthcheck");
+    // Port 9222 answers HTTP 500 to a service host name, and any 200 from the
+    // management API says nothing about the host it advertises.
+    assert!(
+        healthcheck.contains("http://127.0.0.1:6000/json/version"),
+        "{healthcheck}"
+    );
+    assert!(healthcheck.contains("ws://axon-chrome:"), "{healthcheck}");
+}

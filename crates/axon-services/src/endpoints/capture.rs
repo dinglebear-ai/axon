@@ -1,11 +1,9 @@
 use super::{CapturedRequest, validate_url_with_dns_timeout};
-use axon_core::http::{cdp_websocket_bearer_header, cdp_websocket_origin_is_authorized};
+use axon_core::http::{connect_cdp_websocket, resolve_cdp_ws_url};
 use futures_util::{SinkExt, StreamExt};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 use tokio_tungstenite::tungstenite::Message;
-use tokio_tungstenite::tungstenite::client::IntoClientRequest;
-use tokio_tungstenite::tungstenite::http::header::AUTHORIZATION;
 
 const CAPTURE_IDLE_MS: u64 = 750;
 const CAPTURE_CDP_TIMEOUT_SECS: u64 = 5;
@@ -22,37 +20,11 @@ pub(super) async fn capture_requests_with_chrome(
         .map_err(|err| format!("capture target rejected: {err}"))?;
     let resolved_ws_url = tokio::time::timeout(
         Duration::from_secs(CAPTURE_CDP_TIMEOUT_SECS),
-        axon_adapters::web_engine::engine::resolve_cdp_ws_url(remote_url),
+        resolve_cdp_ws_url(remote_url),
     )
     .await
-    .map_err(|_| "timeout resolving Chrome CDP WebSocket URL".to_string())?
-    .ok_or_else(|| format!("Chrome URL {remote_url} did not resolve to a ws:// endpoint"))?;
-    if !cdp_websocket_origin_is_authorized(remote_url, &resolved_ws_url) {
-        return Err(format!(
-            "Chrome discovery returned an unauthorized WebSocket origin: {resolved_ws_url}"
-        ));
-    }
-
-    let mut request = resolved_ws_url
-        .as_str()
-        .into_client_request()
-        .map_err(|err| format!("invalid Chrome WebSocket URL: {err}"))?;
-    if let Ok(token) = std::env::var("AXON_CHROME_BEARER_TOKEN")
-        && !token.is_empty()
-    {
-        let header =
-            cdp_websocket_bearer_header(remote_url, &resolved_ws_url, &token).ok_or_else(|| {
-                "authenticated Chrome WebSocket origin or bearer token is invalid".to_string()
-            })?;
-        request.headers_mut().insert(AUTHORIZATION, header);
-    }
-    let (stream, _) = tokio::time::timeout(
-        Duration::from_secs(CAPTURE_CDP_TIMEOUT_SECS),
-        tokio_tungstenite::connect_async(request),
-    )
-    .await
-    .map_err(|_| format!("timeout connecting to Chrome at {resolved_ws_url}"))?
-    .map_err(|err| format!("Chrome WebSocket connection failed: {err}"))?;
+    .map_err(|_| "timeout resolving Chrome CDP WebSocket URL".to_string())??;
+    let stream = connect_cdp_websocket(remote_url, &resolved_ws_url).await?;
     let (mut tx, mut rx) = stream.split();
     let cmd_timeout = Duration::from_secs(CAPTURE_CDP_TIMEOUT_SECS);
 

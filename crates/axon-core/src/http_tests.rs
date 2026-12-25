@@ -350,6 +350,59 @@ fn cdp_websocket_origin_rejects_remote_redirects_but_allows_local_rewrites() {
 }
 
 #[test]
+fn cdp_websocket_origin_allows_another_port_only_on_the_same_plaintext_host() {
+    // The bundled container answers discovery on 6000 and serves CDP on 9222.
+    assert!(cdp_websocket_origin_is_authorized(
+        "http://axon-chrome:6000",
+        "ws://axon-chrome:9222/devtools/browser/opaque"
+    ));
+    for websocket_url in [
+        "ws://127.0.0.1:9222/devtools/browser/opaque",
+        "ws://attacker.example:9222/devtools/browser/opaque",
+        "wss://axon-chrome:9222/devtools/browser/opaque",
+        "ws://user:pass@axon-chrome:9222/devtools/browser/opaque",
+    ] {
+        assert!(
+            !cdp_websocket_origin_is_authorized("http://axon-chrome:6000", websocket_url),
+            "accepted {websocket_url}"
+        );
+    }
+    assert!(!cdp_websocket_origin_is_authorized(
+        "https://chrome.example:8443",
+        "wss://chrome.example:9443/devtools/browser/opaque"
+    ));
+    assert_eq!(
+        cdp_websocket_bearer_header(
+            "http://axon-chrome:6000",
+            "ws://axon-chrome:9222/devtools/browser/opaque",
+            "secret"
+        ),
+        None,
+        "the bearer token must stay on the exact configured origin"
+    );
+}
+
+#[tokio::test]
+async fn cross_host_discovery_error_names_both_addresses_and_the_override() {
+    let error = cdp_spider_connection_url(
+        "http://user:hunter2@axon-chrome:6000",
+        "ws://127.0.0.1:9222/devtools/browser/opaque",
+        None,
+    )
+    .await
+    .unwrap_err();
+    for expected in [
+        "unauthorized WebSocket origin",
+        "http://axon-chrome:6000",
+        "ws://127.0.0.1:9222",
+        "HOSTNAME_OVERRIDE",
+    ] {
+        assert!(error.contains(expected), "missing {expected}: {error}");
+    }
+    assert!(!error.contains("hunter2"), "{error}");
+}
+
+#[test]
 fn cdp_websocket_bearer_compares_effective_ports_and_rejects_bad_tokens() {
     assert!(
         cdp_websocket_bearer_header(

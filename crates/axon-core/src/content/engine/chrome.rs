@@ -3,119 +3,13 @@ use super::{
     ExtractWebConfig, FallbackConfig, PageCollectResult, all_fallback_attempts_failed,
     collect_page_results, run_single_url_extract,
 };
-use crate::config::parse::docker::running_in_container;
-use crate::config::parse::is_docker_service_host;
 use crate::http::{
-    cdp_discovery_url, cdp_spider_connection_url, http_client,
-    internal_service_no_redirect_http_client, ssrf_blacklist_patterns,
+    cdp_spider_connection_url, http_client, resolve_cdp_ws_url, ssrf_blacklist_patterns,
 };
 use spider::features::chrome_common::RequestInterceptConfiguration;
-use spider::url::Url;
 use spider::website::Website;
 use std::error::Error;
 use std::sync::Arc;
-
-/// Pre-resolve the Chrome CDP WebSocket URL, mirroring the logic in
-/// `src/crawl/engine/runtime.rs::resolve_cdp_ws_url`.
-///
-/// - Already a `ws://`/`wss://` URL → return as-is (no extra round-trip).
-/// - Inside a container without bearer authentication → return the raw
-///   management URL; spider resolves it on the container bridge network.
-/// - Authenticated endpoints → resolve the WebSocket URL so the caller can
-///   attach the bearer credential to its handshake.
-/// - Otherwise → fetch `/json/version`, extract `webSocketDebuggerUrl`, and
-///   rewrite any Docker service hostname to `127.0.0.1` so the host CLI can
-///   reach the Chrome proxy.
-///
-/// Falls back to `remote_url` unchanged when any step fails, so callers always
-/// get a usable string even when the probe errors.
-async fn resolve_chrome_url(remote_url: &str) -> Result<String, String> {
-    if remote_url.starts_with("ws://") || remote_url.starts_with("wss://") {
-        return Ok(remote_url.to_string());
-    }
-
-    let chrome_bearer = std::env::var("AXON_CHROME_BEARER_TOKEN")
-        .ok()
-        .filter(|token| !token.is_empty());
-    let authenticated = chrome_bearer.is_some();
-    let in_container = running_in_container();
-    if in_container && !authenticated {
-        return Ok(remote_url.to_string());
-    }
-
-    let Some(discovery_url) = cdp_discovery_url(remote_url) else {
-        return if authenticated {
-            Err("authenticated Chrome discovery URL is invalid".to_string())
-        } else {
-            Ok(remote_url.to_string())
-        };
-    };
-
-    // Chrome is an operator-configured internal provider. The public-fetch
-    // client intentionally rejects private, loopback, and Tailscale addresses,
-    // so use the no-redirect internal client for discovery.
-    let Ok(client) = internal_service_no_redirect_http_client() else {
-        return if authenticated {
-            Err("authenticated Chrome discovery client is unavailable".to_string())
-        } else {
-            Ok(remote_url.to_string())
-        };
-    };
-
-    let mut request = client.get(&discovery_url);
-    if let Some(token) = chrome_bearer {
-        request = request.bearer_auth(token);
-    }
-    let Ok(resp) = request
-        .send()
-        .await
-        .and_then(reqwest::Response::error_for_status)
-    else {
-        return if authenticated {
-            Err("authenticated Chrome discovery request failed".to_string())
-        } else {
-            Ok(remote_url.to_string())
-        };
-    };
-
-    let Ok(body) = crate::http::read_response_json_bounded::<serde_json::Value>(
-        resp,
-        crate::http::DEFAULT_MAX_RESPONSE_BODY_BYTES,
-    )
-    .await
-    else {
-        return if authenticated {
-            Err("authenticated Chrome discovery response is invalid".to_string())
-        } else {
-            Ok(remote_url.to_string())
-        };
-    };
-
-    let Some(ws_url) = body.get("webSocketDebuggerUrl").and_then(|v| v.as_str()) else {
-        return if authenticated {
-            Err("authenticated Chrome discovery omitted its WebSocket URL".to_string())
-        } else {
-            Ok(remote_url.to_string())
-        };
-    };
-
-    let Ok(mut parsed) = Url::parse(ws_url) else {
-        return if authenticated {
-            Err("authenticated Chrome discovery returned an invalid WebSocket URL".to_string())
-        } else {
-            Ok(ws_url.to_string())
-        };
-    };
-
-    if let Some(host) = parsed.host_str() {
-        let host = host.to_string();
-        if !in_container && is_docker_service_host(&host) {
-            let _ = parsed.set_host(Some("127.0.0.1"));
-        }
-    }
-
-    Ok(parsed.to_string())
-}
 
 async fn spider_connection_url(
     remote_url: &str,
@@ -140,7 +34,7 @@ async fn build_chrome_extract_website(
         return Ok(None);
     };
 
-    let resolved_url = resolve_chrome_url(chrome_url).await?;
+    let resolved_url = resolve_cdp_ws_url(chrome_url).await?;
     let bearer = std::env::var("AXON_CHROME_BEARER_TOKEN").ok();
     let connection_url =
         spider_connection_url(chrome_url, &resolved_url, bearer.as_deref()).await?;

@@ -5,7 +5,7 @@
 //! to recover thin pages while the HTTP crawl is still in progress.
 
 use axon_core::content::bytes_to_markdown;
-use axon_core::http::{cdp_websocket_bearer_header, cdp_websocket_origin_is_authorized};
+use axon_core::http::{cdp_websocket_bearer_header, check_cdp_websocket_origin};
 use axon_core::logging::log_warn;
 use futures_util::{SinkExt, StreamExt};
 use spider_transformations::transformation::content::SelectorConfiguration;
@@ -122,11 +122,7 @@ async fn open_chrome_session(
     let port = parsed.port().unwrap_or(9222);
     let addr = format!("{host}:{port}");
 
-    if !cdp_websocket_origin_is_authorized(remote_url, browser_ws_url) {
-        return Err(format!(
-            "Chrome discovery returned an unauthorized WebSocket origin: {browser_ws_url}"
-        ));
-    }
+    check_cdp_websocket_origin(remote_url, browser_ws_url)?;
 
     // Normalize wss:// to ws:// only after validating the discovered origin.
     // Chrome on localhost never serves TLS on its CDP endpoint. An authenticated
@@ -393,15 +389,13 @@ fn markdown_if_not_thin(
 async fn resolve_inline_chrome_ws_url(chrome_ws_url: &str) -> Option<String> {
     match tokio::time::timeout(
         Duration::from_secs(5),
-        super::runtime::resolve_cdp_ws_url(chrome_ws_url),
+        axon_core::http::resolve_cdp_ws_url(chrome_ws_url),
     )
     .await
     {
-        Ok(Some(url)) => Some(url),
-        Ok(None) => {
-            log_warn(&format!(
-                "thin_refetch: Chrome URL {chrome_ws_url} did not resolve to a ws:// endpoint (inside Docker?)"
-            ));
+        Ok(Ok(url)) => Some(url),
+        Ok(Err(error)) => {
+            log_warn(&format!("thin_refetch: {error}"));
             None
         }
         Err(_) => {

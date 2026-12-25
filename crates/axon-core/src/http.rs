@@ -57,5 +57,6 @@ pub use url_path::with_path;
 
 pub use cdp::{
     cdp_discovery_url, cdp_spider_connection_url, cdp_websocket_bearer_header,
-    cdp_websocket_origin_is_authorized,
+    cdp_websocket_origin_is_authorized, check_cdp_websocket_origin, connect_cdp_websocket,
+    resolve_cdp_ws_url,
 };
