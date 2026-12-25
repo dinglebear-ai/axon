@@ -13,6 +13,16 @@ use spider::website::Website;
 use std::error::Error;
 use std::time::Duration;
 
+/// Longest wait for a page to stop changing after its network goes quiet.
+const CONTENT_WAIT_SECS: u64 = 5;
+
+/// Time for one page: the network wait, the content wait and 30 s to load.
+pub(crate) fn default_browser_timeout_ms(cfg: &Config) -> u64 {
+    cfg.chrome_network_idle_timeout_secs
+        .saturating_add(CONTENT_WAIT_SECS + 30)
+        .saturating_mul(1_000)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BrowserTimeoutPolicy {
     FloorForBrowserWork,
@@ -56,13 +66,12 @@ pub(crate) fn apply_spider_browser_defaults_with_timeout(
     )));
     // Script-rendered pages go quiet on the network before they draw the result.
     website.with_wait_for_idle_dom(Some(WaitForSelector::new(
-        Some(Duration::from_secs(cfg.chrome_network_idle_timeout_secs)),
+        Some(Duration::from_secs(
+            cfg.chrome_network_idle_timeout_secs.min(CONTENT_WAIT_SECS),
+        )),
         "body".to_string(),
     )));
-    let default_timeout_ms = cfg
-        .chrome_network_idle_timeout_secs
-        .saturating_add(30)
-        .saturating_mul(1_000);
+    let default_timeout_ms = default_browser_timeout_ms(cfg);
     let timeout_ms = match (cfg.request_timeout_ms, timeout_policy) {
         (Some(timeout_ms), BrowserTimeoutPolicy::Exact) => timeout_ms,
         (Some(timeout_ms), BrowserTimeoutPolicy::FloorForBrowserWork) => {

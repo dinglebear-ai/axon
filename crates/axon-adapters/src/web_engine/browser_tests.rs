@@ -19,7 +19,13 @@ fn normal_browser_work_retains_the_network_idle_timeout_floor() {
 
     assert_eq!(
         website.configuration.request_timeout,
-        Some(Duration::from_secs(45))
+        Some(Duration::from_secs(50))
+    );
+    let content_wait = website.configuration.wait_for.as_ref();
+    let content_wait = content_wait.and_then(|wait| wait.dom.as_ref());
+    assert_eq!(
+        content_wait.and_then(|wait| wait.timeout),
+        Some(Duration::from_secs(5))
     );
 }
 

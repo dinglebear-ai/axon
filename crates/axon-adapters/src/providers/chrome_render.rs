@@ -367,10 +367,7 @@ impl RenderProvider for ChromeRenderProvider {
             crate::web_engine::browser::BrowserTimeoutPolicy::FloorForBrowserWork
         };
 
-        let browser_timeout_ms = cfg
-            .chrome_network_idle_timeout_secs
-            .saturating_add(30)
-            .saturating_mul(1_000);
+        let browser_timeout_ms = crate::web_engine::browser::default_browser_timeout_ms(&cfg);
         let request_timeout_ms = match (cfg.request_timeout_ms, timeout_policy) {
             (Some(timeout_ms), crate::web_engine::browser::BrowserTimeoutPolicy::Exact) => {
                 timeout_ms
