@@ -154,7 +154,7 @@ pub async fn resolve_cdp_ws_url(remote_url: &str) -> Result<String, String> {
 ///
 /// Chrome serves the DevTools socket only when the Host header is an address or
 /// `localhost`, so a container name gets a 500. TLS endpoints are gateways that
-/// need their name.
+/// need their name. Dialing finds the address that answers when there are more.
 pub(super) async fn cdp_url_by_address(websocket_url: &str) -> Result<String, String> {
     let endpoint = display_origin(websocket_url);
     let mut url = Url::parse(websocket_url)
@@ -165,11 +165,11 @@ pub(super) async fn cdp_url_by_address(websocket_url: &str) -> Result<String, St
     if url.scheme() != "ws" || is_loopback_host(host) {
         return Ok(websocket_url.to_string());
     }
-    let address = tokio::net::lookup_host((host, port))
+    let address = tokio::time::timeout(Duration::from_secs(5), TcpStream::connect((host, port)))
         .await
-        .map_err(|error| format!("failed to resolve Chrome at {endpoint}: {error}"))?
-        .next()
-        .ok_or_else(|| format!("failed to resolve Chrome at {endpoint}: no address"))?;
+        .map_err(|_| format!("timed out connecting to Chrome at {endpoint}"))?
+        .and_then(|stream| stream.peer_addr())
+        .map_err(|error| format!("failed to connect to Chrome at {endpoint}: {error}"))?;
     url.set_ip_host(address.ip())
         .map_err(|()| format!("invalid Chrome WebSocket URL at {endpoint}"))?;
     Ok(url.to_string())

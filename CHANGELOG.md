@@ -34,10 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Connect to Chrome 153 by address, because it refuses a container name.
 - Render a page in Chrome in 2 to 4 seconds instead of 8 to 11. Spider's fake mouse movement is off, and so are its CAPTCHA solvers, which share the setting.
 - Let pages load their scripts in Chrome 153. Axon forced `sec-fetch` headers, and Chrome refused every script and stylesheet because of them.
+- Render a page in Chrome even when Spider holds a cached plain copy. It returned the copy, so cacheable pages that need Chrome came back without their content.
+- Wait for a quiet network as long as `network-idle-timeout-secs` says. Crawls always waited 15 seconds.
 - Let a worker recover an interrupted web read instead of refusing its saved `output_dir`.
 - Read as many sites at once as `max-active-source-jobs` allows. A fixed limit of four applied whatever the setting was.
 - Send `--max-pages` and `--max-depth` with detached crawls. `max_pages: 0` means no page limit.
 - Stop queueing search results with an output folder the worker always refuses, which made every page queued by a search fail.
+- Return `warnings` with a scrape, so a PDF with unreadable pages is not reported as complete.
 - Mark a crawl that saved no documents as degraded, with the reason.
 - Report an already running refresh as `source.refresh.already_running`, which is retryable.
 - Explain empty prune plans, and count and delete in the collection recorded for each generation.

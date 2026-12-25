@@ -102,7 +102,7 @@ async fn scrape_emits_start_log_event_during_validation() {
 }
 
 #[test]
-fn scrape_result_does_not_invent_a_status_the_origin_never_reported() {
+fn scrape_result_reports_only_a_known_status_and_any_warnings() {
     let document = |status: Option<u16>| {
         let mut metadata = axon_api::source::MetadataMap::new();
         if let Some(status) = status {
@@ -134,6 +134,14 @@ fn scrape_result_does_not_invent_a_status_the_origin_never_reported() {
             .payload["status_code"]
             .clone()
     };
+
+    let mut partial = document(Some(200));
+    let warnings = serde_json::json!([{"code": "web.pdf.pages_without_text", "message": "2"}]);
+    partial
+        .metadata
+        .insert("web_warnings".to_string(), warnings.clone());
+    let result = super::scrape_result_from_document(&Config::default(), partial).unwrap();
+    assert_eq!(result.payload["warnings"], warnings);
 
     assert_eq!(status(None), serde_json::Value::Null);
     assert_eq!(status(Some(404)), 404);

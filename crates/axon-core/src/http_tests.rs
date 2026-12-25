@@ -620,7 +620,10 @@ fn validate_url_allows_ipv4_mapped_ipv6_public() {
 async fn cdp_connection_dials_a_named_host_by_address() {
     use super::cdp::cdp_url_by_address;
 
-    let dialed = cdp_url_by_address("ws://localhost.:9222/devtools/browser/id")
+    // Only IPv4 answers here, so a name that resolves to IPv6 first falls through.
+    let chrome = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = chrome.local_addr().unwrap().port();
+    let dialed = cdp_url_by_address(&format!("ws://localhost.:{port}/devtools/browser/id"))
         .await
         .unwrap();
     let dialed = url::Url::parse(&dialed).unwrap();
@@ -633,7 +636,7 @@ async fn cdp_connection_dials_a_named_host_by_address() {
             .is_ok(),
         "{dialed}"
     );
-    assert_eq!(dialed.port(), Some(9222));
+    assert_eq!(dialed.port(), Some(port));
     assert_eq!(dialed.path(), "/devtools/browser/id");
 
     for unchanged in [

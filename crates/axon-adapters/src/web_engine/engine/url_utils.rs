@@ -51,8 +51,9 @@ pub(crate) fn redact_urls(text: &str) -> String {
                 return token.to_string();
             };
             let start = token[..separator]
-                .rfind(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '+' | '.' | '-')))
-                .map_or(0, |index| index + 1);
+                .char_indices()
+                .rfind(|(_, c)| !(c.is_ascii_alphanumeric() || matches!(c, '+' | '.' | '-')))
+                .map_or(0, |(index, c)| index + c.len_utf8());
             // Trailing prose punctuation belongs to the message, not the URL.
             let url = token[start..].trim_end_matches(|c: char| {
                 c.is_whitespace()

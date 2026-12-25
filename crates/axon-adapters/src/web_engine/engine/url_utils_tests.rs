@@ -242,6 +242,10 @@ fn redact_urls_keeps_the_message_and_drops_credentials() {
         "error sending request for url (https://example.com/a(b)?redacted): dns error, see wss://host/x?redacted."
     );
     assert_eq!(redact_urls("plain  message\n"), "plain  message\n");
+    assert_eq!(
+        redact_urls("failed “https://example.com/a"),
+        "failed “https://example.com/a"
+    );
 }
 
 /// Resolves through the real address guard, so no connection is ever opened.

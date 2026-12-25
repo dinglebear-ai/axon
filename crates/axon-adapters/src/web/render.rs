@@ -116,6 +116,7 @@ pub(super) fn acquired_from_rendered(
     mut rendered: RenderedResource,
     method_tag: &'static str,
 ) -> Result<AcquiredSourceItem> {
+    let mut html = None;
     if rendered_is_missing(&rendered) {
         rendered.markdown.clear();
         rendered.html = None;
@@ -128,11 +129,14 @@ pub(super) fn acquired_from_rendered(
         if rendered_from_binary(&rendered) {
             return Err(binary_payload_error(item));
         }
-        reject_empty_render(item, &rendered)?;
+        html = requested_html(&mut rendered).filter(|html| !html.trim().is_empty());
+        if html.is_none() {
+            reject_empty_render(item, &rendered)?;
+        }
     }
     reject_binary_rendered_payload(item, &rendered.markdown)?;
     let mut manifest_item = item.clone();
-    if let Some(html) = requested_html(&mut rendered) {
+    if let Some(html) = html {
         rendered.markdown = html;
         manifest_item.content_kind = Some(ContentKind::Html);
     } else {

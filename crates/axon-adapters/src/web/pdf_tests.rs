@@ -257,6 +257,20 @@ async fn a_pdf_path_that_serves_html_stays_html() {
 }
 
 #[tokio::test]
+async fn a_scraped_document_carries_its_warnings() {
+    if pdftotext_missing() {
+        return;
+    }
+    let document = scrape("/packet.pdf", "application/pdf", MIXED, "http")
+        .await
+        .expect("readable pages");
+    assert_eq!(
+        document.metadata["web_warnings"][0]["code"],
+        "web.pdf.pages_without_text"
+    );
+}
+
+#[tokio::test]
 async fn unusable_pdf_reports_its_redacted_url() {
     if pdftotext_missing() {
         return;

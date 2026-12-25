@@ -209,13 +209,12 @@ async fn chrome_failure_warning_keeps_the_cause_and_redacts_the_url() {
 
 #[tokio::test]
 async fn html_format_returns_the_rendered_html() {
-    for (format, kind, expected) in [
-        (
-            "rawHtml",
-            ContentKind::Html,
-            "<table><tr><td>Bid 12</td></tr></table>",
-        ),
-        ("markdown", ContentKind::Markdown, "Bid 12"),
+    let table = "<table><tr><td>Bid 12</td></tr></table>";
+    for (format, markdown, kind, expected) in [
+        ("rawHtml", "Bid 12", ContentKind::Html, table),
+        // A selector that matches nothing empties the markdown, not the HTML.
+        ("rawHtml", "", ContentKind::Html, table),
+        ("markdown", "Bid 12", ContentKind::Markdown, "Bid 12"),
     ] {
         let mut metadata = MetadataMap::new();
         metadata.insert("format".into(), serde_json::json!(format));
@@ -223,8 +222,8 @@ async fn html_format_returns_the_rendered_html() {
         let mut rendered = RenderProvider::render(&FakeAdapterProviders::new(), request)
             .await
             .expect("rendered");
-        rendered.markdown = "Bid 12".into();
-        rendered.html = Some("<table><tr><td>Bid 12</td></tr></table>".into());
+        rendered.markdown = markdown.into();
+        rendered.html = Some(table.into());
         let acquired = acquired_from_rendered(&item(), rendered, "chrome").expect("acquired");
         assert_eq!(acquired.manifest_item.content_kind, Some(kind));
         let ContentRef::InlineText { text } = acquired.content_ref else {

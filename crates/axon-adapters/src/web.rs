@@ -153,18 +153,30 @@ impl WebSourceAdapter {
         let mut acquisition = self.acquire(plan, &diff).await?;
         let warnings = std::mem::take(&mut acquisition.header.warnings);
         let normalized = self.normalize(plan, acquisition).await?;
-        normalized.data.into_iter().next().ok_or_else(|| {
-            let Some(warning) = warnings.into_iter().next() else {
-                return ApiError::new(
-                    "adapter.web.scrape_empty",
-                    ErrorStage::Normalizing,
-                    "web page acquisition produced no document",
-                );
-            };
-            let mut error = ApiError::new(warning.code, ErrorStage::Fetching, warning.message);
-            error.retryable = warning.retryable;
-            error
-        })
+        if let Some(mut document) = normalized.data.into_iter().next() {
+            if !warnings.is_empty() {
+                let warnings = warnings
+                    .iter()
+                    .map(|warning| {
+                        serde_json::json!({"code": warning.code, "message": warning.message})
+                    })
+                    .collect::<Vec<_>>();
+                document
+                    .metadata
+                    .insert("web_warnings".to_string(), warnings.into());
+            }
+            return Ok(document);
+        }
+        let Some(warning) = warnings.into_iter().next() else {
+            return Err(ApiError::new(
+                "adapter.web.scrape_empty",
+                ErrorStage::Normalizing,
+                "web page acquisition produced no document",
+            ));
+        };
+        let mut error = ApiError::new(warning.code, ErrorStage::Fetching, warning.message);
+        error.retryable = warning.retryable;
+        Err(error)
     }
 
     async fn acquire_internal(
