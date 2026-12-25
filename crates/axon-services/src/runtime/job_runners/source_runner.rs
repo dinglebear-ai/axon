@@ -366,3 +366,7 @@ fn source_error(message: impl Into<String>) -> ApiError {
 #[cfg(test)]
 #[path = "source_runner_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "source_runner_limit_tests.rs"]
+mod limit_tests;

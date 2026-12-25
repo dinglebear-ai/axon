@@ -137,3 +137,30 @@ fn scrape_request_file_preserves_canonical_options() {
     fs::remove_file(path).unwrap();
     fs::remove_dir(directory).unwrap();
 }
+
+#[test]
+fn crawl_flags_reach_the_request_but_never_override_a_request_file() {
+    let mut cfg = Config {
+        command: CommandKind::Crawl,
+        positional: vec!["https://example.test".to_string()],
+        max_pages: 7,
+        max_depth: 2,
+        ..Config::default()
+    };
+    let requests = crawl_requests_from_config(&cfg).unwrap();
+    assert_eq!(requests[0].limits.max_pages, Some(7));
+    assert_eq!(requests[0].limits.max_depth, Some(2));
+
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("crawl.json");
+    fs::write(
+        &path,
+        r#"{"inputs":[{"input":"https://example.test"}],"options":{"limits":{"max_pages":3}}}"#,
+    )
+    .unwrap();
+    cfg.positional.clear();
+    cfg.projection_request_file = Some(path);
+    let requests = crawl_requests_from_config(&cfg).unwrap();
+    assert_eq!(requests[0].limits.max_pages, Some(3));
+    assert_eq!(requests[0].limits.max_depth, None);
+}

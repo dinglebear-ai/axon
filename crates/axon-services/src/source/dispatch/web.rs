@@ -33,6 +33,8 @@ pub(crate) async fn dispatch_web(
 ) -> anyhow::Result<IndexCounts> {
     let max_pages = limits.max_pages;
     let max_depth = limits.max_depth;
+    // Zero pages means uncapped; as an item limit it would drop every page.
+    let max_items = limits.max_items.or(max_pages.filter(|pages| *pages > 0));
     log_info(&format!(
         "command=source collection={collection} kind=web scope={scope:?} embed={embed} max_pages={max_pages:?} max_depth={max_depth:?}"
     ));
@@ -47,14 +49,14 @@ pub(crate) async fn dispatch_web(
         input,
         &canonical_route,
         embed && scope != SourceScope::Map,
-        limits.max_items.or(max_pages),
+        max_items,
         None,
     );
     plan.request.output = output.clone();
     plan.request.limits = limits.clone();
     plan.limits.request = limits.clone();
     plan.limits.effective = axon_api::source::SourceLimits {
-        max_items: limits.max_items.or(max_pages),
+        max_items,
         ..limits.clone()
     };
     let materializer = Arc::clone(&adapter);

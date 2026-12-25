@@ -26,10 +26,7 @@ async fn run_source_projection(cfg: &Config, ctx: &ServiceContext) -> Result<(),
             ProjectionOperation::Scrape,
             scrape_requests_from_config(cfg)?,
         ),
-        CommandKind::Crawl => (
-            ProjectionOperation::Crawl,
-            project_crawl(&load_source_request::<CrawlRequest>(cfg)?)?,
-        ),
+        CommandKind::Crawl => (ProjectionOperation::Crawl, crawl_requests_from_config(cfg)?),
         CommandKind::Embed => (
             ProjectionOperation::Embed,
             project_embed(&load_source_request::<EmbedRequest>(cfg)?)?,
@@ -50,6 +47,14 @@ async fn run_source_projection(cfg: &Config, ctx: &ServiceContext) -> Result<(),
     )?;
     let result = execute_source_projection_batch(ctx, operation, prepared, None).await?;
     print_batch(cfg, &result)
+}
+
+fn crawl_requests_from_config(cfg: &Config) -> Result<Vec<SourceRequest>, Box<dyn Error>> {
+    let mut request = load_source_request::<CrawlRequest>(cfg)?;
+    if cfg.projection_request_file.is_none() {
+        request.options.limits = super::source::crawl_limits(cfg);
+    }
+    Ok(project_crawl(&request)?)
 }
 
 fn scrape_requests_from_config(cfg: &Config) -> Result<Vec<SourceRequest>, Box<dyn Error>> {
