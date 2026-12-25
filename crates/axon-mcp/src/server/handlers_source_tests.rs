@@ -153,3 +153,22 @@ fn check_source_provider_boundary() {
 
 #[path = "handlers_source_parity_tests.rs"]
 mod parity;
+
+#[test]
+fn inline_source_failure_reports_the_typed_cause_without_private_details() {
+    let error = axon_api::source::ApiError::new(
+        "source.refresh.inventory_limit",
+        axon_api::source::ErrorStage::Diffing,
+        "raise max_items and retry",
+    )
+    .with_context("body", "private-body");
+    let failure = source_failure("https://example.test", &error);
+    for expected in [
+        "https://example.test",
+        "source.refresh.inventory_limit",
+        "raise max_items",
+    ] {
+        assert!(failure.message.contains(expected), "{}", failure.message);
+    }
+    assert!(!failure.message.contains("private-body"));
+}

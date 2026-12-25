@@ -66,6 +66,11 @@ fn canonical_source_request(
     Ok(request)
 }
 
+/// `error` must be the public projection from `diagnostics::api_error`.
+fn source_failure(source: &str, error: &axon_api::source::ApiError) -> ErrorData {
+    logged_internal_error(&format!("source '{source}'"), error)
+}
+
 impl AxonMcpServer {
     pub(super) async fn handle_source(
         &self,
@@ -141,7 +146,10 @@ impl AxonMcpServer {
         .await
         .map_err(|error| {
             tracing::error!("source '{source}' failed: {error:#}");
-            internal_error(format!("source '{source}' failed"))
+            source_failure(
+                &source,
+                &axon_services::source::diagnostics::api_error(&error),
+            )
         })?;
 
         let payload = source_result_payload(&result);

@@ -587,3 +587,17 @@ fn skipped_source_counts_survive_canonical_result_and_runner_outcome() {
     assert_eq!(persisted.counts.chunks_total, 0);
     assert!(persisted.errors.is_empty());
 }
+
+#[test]
+fn failed_result_keeps_the_original_code_as_cause_and_retry_policy() {
+    for retryable in [false, true] {
+        let mut result =
+            crate::source::result_map::unsupported_result("https://example.test", "no route");
+        result.warnings[0].code = "route.example_denied".to_string();
+        result.warnings[0].retryable = retryable;
+        let error = outcome_from_result(result).unwrap_err();
+        assert_eq!(error.code.0, "job_runner.source_failed");
+        assert_eq!(error.details["cause"], "route.example_denied: no route");
+        assert_eq!(error.retryable, retryable);
+    }
+}

@@ -6,7 +6,7 @@ const IDENTITY_BYTES: usize = 512;
 
 use axon_core::redact::public_diagnostic_text as display_text;
 
-pub(crate) fn api_error(error: &anyhow::Error) -> ApiError {
+pub fn api_error(error: &anyhow::Error) -> ApiError {
     let typed = error
         .chain()
         .find_map(|cause| cause.downcast_ref::<ApiError>());
@@ -29,10 +29,13 @@ pub(crate) fn api_error(error: &anyhow::Error) -> ApiError {
                 .as_deref()
                 .or_else(|| typed.details.get("source_item_key").map(String::as_str)),
         );
-        if let Some(kind) = typed.details.get("io_kind") {
-            projected
-                .details
-                .insert("io_kind".into(), display_text(kind, 64));
+        // Allowlist: other details may hold untrusted content.
+        for key in ["io_kind", "required_items", "max_items"] {
+            if let Some(value) = typed.details.get(key) {
+                projected
+                    .details
+                    .insert(key.into(), display_text(value, 64));
+            }
         }
         projected
     } else {
