@@ -34,11 +34,9 @@ pub(crate) fn is_pdf_type(content_type: &str) -> bool {
 pub(super) async fn text_content(item: &ManifestItem, content: &ContentRef) -> Result<ContentRef> {
     let bytes = match content {
         ContentRef::InlineText { text } => text.clone().into_bytes(),
-        ContentRef::InlineBytes { bytes_base64, .. } => {
-            base64::engine::general_purpose::STANDARD
-                .decode(bytes_base64)
-                .map_err(|error| failure("web.pdf.unreadable", error.to_string()))?
-        }
+        ContentRef::InlineBytes { bytes_base64, .. } => base64::engine::general_purpose::STANDARD
+            .decode(bytes_base64)
+            .map_err(|error| failure("web.pdf.unreadable", error.to_string()))?,
         ContentRef::Artifact { .. } | ContentRef::External { .. } => Vec::new(),
     };
     let text = extract_text(PDFTOTEXT, &bytes, MAX_TEXT_BYTES)
