@@ -110,6 +110,33 @@ async fn unreachable_remote_leaves_the_chrome_connection_unset() {
 }
 
 #[tokio::test]
+async fn http_renders_never_ask_for_a_browser() {
+    let server = httpmock::MockServer::start_async().await;
+    let discovery = server
+        .mock_async(|when, then| {
+            when.path("/json/version");
+            then.status(200);
+        })
+        .await;
+    let cfg = Config {
+        render_mode: RenderMode::Http,
+        chrome_remote_url: Some(server.base_url()),
+        ..Config::default()
+    };
+
+    configure_spider_browser(
+        &cfg,
+        Website::new("https://example.com/"),
+        RenderMode::Http,
+        BrowserTimeoutPolicy::FloorForBrowserWork,
+    )
+    .await
+    .expect("configure must succeed");
+
+    discovery.assert_calls_async(0).await;
+}
+
+#[tokio::test]
 async fn socket_on_another_host_fails_chrome_renders_but_not_http_first_ones() {
     let server = httpmock::MockServer::start_async().await;
     server

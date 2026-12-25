@@ -100,7 +100,9 @@ pub(crate) async fn configure_spider_browser(
     mode: RenderMode,
     timeout_policy: BrowserTimeoutPolicy,
 ) -> Result<Website, Box<dyn Error>> {
-    if let Some(remote_url) = &cfg.chrome_remote_url {
+    if mode != RenderMode::Http
+        && let Some(remote_url) = &cfg.chrome_remote_url
+    {
         match resolve_cdp_ws_url(remote_url).await {
             Ok(ws_url) => {
                 let bearer = std::env::var("AXON_CHROME_BEARER_TOKEN").ok();
