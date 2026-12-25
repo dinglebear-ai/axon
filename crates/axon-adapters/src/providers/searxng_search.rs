@@ -25,7 +25,7 @@ use futures_util::StreamExt;
 use serde::Deserialize;
 
 use crate::boundary::{Result, SearchProvider};
-use crate::web_engine::engine::url_utils::describe_error;
+use crate::web_engine::engine::url_utils::{describe_error, is_retryable_transport_error};
 
 const PROVIDER_ID: &str = "searxng_search";
 
@@ -151,13 +151,14 @@ impl SearxngSearchProvider {
             Ok(response) => response,
             Err(err) if err.is_timeout() => {
                 self.record_timeout().await;
-                return Err(self.error("search.timeout", "request timed out"));
+                let mut failure = self.error("search.timeout", "request timed out");
+                failure.retryable = true;
+                return Err(failure);
             }
             Err(err) => {
                 self.record_fatal().await;
-                let retryable = err.is_connect();
                 let mut failure = self.error("search.transport", describe_error(&err));
-                failure.retryable = retryable;
+                failure.retryable = is_retryable_transport_error(&err);
                 return Err(failure);
             }
         };

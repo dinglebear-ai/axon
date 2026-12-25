@@ -75,6 +75,22 @@ pub(crate) fn describe_error(error: &(dyn std::error::Error + 'static)) -> Strin
     redact_urls(&axon_core::error::error_chain(error))
 }
 
+/// Whether sending a request failed in a way that can pass: a timeout, or a
+/// refused or dropped connection. A refusal by the SSRF address guard is final;
+/// the guard raises its own `PermissionDenied`, without an OS error code.
+pub(crate) fn is_retryable_transport_error(error: &reqwest::Error) -> bool {
+    let mut cause = std::error::Error::source(error);
+    while let Some(current) = cause {
+        if current.downcast_ref::<std::io::Error>().is_some_and(|io| {
+            io.kind() == std::io::ErrorKind::PermissionDenied && io.raw_os_error().is_none()
+        }) {
+            return false;
+        }
+        cause = current.source();
+    }
+    error.is_timeout() || error.is_request()
+}
+
 /// Strip a leading `www.` label, case-insensitively.
 ///
 /// `www.example.com` and `example.com` are the same site in practice: hosts

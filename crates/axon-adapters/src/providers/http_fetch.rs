@@ -28,7 +28,7 @@ use futures_util::StreamExt;
 use reqwest::Method;
 
 use crate::boundary::{FetchProvider, Result};
-use crate::web_engine::engine::url_utils::describe_error;
+use crate::web_engine::engine::url_utils::{describe_error, is_retryable_transport_error};
 
 mod redirects;
 
@@ -147,6 +147,12 @@ impl HttpFetchProvider {
         ApiError::new(code, ErrorStage::Fetching, message.into()).with_provider_id(PROVIDER_ID)
     }
 
+    fn retryable_error(&self, code: &str, message: impl Into<String>) -> ApiError {
+        let mut error = self.error(code, message);
+        error.retryable = true;
+        error
+    }
+
     /// Share connections and the guarded connect-time DNS resolver. Redirect
     /// history and credential policy are request-local in the explicit hop loop.
     fn build_client(&self) -> std::result::Result<reqwest::Client, ApiError> {
@@ -258,12 +264,11 @@ impl HttpFetchProvider {
     async fn transport_error(&self, error: reqwest::Error) -> ApiError {
         if error.is_timeout() {
             self.record_timeout().await;
-            return self.error("fetch.timeout", describe_error(&error));
+            return self.retryable_error("fetch.timeout", describe_error(&error));
         }
         self.record_fatal().await;
-        let retryable = error.is_connect();
         let mut failure = self.error("fetch.transport", describe_error(&error));
-        failure.retryable = retryable;
+        failure.retryable = is_retryable_transport_error(&error);
         failure
     }
 
@@ -307,7 +312,8 @@ impl HttpFetchProvider {
         let mut bytes = Vec::with_capacity(initial_capacity);
         let mut body = response.bytes_stream();
         while let Some(chunk) = body.next().await {
-            let chunk = chunk.map_err(|err| self.error("fetch.body_read", describe_error(&err)))?;
+            let chunk = chunk
+                .map_err(|err| self.retryable_error("fetch.body_read", describe_error(&err)))?;
             if bytes.len() as u64 + chunk.len() as u64 > effective_max_bytes {
                 return Err(self.error(
                     "fetch.response_too_large",
@@ -347,7 +353,7 @@ impl FetchProvider for HttpFetchProvider {
             Ok(result) => result,
             Err(_) => {
                 self.record_timeout().await;
-                Err(self.error("fetch.timeout", "request timed out"))
+                Err(self.retryable_error("fetch.timeout", "request timed out"))
             }
         }
     }

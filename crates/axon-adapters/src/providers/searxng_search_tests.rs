@@ -154,6 +154,7 @@ async fn search_timeout_marks_provider_degraded() {
         .await
         .expect_err("a client-side timeout must surface as an error");
     assert_eq!(err.code.to_string(), "search.timeout");
+    assert!(err.retryable);
 
     let capability = provider.capabilities().await.expect("capabilities");
     assert_eq!(capability.health, HealthStatus::Degraded);

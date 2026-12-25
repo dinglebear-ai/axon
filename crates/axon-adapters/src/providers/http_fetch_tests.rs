@@ -381,6 +381,7 @@ async fn fetch_timeout_marks_provider_degraded() {
         .await
         .expect_err("a client-side timeout must surface as an error");
     assert_eq!(err.code.to_string(), "fetch.timeout");
+    assert!(err.retryable);
 
     let capability = provider.capabilities().await.expect("capabilities");
     assert_eq!(capability.health, HealthStatus::Degraded);
@@ -529,6 +530,7 @@ async fn truncated_body_reports_the_cause_without_the_query_string() {
     server.await.unwrap();
 
     assert_eq!(err.code.to_string(), "fetch.body_read");
+    assert!(err.retryable);
     assert!(err.message.contains("end of file"), "{}", err.message);
     assert!(!err.message.contains("secret"), "{}", err.message);
 }

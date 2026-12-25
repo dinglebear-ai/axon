@@ -243,3 +243,29 @@ fn redact_urls_keeps_the_message_and_drops_credentials() {
     );
     assert_eq!(redact_urls("plain  message\n"), "plain  message\n");
 }
+
+/// Resolves through the real address guard, so no connection is ever opened.
+#[tokio::test]
+async fn address_guard_refusals_are_not_retryable_but_connection_failures_are() {
+    let port = {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.local_addr().unwrap().port()
+    };
+    let send = async |allow_loopback| {
+        let _loopback = axon_core::http::LoopbackGuard::set(allow_loopback);
+        axon_core::http::build_ssrf_guarded_client_builder(None)
+            .build()
+            .unwrap()
+            .get(format!("http://localhost:{port}/"))
+            .send()
+            .await
+            .expect_err("nothing listens there")
+    };
+
+    let refused_by_guard = send(false).await;
+    assert!(describe_error(&refused_by_guard).contains("SSRF"));
+    assert!(!is_retryable_transport_error(&refused_by_guard));
+
+    let connection_refused = send(true).await;
+    assert!(is_retryable_transport_error(&connection_refused));
+}
