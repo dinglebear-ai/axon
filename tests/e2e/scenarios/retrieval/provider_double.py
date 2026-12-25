@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import json
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,6 +22,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/stats":
             return self.send_json(200, {"calls": self.server.calls, "tokens": self.server.tokens})
+        if self.path == "/json/version":
+            return self.send_json(200, {"webSocketDebuggerUrl":
+                f"ws://127.0.0.1:{self.server.server_port}/devtools/browser/e2e"})
+        if self.path == "/devtools/browser/e2e":
+            key = self.headers.get("Sec-WebSocket-Key", "") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+            self.protocol_version = "HTTP/1.1"
+            self.send_response(101); self.send_header("Upgrade", "websocket"); self.send_header("Connection", "Upgrade")
+            self.send_header("Sec-WebSocket-Accept", base64.b64encode(hashlib.sha1(key.encode()).digest()).decode())
+            self.end_headers(); self.close_connection = True; return None
         self.server.calls += 1
         if self.server.mode == "discovery" and self.path.startswith("/search"):
             return self.send_json(200, {"results": [{"title": "Atlas fixture",
