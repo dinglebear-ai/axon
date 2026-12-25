@@ -31,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stop saving error pages and empty renders as documents. Statuses of 400 and above, except 404 and 410, now fail with `web.fetch.error_status`, with the status in the error details. 408, 429 and 5xx are retryable. A blocked page is not retried in Chrome.
 - Report failed site discovery, and keep the requested page when a page cap applies.
 - Finish a refresh after a processing change when a known page is refused for good or renders empty. That page is removed with a warning. A failure that may pass still stops the refresh.
+- Connect to Chrome 153 by address, because it refuses a container name.
+- Render a page in Chrome in 2 to 4 seconds instead of 8 to 11. Spider's fake mouse movement is off, and so are its CAPTCHA solvers, which share the setting.
+- Let pages load their scripts in Chrome 153. Axon forced `sec-fetch` headers, and Chrome refused every script and stylesheet because of them.
+- Let a worker recover an interrupted web read instead of refusing its saved `output_dir`.
+- Read as many sites at once as `max-active-source-jobs` allows. A fixed limit of four applied whatever the setting was.
 - Send `--max-pages` and `--max-depth` with detached crawls. `max_pages: 0` means no page limit.
 - Stop queueing search results with an output folder the worker always refuses, which made every page queued by a search fail.
 - Mark a crawl that saved no documents as degraded, with the reason.
