@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.5] - 2026-12-25
+
 ### Added
 
 - Read web PDFs up to 25 MiB as text that keeps the page layout, using poppler's `pdftotext`. A warning lists pages with no text layer. Hosts that run Axon outside the container images need `poppler-utils`.

@@ -681,6 +681,7 @@
           "max_depth",
           "include_subdomains",
           "respect_robots",
+          "delay_ms",
           "render_mode",
           "headers",
           "discover_sitemaps",
@@ -690,6 +691,7 @@
           "sitemap_since_days",
           "url_whitelist",
           "url_blacklist",
+          "exclude_hosts",
           "etag_conditional",
           "cache_policy",
           "cache_http_only",
@@ -1652,17 +1654,17 @@
         "path": "crates/axon-adapters/src/spec.rs"
       },
       {
-        "checksum": "sha256:20c0860e02fce65f5b93952f1953ad789865d994ae4d7aceba54e4fa49a26576",
+        "checksum": "sha256:d9e0193e8ec25ff84b8e325868459cc553df3ad5c63d1c579d97f3c38ff97e0f",
         "kind": "rust_module",
         "path": "crates/axon-adapters/src/web.rs"
       },
       {
-        "checksum": "sha256:74a1c053a337b96c5e77003e8a0bd8b7c2e31a49e6f7055046ee393fcf0a5445",
+        "checksum": "sha256:5c465498b40cfcdd06a6d05ab32ba598b49364a82f405e5c2b16462420d80a72",
         "kind": "rust_module",
         "path": "crates/axon-route/src/capability.rs"
       },
       {
-        "checksum": "sha256:0023d1c7dcf7ef10535e8993af3edabd1333bf856185854c9e36fda1451e9150",
+        "checksum": "sha256:1b5ec23fb9bbec4c13d96770c145abf59bc3453002cdf66935bbf7595a2d701b",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/sources/adapter-scopes.md"
       },
