@@ -720,3 +720,37 @@ fn strip_tracking_query(value: &str) -> String {
         .trim_end_matches('/')
         .to_string()
 }
+
+#[tokio::test]
+async fn scrape_document_returns_the_acquisition_failure() {
+    let render = FakeAdapterProviders::new().with_mode(crate::boundary::FakeAdapterMode::Timeout);
+    let expected = crate::boundary::RenderProvider::render(
+        &render,
+        RenderRequest {
+            uri: "https://example.com/docs".to_string(),
+            mode: RenderMode::Chrome,
+            timeout_ms: None,
+            wait_ms: None,
+            automation_script: None,
+            credential_refs: Vec::new(),
+            metadata: MetadataMap::new(),
+        },
+    )
+    .await
+    .expect_err("fake render timeout");
+    let adapter = WebSourceAdapter::new(Arc::new(FakeAdapterProviders::new()), Arc::new(render));
+    let mut plan = web_plan("https://example.com/docs", SourceScope::Page);
+    plan.route
+        .validated_options
+        .values
+        .insert("render_mode".to_string(), json!("chrome"));
+
+    let error = adapter
+        .scrape_document(&plan)
+        .await
+        .expect_err("a failed render has no document");
+
+    assert_eq!(error.code, expected.code);
+    assert_eq!(error.retryable, expected.retryable);
+    assert!(error.message.contains(&expected.message), "{error}");
+}

@@ -15,9 +15,10 @@
 //!   representation's validator.
 //! - `Chrome` — a single [`RenderProvider::render`] call in Chrome mode.
 //! - `AutoSwitch` — render in `Http` mode first (this is the "fetch" step);
-//!   if the resulting markdown is thin (`< min_markdown_chars`), re-render in
-//!   `Chrome` mode and keep that result. A failed Chrome re-render falls back
-//!   to keeping the original HTTP render, logs a warning, and records a
+//!   if the resulting markdown is thin (`< min_markdown_chars`) or an error
+//!   status, re-render in `Chrome` mode and keep that result. A Chrome
+//!   re-render that fails or returns less content falls back to the original
+//!   HTTP render, logs a warning, and records a
 //!   [`SourceWarning`] so the degradation is visible to the caller rather
 //!   than silently swallowed (mirrors the documented auto-switch gotcha:
 //!   "Chrome requires a running Chrome instance — if none is available, the
@@ -48,6 +49,7 @@ use std::time::{Duration, Instant};
 
 use crate::adapter::{AcquisitionProgress, AcquisitionProgressSink, Result};
 use crate::boundary::{FetchProvider, RenderProvider};
+use crate::web_engine::engine::url_utils::{redact_urls, sanitize_url_for_reporting};
 
 #[cfg(test)]
 use super::binary::reject_binary_rendered_payload;
@@ -63,8 +65,8 @@ use super::render::{acquire_via_auto_switch, acquired_from_rendered, build_rende
 use super::vertical::{VerticalAcquire, VerticalOptions};
 
 pub(super) fn sanitize_provider_error(mut error: ApiError, raw_uri: &str) -> ApiError {
-    let report_uri = crate::web_engine::engine::url_utils::sanitize_url_for_reporting(raw_uri);
-    error.message = format!("provider request failed for {report_uri}: {}", error.code);
+    let report_uri = sanitize_url_for_reporting(raw_uri);
+    error.message = redact_urls(&error.message);
     error.details.clear();
     error.details.insert("uri".to_string(), report_uri);
     error
@@ -393,16 +395,16 @@ fn resolve_item_outcome(
             item
         }
         Err(err) => {
-            let report_uri =
-                crate::web_engine::engine::url_utils::sanitize_url_for_reporting(canonical_uri);
+            let report_uri = sanitize_url_for_reporting(canonical_uri);
+            let cause = redact_urls(&err.message);
             log_warn(&format!(
-                "web acquire_item_failed uri={report_uri} code={}",
+                "web acquire_item_failed uri={report_uri} code={} error={cause}",
                 err.code
             ));
             warnings.push(SourceWarning {
                 code: err.code.to_string(),
                 severity: Severity::Warning,
-                message: format!("failed to acquire {report_uri}: {}", err.code),
+                message: format!("failed to acquire {report_uri}: {cause}"),
                 source_item_key: Some(source_item_key),
                 retryable: err.retryable,
             });
@@ -418,8 +420,7 @@ async fn acquire_item(
     opts: &AcquireOptions,
 ) -> Result<AcquiredItem> {
     axon_core::http::validate_url(&item.canonical_uri).map_err(|err| {
-        let report_uri =
-            crate::web_engine::engine::url_utils::sanitize_url_for_reporting(&item.canonical_uri);
+        let report_uri = sanitize_url_for_reporting(&item.canonical_uri);
         ApiError::new(
             "web.acquire.invalid_uri",
             ErrorStage::Resolving,

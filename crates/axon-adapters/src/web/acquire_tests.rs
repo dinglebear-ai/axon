@@ -871,3 +871,28 @@ async fn no_prior_etag_still_fetches_normally_when_conditional_enabled() {
         .expect("first fetch with no prior etag must not be skipped");
     assert_eq!(acquired.metadata["web_etag"], "\"first\"");
 }
+
+#[test]
+fn provider_message_survives_url_redaction() {
+    let raw = "https://user:password@example.com/private?token=secret";
+    let error = ApiError::new(
+        "fetch.transport",
+        ErrorStage::Fetching,
+        format!("error sending request for url ({raw}): dns error"),
+    );
+    let sanitized = sanitize_provider_error(error.clone(), raw);
+    assert!(sanitized.message.ends_with("dns error"), "{sanitized}");
+
+    let mut warnings = Vec::new();
+    resolve_item_outcome(Err(error), SourceItemKey::new("item"), raw, &mut warnings);
+    assert!(
+        warnings[0].message.ends_with("dns error"),
+        "{}",
+        warnings[0].message
+    );
+    assert!(
+        !warnings[0].message.contains("secret"),
+        "{}",
+        warnings[0].message
+    );
+}

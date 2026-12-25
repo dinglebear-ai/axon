@@ -122,14 +122,20 @@ impl WebSourceAdapter {
                 failed: 0,
             },
         };
-        let acquisition = self.acquire(plan, &diff).await?;
+        let mut acquisition = self.acquire(plan, &diff).await?;
+        let warnings = std::mem::take(&mut acquisition.header.warnings);
         let normalized = self.normalize(plan, acquisition).await?;
         normalized.data.into_iter().next().ok_or_else(|| {
-            ApiError::new(
-                "adapter.web.scrape_empty",
-                ErrorStage::Normalizing,
-                "web page acquisition produced no document",
-            )
+            let Some(warning) = warnings.into_iter().next() else {
+                return ApiError::new(
+                    "adapter.web.scrape_empty",
+                    ErrorStage::Normalizing,
+                    "web page acquisition produced no document",
+                );
+            };
+            let mut error = ApiError::new(warning.code, ErrorStage::Fetching, warning.message);
+            error.retryable = warning.retryable;
+            error
         })
     }
 
