@@ -526,6 +526,7 @@ remote-local-policy = false
 # Env: AXON_ALLOW_UNBOUNDED_BROAD_CRAWL
 # allow-unbounded-broad-crawl = false
 # Maximum response size per page in bytes. 0 = unlimited. PDFs may always reach 25 MiB.
+# The 120 s PDF download timeout applies only to addresses ending in .pdf.
 # max-page-bytes = 4194304
 # Only follow same-origin redirects.
 # redirect-policy-strict = false

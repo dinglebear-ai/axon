@@ -29,9 +29,12 @@ scope does not fan out to sibling links or sitemap-discovered pages.
 
 A PDF is indexed as plain text that keeps its lines and columns. It is
 recognized by a `.pdf` path, an `application/pdf` type or its leading bytes.
-PDFs up to 25 MiB are read even when `max-page-bytes` is lower. This needs
-`pdftotext` on `PATH`: the container image includes it; elsewhere install
-`poppler-utils` (Debian, Ubuntu, Fedora) or `poppler` (Homebrew).
+PDFs up to 25 MiB are read even when `max-page-bytes` is lower. The longer
+120-second download timeout applies only to addresses ending in `.pdf`; other
+PDFs get the normal request timeout. This needs `pdftotext` on `PATH`: the
+container image includes it; elsewhere install `poppler-utils` (Debian, Ubuntu,
+Fedora) or `poppler` (Homebrew). On Linux it runs under `prlimit` (util-linux)
+with a 2 GiB memory limit.
 
 Scans without a text layer, password-protected files and broken files are
 reported as `web.pdf.*` warnings and not indexed. There is no OCR.
@@ -42,3 +45,6 @@ When only some pages lack text, the rest is indexed and
 
 Clean content may be returned or written according to output policy, while
 embedding is enabled by default unless the caller opts out.
+
+With format `html` or `rawHtml`, the stored content is the whole page;
+`root_selector` and `exclude_selector` do not filter it.
