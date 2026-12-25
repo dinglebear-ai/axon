@@ -16,6 +16,7 @@
 //! waves of one job and every job in the same process, but not other processes.
 
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -44,9 +45,9 @@ pub(super) type PoliteHosts = Arc<Mutex<HashMap<String, Arc<Host>>>>;
 
 #[derive(Default)]
 pub(super) struct Host {
-    /// Rules for the named agent, or why they could not be read. Reading them
-    /// can take turns on any host, so never lock this while holding a turn.
-    robots: tokio::sync::Mutex<Option<(String, Result<Robot>)>>,
+    /// Rules for each agent and origin, or why they could not be read. Reading
+    /// them can take turns on any host, so never lock this while holding a turn.
+    robots: tokio::sync::Mutex<HashMap<(String, url::Origin), Result<Robot>>>,
     visits: Arc<tokio::sync::Mutex<Visits>>,
 }
 
@@ -179,21 +180,21 @@ impl PoliteProvider {
         let mut delay = self.delay;
         if let Some(agent) = self.robots_agent.as_ref().filter(|_| !reading_robots) {
             let mut robots = host.robots.lock().await;
-            if !matches!(&*robots, Some((known, _)) if known == agent) {
-                let rules = self.read_robots(&url, agent, metadata, &host).await;
-                *robots = Some((agent.clone(), rules));
-            }
-            if let Some((_, rules)) = &*robots {
-                let rules = rules.as_ref().map_err(ApiError::clone)?;
-                if !rules.allowed(uri) {
-                    return Err(polite_error(
-                        "web.robots.disallowed",
-                        format!("robots.txt of {name} disallows this page"),
-                    ));
+            let rules = match robots.entry((agent.clone(), url.origin())) {
+                Entry::Occupied(known) => known.into_mut(),
+                Entry::Vacant(unread) => {
+                    unread.insert(self.read_robots(&url, agent, metadata, &host).await)
                 }
-                let crawl_delay = rules.delay.unwrap_or_default();
-                delay = delay.max(Duration::try_from_secs_f32(crawl_delay).unwrap_or_default());
+            };
+            let rules = rules.as_ref().map_err(|error| error.clone())?;
+            if !rules.allowed(uri) {
+                return Err(polite_error(
+                    "web.robots.disallowed",
+                    format!("robots.txt of {name} disallows this page"),
+                ));
             }
+            let crawl_delay = rules.delay.unwrap_or_default();
+            delay = delay.max(Duration::try_from_secs_f32(crawl_delay).unwrap_or_default());
         }
         let mut turn = Turn(host.visits.clone().lock_owned().await);
         if let Some(status) = turn.0.refused {

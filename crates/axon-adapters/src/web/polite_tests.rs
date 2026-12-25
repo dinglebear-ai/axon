@@ -152,6 +152,37 @@ async fn robots_rules_and_crawl_delay_apply_to_a_page_list() {
 }
 
 #[tokio::test]
+async fn robots_rules_are_read_once_for_each_origin() {
+    let site = Arc::new(Site {
+        robots: Some("User-agent: *\nAllow: /\n"),
+        ..Site::default()
+    });
+    let plan = plan("https://example.test/", &[("respect_robots", json!(true))]);
+    let urls = [
+        "https://example.test/a",
+        "https://www.example.test/b",
+        "https://example.test/c",
+    ]
+    .map(String::from);
+
+    site_adapter(&site)
+        .acquire(&plan, &pages(&plan, &urls))
+        .await
+        .unwrap();
+
+    let mut read = site.paths();
+    read.retain(|uri| uri.ends_with("/robots.txt"));
+    read.sort();
+    assert_eq!(
+        read,
+        [
+            "https://example.test/robots.txt",
+            "https://www.example.test/robots.txt"
+        ]
+    );
+}
+
+#[tokio::test]
 async fn robots_rules_apply_to_discovery() {
     let site = Arc::new(Site {
         robots: Some("User-agent: *\nDisallow: /\n"),
