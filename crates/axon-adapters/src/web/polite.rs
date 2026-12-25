@@ -73,6 +73,10 @@ fn parse(uri: &str) -> Result<url::Url> {
     url::Url::parse(uri).map_err(|error| polite_error("web.acquire.invalid_uri", error.to_string()))
 }
 
+fn product_name(user_agent: &str) -> String {
+    user_agent.split('/').next().unwrap_or_default().to_string()
+}
+
 /// Identifies a page whichever spelling of its address is used.
 fn page_key(url: &url::Url) -> String {
     let path = url.path().trim_end_matches('/');
@@ -97,7 +101,8 @@ pub(super) struct PoliteProvider {
     take_turns: bool,
     exclude_hosts: Vec<String>,
     delay: Duration,
-    /// Name to look up in robots.txt; `None` leaves robots.txt unread.
+    /// Name to look up in robots.txt, unless a request sends its own;
+    /// `None` leaves robots.txt unread.
     robots_agent: Option<String>,
     /// During discovery, the requested page. The other addresses are guesses,
     /// and a 403 for a guess says nothing about the site.
@@ -116,7 +121,7 @@ impl PoliteProvider {
         let user_agent = user_agent
             .as_deref()
             .unwrap_or_else(|| axon_core::http::axon_ua());
-        let agent = user_agent.split('/').next().unwrap_or_default().to_string();
+        let agent = product_name(user_agent);
         Self {
             fetch,
             render,
@@ -165,22 +170,32 @@ impl PoliteProvider {
         hosts.entry(name.to_string()).or_default().clone()
     }
 
+    /// The name a request with these headers goes by in robots.txt.
+    fn agent_for(&self, headers: &RedactedHeaders) -> Option<String> {
+        let default = self.robots_agent.clone()?;
+        let sent = headers
+            .headers
+            .iter()
+            .find(|header| header.name.eq_ignore_ascii_case("user-agent"));
+        Some(sent.map_or(default, |header| product_name(&header.value)))
+    }
+
     /// Wait until this address may be requested for `page`, by its host and,
-    /// unless this reads robots.txt itself, by the host's rules.
+    /// when an `agent` is given, by the host's rules for it.
     async fn admit(
         &self,
         uri: &str,
         page: &str,
         metadata: &MetadataMap,
-        reading_robots: bool,
+        agent: Option<&str>,
     ) -> Result<Turn> {
         let url = parse(uri)?;
         let name = site(&url);
         let host = self.host(&name);
         let mut delay = self.delay;
-        if let Some(agent) = self.robots_agent.as_ref().filter(|_| !reading_robots) {
+        if let Some(agent) = agent {
             let mut robots = host.robots.lock().await;
-            let rules = match robots.entry((agent.clone(), url.origin())) {
+            let rules = match robots.entry((agent.to_string(), url.origin())) {
                 Entry::Occupied(known) => known.into_mut(),
                 Entry::Vacant(unread) => {
                     unread.insert(self.read_robots(&url, agent, metadata, &host).await)
@@ -221,12 +236,13 @@ impl PoliteProvider {
         let requested = request.uri.clone();
         let page = page_key(&parse(&requested)?);
         let counts = !reading_robots && self.counts(&page);
+        let agent = self.agent_for(&request.headers).filter(|_| !reading_robots);
         request.metadata.insert(ONE_HOP.to_string(), true.into());
         let mut chain = Vec::new();
         loop {
             self.check_host(&request.uri, &mut request.metadata)?;
             let mut turn = self
-                .admit(&request.uri, &page, &request.metadata, reading_robots)
+                .admit(&request.uri, &page, &request.metadata, agent.as_deref())
                 .await?;
             let result = self.fetch.fetch(request.clone()).await;
             let status = match &result {
@@ -236,8 +252,10 @@ impl PoliteProvider {
             turn.settle(&page, counts, status);
             drop(turn);
             let mut fetched = result?;
+            // A redirect status without a target is the final answer.
+            let next = fetched.redirect_chain.last().cloned();
             chain.append(&mut fetched.redirect_chain);
-            match chain.last() {
+            match next {
                 Some(next) if matches!(fetched.status, 301 | 302 | 303 | 307 | 308) => {
                     if chain.len() >= MAX_REDIRECTS {
                         return Err(polite_error(
@@ -245,7 +263,7 @@ impl PoliteProvider {
                             "too many redirects".to_string(),
                         ));
                     }
-                    request.uri = next.clone();
+                    request.uri = next;
                 }
                 _ => {
                     fetched.uri = requested;
@@ -397,7 +415,12 @@ impl RenderProvider for PoliteProvider {
         let url = parse(&request.uri)?;
         let page = page_key(&url);
         let mut turn = self
-            .admit(&request.uri, &page, &request.metadata, false)
+            .admit(
+                &request.uri,
+                &page,
+                &request.metadata,
+                self.robots_agent.as_deref(),
+            )
             .await?;
         // Spider retries 403 and 429 inside one render.
         request

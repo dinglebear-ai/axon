@@ -665,6 +665,51 @@ async fn a_render_that_ends_on_another_host_stops_that_host() {
 }
 
 #[tokio::test]
+async fn a_redirect_without_a_target_ends_the_read() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = MockServer::start_async().await;
+    redirect(&server, "/1", server.url("/nowhere")).await;
+    let nowhere = server
+        .mock_async(|when, then| {
+            when.path("/nowhere");
+            then.status(302);
+        })
+        .await;
+    let plan = plan(&server.url("/"), &[("delay_ms", json!(1))]);
+    let pages = pages(&plan, &[server.url("/1")]);
+
+    let read = real_adapter();
+    let read = read.acquire(&plan, &pages);
+    let _ = tokio::time::timeout(Duration::from_secs(20), read)
+        .await
+        .expect("the read ends");
+
+    assert_eq!(nowhere.calls_async().await, 1);
+}
+
+#[tokio::test]
+async fn robots_rules_follow_the_user_agent_header() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = MockServer::start_async().await;
+    let rules = "User-agent: LeadBot\nDisallow: /\n";
+    serve(&server, "/robots.txt", 200, rules).await;
+    serve(&server, "/1", 200, "ok").await;
+    for (agent, read) in [("LeadBot/1.0", 0), ("OtherBot/1.0", 1)] {
+        let options = [
+            ("respect_robots", json!(true)),
+            ("render_mode", json!("http")),
+            ("headers", json!({"user-agent": agent})),
+        ];
+        let plan = plan(&server.url("/"), &options);
+        let acquired = real_adapter()
+            .acquire(&plan, &pages(&plan, &[server.url("/1")]))
+            .await
+            .unwrap();
+        assert_eq!(acquired.fetched_items.len(), read, "{agent}");
+    }
+}
+
+#[tokio::test]
 async fn robots_rules_of_a_redirect_target_apply() {
     let _loopback = axon_core::http::LoopbackGuard::allow();
     let (first, second) = (
