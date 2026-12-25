@@ -81,6 +81,62 @@ async fn unusable_pdfs_have_distinct_typed_errors() {
     assert_eq!(oversized.code.to_string(), "web.pdf.text_too_large");
 }
 
+/// About 11 KB that make an unlimited pdftotext use 2.4 GB: one page draws the
+/// same long run-length-encoded line 100 times.
+#[cfg(target_os = "linux")]
+fn memory_hungry_pdf() -> Vec<u8> {
+    let literal = |text: &str| {
+        let hex: String = text.bytes().map(|byte| format!("{byte:02x}")).collect();
+        format!("{:02x}{hex}", text.len() - 1)
+    };
+    let line = [
+        literal("BT /F 9 Tf 50 50 Td ("),
+        "8161".repeat(2000),
+        literal(") Tj ET"),
+        "80>".to_string(),
+    ]
+    .concat();
+    let page = "1 0 0 1 0 12 cm /X Do ".repeat(100);
+    let size = "[0 0 99999999 99999999]";
+    format!(
+        "%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Count 1 /Kids [4 0 R] >> endobj
+3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+4 0 obj << /Type /Page /Parent 2 0 R /MediaBox {size} /Contents 5 0 R \
+/Resources << /XObject << /X 6 0 R >> >> >> endobj
+5 0 obj << /Length {} >>
+stream
+{page}
+endstream endobj
+6 0 obj << /Type /XObject /Subtype /Form /BBox {size} /Length {} \
+/Resources << /Font << /F 3 0 R >> >> /Filter [/ASCIIHexDecode /RunLengthDecode] >>
+stream
+{line}
+endstream endobj
+trailer << /Root 1 0 R >>
+",
+        page.len(),
+        line.len()
+    )
+    .into_bytes()
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn a_pdf_that_needs_too_much_memory_is_stopped() {
+    if pdftotext_missing() {
+        return;
+    }
+    let pdf = memory_hungry_pdf();
+    assert!(pdf.len() < 16 * 1024);
+    let error = extract_text(PDFTOTEXT, &pdf, MAX_TEXT_BYTES)
+        .await
+        .unwrap_err();
+    assert_eq!(error.code.to_string(), "web.pdf.extraction_failed");
+    assert!(error.message.contains("memory"), "{error}");
+}
+
 #[tokio::test]
 async fn missing_program_error_says_what_to_install() {
     let error = extract_text("axon-test-no-such-program", AGENDA, MAX_TEXT_BYTES)

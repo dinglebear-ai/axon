@@ -2,6 +2,7 @@
 //! process because PDFs are untrusted input.
 
 use axon_api::source::*;
+use axon_core::logging::log_warn;
 use base64::Engine as _;
 
 use super::fetch::header_value;
@@ -10,9 +11,14 @@ use crate::cli_tool::{CliToolSource, exec::execute_command};
 use crate::web_engine::engine::url_utils::sanitize_url_for_reporting;
 
 const PDFTOTEXT: &str = "pdftotext";
-const TIMEOUT_MS: u64 = 60_000;
+const TIMEOUT_MS: u64 = 30_000;
+/// Address space limit. A small hostile PDF can ask for many gigabytes; a
+/// 2,400-page packet runs in 64 MiB.
+const MAX_MEMORY_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 /// Output cap. A 1,000-page agenda packet is about 3 MB of laid-out text.
 const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
+/// prlimit's exit code when the program to run does not exist.
+const PRLIMIT_NOT_FOUND: i32 = 127;
 const MAX_LISTED_PAGES: usize = 20;
 
 /// Whether an origin sent a PDF, by its declared type or its leading bytes.
@@ -51,6 +57,10 @@ pub(super) async fn text_content(
                 .with_source_id(item.source_id.0.clone())
                 .with_context("uri", sanitize_url_for_reporting(&item.canonical_uri))
         })?;
+    if let Some(message) = &missing_pages {
+        let report_uri = sanitize_url_for_reporting(&item.canonical_uri);
+        log_warn(&format!("web pdf {report_uri}: {message}"));
+    }
     warnings.extend(missing_pages.map(|message| SourceWarning {
         code: "web.pdf.pages_without_text".to_string(),
         severity: Severity::Warning,
@@ -77,13 +87,18 @@ async fn extract_text(
     tokio::fs::write(file.path(), bytes)
         .await
         .map_err(temp_error)?;
+    let mut argv = ["-layout", "-enc", "UTF-8"].map(str::to_string).to_vec();
+    argv.extend([file.path().to_string_lossy().into_owned(), "-".to_string()]);
+    let mut command = program.to_string();
+    if cfg!(target_os = "linux") {
+        // prlimit replaces itself with the program, so the timeout still kills it.
+        let limit = format!("--as={MAX_MEMORY_BYTES}");
+        argv.splice(0..0, [limit, "--core=0".to_string(), command]);
+        command = "prlimit".to_string();
+    }
     let command = CliToolSource {
-        command: program.to_string(),
-        argv: ["-layout", "-enc", "UTF-8"]
-            .map(str::to_string)
-            .into_iter()
-            .chain([file.path().to_string_lossy().into_owned(), "-".to_string()])
-            .collect(),
+        command,
+        argv,
         env_allowlist: vec!["PATH".to_string()],
         side_effect_class: "read_only".to_string(),
         timeout_ms: TIMEOUT_MS,
@@ -92,18 +107,21 @@ async fn extract_text(
     };
     let output = execute_command(&command).await.map_err(|error| {
         if error.code == "tool.spawn_failed" {
-            failure(
-                "web.pdf.extractor_missing",
-                format!(
-                    "could not start {program}; install poppler-utils (Debian, Ubuntu, Fedora) or poppler (Homebrew): {}",
-                    error.message
-                ),
-            )
+            extractor_missing(program, &error.message)
         } else {
             failure("web.pdf.extraction_failed", error.to_string())
         }
     })?;
+    if output.exit_code.is_none() {
+        return Err(failure(
+            "web.pdf.extraction_failed",
+            format!("{program} was stopped; the PDF may need more memory than is allowed"),
+        ));
+    }
     if output.exit_code != Some(0) {
+        if cfg!(target_os = "linux") && output.exit_code == Some(PRLIMIT_NOT_FOUND) {
+            return Err(extractor_missing(program, &output.stderr));
+        }
         if output.stderr.contains("Incorrect password") {
             return Err(failure("web.pdf.encrypted", "the PDF needs a password"));
         }
@@ -168,6 +186,16 @@ fn usable_text(raw: &str) -> Result<String> {
     // A form feed ends each page.
     let text = raw.replace('\u{c}', "\n\n");
     Ok(text.replace(undecodable, ""))
+}
+
+fn extractor_missing(program: &str, cause: &str) -> ApiError {
+    failure(
+        "web.pdf.extractor_missing",
+        format!(
+            "could not start {program}; install poppler-utils (Debian, Ubuntu, Fedora) or poppler (Homebrew): {}",
+            cause.trim()
+        ),
+    )
 }
 
 fn failure(code: &str, message: impl Into<String>) -> ApiError {
