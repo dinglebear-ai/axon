@@ -14,7 +14,9 @@ use axon_api::source::{FetchRequest, MetadataMap, RedactedHeaders};
 use axon_core::http::normalize_url;
 
 use super::is_excluded_url_path;
-use super::url_utils::{MapScope, canonicalize_url_for_dedupe, normalize_map_candidate_url};
+use super::url_utils::{
+    MapScope, canonicalize_url_for_dedupe, normalize_map_candidate_url, sanitize_url_for_reporting,
+};
 use crate::boundary::FetchProvider;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -171,6 +173,7 @@ pub(crate) async fn resolve_map_seed_url_with_metadata(
     metadata: &MetadataMap,
 ) -> Result<String, Box<dyn Error>> {
     let normalized = normalize_url(start_url);
+    let report_url = sanitize_url_for_reporting(start_url);
     let response = fetch
         .fetch(FetchRequest {
             uri: normalized.into_owned(),
@@ -185,10 +188,10 @@ pub(crate) async fn resolve_map_seed_url_with_metadata(
             metadata: metadata.clone(),
         })
         .await
-        .map_err(|error| format!("GET failed resolving map seed {start_url}: {error}"))?;
+        .map_err(|error| format!("GET failed resolving map seed {report_url}: {error}"))?;
     if !(200..300).contains(&response.status) {
         return Err(format!(
-            "non-success status resolving map seed {start_url}: {}",
+            "non-success status resolving map seed {report_url}: {}",
             response.status
         )
         .into());
