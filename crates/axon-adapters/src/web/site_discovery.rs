@@ -32,12 +32,13 @@ fn finalize_items(
     // route is a duplicate.
     items.sort_by(|left, right| left.source_item_key.cmp(&right.source_item_key));
     items.dedup_by(|left, right| left.source_item_key == right.source_item_key);
-    // The page the caller asked for outranks discovered ones at the cap.
+    // The page the caller asked for comes first, so that neither this cap nor
+    // the source item limit applied later can drop it.
     let start = items
         .iter()
         .position(|item| Some(item.source_item_key.0.as_str()) == start_key);
-    if let Some(start) = start.filter(|index| limit > 0 && *index >= limit) {
-        items.swap(start, limit - 1);
+    if let Some(start) = start {
+        items[..=start].rotate_right(1);
     }
     items.truncate(limit);
     items

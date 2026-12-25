@@ -485,6 +485,23 @@ async fn page_cap_counts_only_in_scope_anchors() {
 
 #[tokio::test]
 async fn page_cap_keeps_the_requested_page() {
+    // The item limit truncates the list later, so the page must also come first.
+    for (max_pages, expected) in [
+        (1, vec!["https://example.com/zeta"]),
+        (
+            10,
+            vec![
+                "https://example.com/zeta",
+                "https://example.com/alpha",
+                "https://example.com/beta",
+            ],
+        ),
+    ] {
+        assert_eq!(discovered_from_zeta(max_pages).await, expected);
+    }
+}
+
+async fn discovered_from_zeta(max_pages: u32) -> Vec<String> {
     let adapter = crate::web::WebSourceAdapter::new(
         Arc::new(OnlyFetch {
             ok: Some("https://example.com/zeta"),
@@ -498,7 +515,7 @@ async fn page_cap_keeps_the_requested_page() {
     for (key, value) in [
         ("discover_sitemaps", serde_json::json!(false)),
         ("discover_llms_txt", serde_json::json!(false)),
-        ("max_pages", serde_json::json!(1)),
+        ("max_pages", serde_json::json!(max_pages)),
     ] {
         plan.route
             .validated_options
@@ -508,10 +525,9 @@ async fn page_cap_keeps_the_requested_page() {
     let manifest = crate::SourceAdapter::discover(&adapter, &plan)
         .await
         .unwrap();
-    let urls = manifest
+    manifest
         .items
-        .iter()
-        .map(|item| item.canonical_uri.as_str())
-        .collect::<Vec<_>>();
-    assert_eq!(urls, ["https://example.com/zeta"]);
+        .into_iter()
+        .map(|item| item.canonical_uri)
+        .collect()
 }
