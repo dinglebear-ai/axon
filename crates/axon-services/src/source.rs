@@ -297,8 +297,24 @@ async fn finalize_source_index(
         execution.priority,
         format!("graph:{}:{}", counts.source_id.0, counts.generation.0),
     );
+    // A map of an already indexed source records its listing without publishing.
+    let committed = if route.scope == SourceScope::Map {
+        runtime
+            .ledger
+            .committed_generation(counts.source_id.clone())
+            .await?
+    } else {
+        Some(counts.generation.clone())
+    };
+    let unpublished_map = committed.as_ref() != Some(&counts.generation);
     let graph = match graph::staging::activated_summary(runtime, &mut counts).await? {
         Some(summary) => summary,
+        None if unpublished_map => axon_api::source::GraphWriteSummary {
+            nodes_upserted: 0,
+            edges_upserted: 0,
+            evidence_records: 0,
+            degraded: false,
+        },
         None => {
             graph::write_baseline_graph_with_db_gate(
                 Some(runtime),
@@ -347,8 +363,9 @@ async fn finalize_source_index(
         .ledger
         .get_source(counts.source_id.clone())
         .await?
+        .filter(|_| !unpublished_map)
         .map(|source| source.counts);
-    Ok(to_source_result_with_counts(
+    let mut result = to_source_result_with_counts(
         route.source.source_kind,
         adapter,
         route.scope,
@@ -356,7 +373,9 @@ async fn finalize_source_index(
         counts,
         graph,
         source_counts,
-    ))
+    );
+    result.ledger.committed_generation = committed;
+    Ok(result)
 }
 
 async fn record_post_publish_audit_warning(

@@ -14,6 +14,7 @@ mod helpers;
 mod index;
 pub(super) mod lease_heartbeat;
 use lease_heartbeat::run_with_lease;
+mod map_listing;
 mod metadata;
 mod preparation;
 mod progress;
@@ -180,6 +181,12 @@ async fn run_generation_inner(
         discover_and_diff(runtime, input, emitter, &coordinator, warnings),
     )
     .await?;
+    if let Some(counts) =
+        map_listing::record_beside_index(runtime, input, &manifest, &diff, previous.as_ref())
+            .await?
+    {
+        return Ok(counts);
+    }
     let publication_config_unchanged = refresh_inventory::prepare(
         runtime,
         input,

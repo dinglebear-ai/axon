@@ -28,6 +28,11 @@ pub(super) async fn merge_inventory(
         .ok_or_else(|| {
             anyhow::anyhow!("committed source inventory is missing; complete refresh required")
         })?;
+    // A map lists URLs without indexing them, so its listing and an indexed
+    // inventory never retain each other's items.
+    if (prior.scope == SourceScope::Map) != (plan.route.scope == SourceScope::Map) {
+        return Ok(unvisited);
+    }
     let git_repo = plan.route.source.source_kind == SourceKind::Git
         && matches!(plan.route.scope, SourceScope::Repo | SourceScope::Directory);
     require_complete_alias_inventory(git_repo, &prior)?;

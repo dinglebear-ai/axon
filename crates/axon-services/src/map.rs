@@ -60,17 +60,10 @@ pub async fn discover_with_context(
         emit_complete(&tx, mapped.returned_url_count).await;
         return Ok(mapped);
     };
-    let Some(generation) = result.ledger.committed_generation.clone() else {
-        let mapped = unsupported_map_result(
-            url,
-            format!("source pipeline completed without a committed generation for {url}"),
-        );
-        emit_complete(&tx, mapped.returned_url_count).await;
-        return Ok(mapped);
-    };
+    // Not the committed generation: a map of an indexed site leaves that alone.
     let manifest = runtime
         .ledger
-        .get_manifest(result.source_id, generation)
+        .get_manifest(result.source_id, result.ledger.generation)
         .await?
         .ok_or_else(|| format!("map source generation did not write a manifest for {url}"))?;
     let mut mapped = project_manifest(url, manifest, opts);

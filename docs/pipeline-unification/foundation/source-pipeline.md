@@ -308,6 +308,9 @@ of the generation. Both cases report a warning. A run that fetches nothing fails
 with `source.acquire.all_items_failed`. Every failure preserves the committed
 generation.
 
+A map of a source that already has indexed pages records its URL listing on an
+unpublished generation, so the committed pages stay searchable.
+
 Confirmed HTTP 404/410 pages, including auto-switch and Chrome acquisition,
 produce skipped document status with no indexed error body. Auto-switch does
 not retry confirmed missing pages in Chrome. Successful publication retires

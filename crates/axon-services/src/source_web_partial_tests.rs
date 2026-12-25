@@ -148,6 +148,16 @@ fn request(scope: SourceScope) -> SourceRequest {
     request
 }
 
+fn map_request(urls: &[&str]) -> SourceRequest {
+    let mut request = request(SourceScope::Map);
+    request.embed = false;
+    request
+        .options
+        .values
+        .insert("map_urls".to_string(), serde_json::json!(urls));
+    request
+}
+
 fn urls(urls: &[&str]) -> BTreeSet<String> {
     urls.iter().map(ToString::to_string).collect()
 }
@@ -218,6 +228,69 @@ async fn known_page_that_fails_to_refetch_keeps_its_committed_content() {
     let refreshed = site.run(request(SourceScope::Site)).await.unwrap();
     assert_eq!(refreshed.status, LifecycleStatus::CompletedDegraded);
     assert_eq!(site.live_urls(&refreshed).await, urls(&[ROOT, ALPHA, BETA]));
+}
+
+#[tokio::test]
+async fn map_does_not_block_a_later_bounded_crawl() {
+    let site = Site::new().await;
+    let mapped = site.run(map_request(&[ROOT, ALPHA, BETA])).await.unwrap();
+    let mut crawl = request(SourceScope::Site);
+    crawl.limits.max_items = Some(1);
+    let crawled = site.run(crawl).await.unwrap();
+    assert_eq!(crawled.source_id, mapped.source_id);
+    let manifest = site.committed(&crawled.source_id).await;
+    assert_eq!(manifest.scope, SourceScope::Site);
+    assert_eq!(manifest.items.len(), 1);
+    assert_eq!(site.live_urls(&crawled).await.len(), 1);
+}
+
+#[tokio::test]
+async fn map_after_crawl_lists_urls_and_leaves_crawled_pages_live() {
+    let site = Site::new().await;
+    let crawled = site.run(request(SourceScope::Site)).await.unwrap();
+    let before = site.committed(&crawled.source_id).await;
+    let mapped = site.run(map_request(&[ROOT, ALPHA])).await.unwrap();
+
+    assert_eq!(mapped.status, LifecycleStatus::Completed);
+    assert!(!mapped.graph.degraded);
+    assert!(mapped.warnings.is_empty(), "{:?}", mapped.warnings);
+    assert_eq!(mapped.counts.items_total, 2);
+    assert_eq!(
+        mapped.ledger.committed_generation,
+        Some(before.generation.clone())
+    );
+    let listing = site
+        .harness
+        .ledger()
+        .get_manifest(mapped.source_id.clone(), mapped.ledger.generation.clone())
+        .await
+        .unwrap()
+        .expect("map listing manifest");
+    assert_eq!(manifest_urls(&listing), urls(&[ROOT, ALPHA]));
+
+    assert_eq!(site.committed(&crawled.source_id).await, before);
+    assert_eq!(site.live_urls(&crawled).await, urls(&[ROOT, ALPHA, BETA]));
+    let summary = site
+        .harness
+        .ledger()
+        .get_source(crawled.source_id.clone())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(summary.counts.documents_total, 3);
+    assert_eq!(summary.status, LifecycleStatus::Completed);
+    let pool = site.harness.ctx().sqlite_pool().unwrap();
+    let deletes: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM cleanup_debt WHERE kind='vector_delete'")
+            .fetch_one(pool.as_ref())
+            .await
+            .unwrap();
+    assert_eq!(deletes, 0, "a map must not queue vector deletion");
+
+    // The listing's unpublished generation must not disturb the next crawl.
+    let recrawled = site.run(request(SourceScope::Site)).await.unwrap();
+    assert_eq!(recrawled.status, LifecycleStatus::Completed);
+    assert_eq!(site.live_urls(&recrawled).await, urls(&[ROOT, ALPHA, BETA]));
 }
 
 #[tokio::test]
