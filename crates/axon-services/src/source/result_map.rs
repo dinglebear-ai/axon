@@ -122,15 +122,16 @@ pub fn to_source_result_with_counts(
     }
 }
 
-/// Explain a source that ended up holding no documents, so an empty index never
-/// reads as a clean success. `counts` must be the source's final totals: an
+/// Explain a web source that ended up holding no documents, so an empty crawl
+/// never reads as a clean success. `counts` must be the source's final totals: an
 /// unchanged refresh prepares nothing but still holds its earlier documents.
 pub(super) fn empty_index_warning(
+    kind: SourceKind,
     scope: SourceScope,
     counts: &SourceCounts,
     discovery_warning: Option<&str>,
 ) -> Option<SourceWarning> {
-    if scope == SourceScope::Map || counts.documents_total > 0 {
+    if kind != SourceKind::Web || scope == SourceScope::Map || counts.documents_total > 0 {
         return None;
     }
     let mut message = format!(

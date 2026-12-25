@@ -370,7 +370,12 @@ async fn finalize_source_index(
         .filter(|_| !unpublished_map)
         .map(|source| source.counts);
     let empty_warning = source_counts.as_ref().and_then(|totals| {
-        result_map::empty_index_warning(route.scope, totals, discovery_warning.as_deref())
+        result_map::empty_index_warning(
+            route.source.source_kind,
+            route.scope,
+            totals,
+            discovery_warning.as_deref(),
+        )
     });
     record_post_publish_audit_warning(runtime, &mut counts, empty_warning).await;
     let mut result = to_source_result_with_counts(
