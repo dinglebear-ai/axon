@@ -1,13 +1,15 @@
 use httpmock::prelude::*;
 
 use super::*;
+use crate::adapter::SourceAdapter;
 use crate::boundary::RenderProvider;
 use crate::providers::chrome_render::{ChromeRenderConfig, ChromeRenderProvider};
 use crate::providers::http_fetch::{HttpFetchConfig, HttpFetchProvider};
-use crate::web::WebSourceAdapter;
+use crate::web::{WebSourceAdapter, acquire::acquire_changed_items};
 use crate::web_tests::web_plan;
 
 const AGENDA: &[u8] = include_bytes!("../../fixtures/web/pdf/agenda.pdf");
+const MIXED: &[u8] = include_bytes!("../../fixtures/web/pdf/mixed.pdf");
 const SCANNED: &[u8] = include_bytes!("../../fixtures/web/pdf/scanned.pdf");
 const ENCRYPTED: &[u8] = include_bytes!("../../fixtures/web/pdf/encrypted.pdf");
 
@@ -41,7 +43,7 @@ async fn table_rows_keep_their_columns_and_pages_stay_apart() {
     if pdftotext_missing() {
         return;
     }
-    let text = extract_text(PDFTOTEXT, AGENDA, MAX_TEXT_BYTES)
+    let (text, missing_pages) = extract_text(PDFTOTEXT, AGENDA, MAX_TEXT_BYTES)
         .await
         .expect("agenda text");
 
@@ -61,6 +63,7 @@ async fn table_rows_keep_their_columns_and_pages_stay_apart() {
         column("Smith and Sons", "$79,900.00")
     );
     assert!(text.contains("\n\n3. Public comment\n4. Adjournment"));
+    assert_eq!(missing_pages, None);
 }
 
 #[tokio::test]
@@ -123,6 +126,16 @@ async fn scrape(
     render_mode: &str,
 ) -> Result<SourceDocument> {
     let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = serve(path, content_type, body).await;
+    let mut plan = web_plan(&format!("{}{path}", server.base_url()), SourceScope::Page);
+    plan.route
+        .validated_options
+        .values
+        .insert("render_mode".to_string(), serde_json::json!(render_mode));
+    adapter().scrape_document(&plan).await
+}
+
+async fn serve(path: &str, content_type: &str, body: &[u8]) -> MockServer {
     let server = MockServer::start_async().await;
     server
         .mock_async(|when, then| {
@@ -132,18 +145,16 @@ async fn scrape(
                 .body(body);
         })
         .await;
-    let adapter = WebSourceAdapter::new(
+    server
+}
+
+fn adapter() -> WebSourceAdapter {
+    WebSourceAdapter::new(
         std::sync::Arc::new(HttpFetchProvider::new(HttpFetchConfig::default())),
         std::sync::Arc::new(HttpOnlyRender(ChromeRenderProvider::new(
             ChromeRenderConfig::default(),
         ))),
-    );
-    let mut plan = web_plan(&format!("{}{path}", server.base_url()), SourceScope::Page);
-    plan.route
-        .validated_options
-        .values
-        .insert("render_mode".to_string(), serde_json::json!(render_mode));
-    adapter.scrape_document(&plan).await
+    )
 }
 
 #[tokio::test]
@@ -200,4 +211,45 @@ async fn unusable_pdf_reports_its_redacted_url() {
     assert_eq!(error.code.to_string(), "web.pdf.no_text");
     assert!(error.message.contains("/scan.pdf"), "{error}");
     assert!(error.message.contains("OCR"), "{error}");
+}
+
+#[tokio::test]
+async fn pages_without_text_are_reported_beside_the_document() {
+    if pdftotext_missing() {
+        return;
+    }
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = serve("/packet.pdf", "application/pdf", MIXED).await;
+    let plan = web_plan(&server.url("/packet.pdf"), SourceScope::Page);
+    let items = adapter().discover(&plan).await.expect("manifest").items;
+    let outcome = acquire_changed_items(
+        &plan,
+        &items,
+        std::sync::Arc::new(HttpFetchProvider::new(HttpFetchConfig::default())),
+        std::sync::Arc::new(HttpOnlyRender(ChromeRenderProvider::new(
+            ChromeRenderConfig::default(),
+        ))),
+        None,
+    )
+    .await
+    .expect("acquisition");
+
+    assert_eq!(outcome.items.len(), 1, "the readable pages are kept");
+    let [warning] = outcome.warnings.as_slice() else {
+        panic!("{:?}", outcome.warnings);
+    };
+    assert_eq!(warning.code, "web.pdf.pages_without_text");
+    assert_eq!(warning.severity, Severity::Warning);
+    assert!(!warning.retryable);
+    assert_eq!(
+        warning.source_item_key.as_ref(),
+        Some(&items[0].source_item_key)
+    );
+    assert_eq!(
+        warning.message,
+        "1 of 3 pages have no text layer, so their content is missing: page 2"
+    );
+    let long = pages_without_text(&format!("Agenda\u{c}{}", "\n\u{c}".repeat(23))).unwrap();
+    assert!(long.starts_with("23 of 24 pages"), "{long}");
+    assert!(long.ends_with(" 20, 21 and 3 more"), "{long}");
 }

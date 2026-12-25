@@ -54,9 +54,15 @@ async fn every_web_provider_reporting_sink_redacts_url_credentials() {
     let raw = "https://user:password@example.com/private?token=secret#reset-secret";
     let fatal = FakeAdapterProviders::new().with_mode(crate::boundary::FakeAdapterMode::Fatal);
 
-    let fetch_error = acquire_via_fetch(&fatal, &item(raw), CachePolicy::Bypass, &[])
-        .await
-        .expect_err("fetch provider failure");
+    let fetch_error = acquire_via_fetch(
+        &fatal,
+        &item(raw),
+        CachePolicy::Bypass,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .expect_err("fetch provider failure");
     let render_error = acquire_via_auto_switch(
         &fatal,
         &item(raw),
@@ -681,10 +687,16 @@ async fn etag_conditional_uses_prior_overlay_not_current_discovery_etag() {
     let url = format!("{}/page", server.base_url());
     let manifest_item = item_with_current_and_prior_etags(&url, "\"v2\"", "\"v1\"");
 
-    let acquired = acquire_via_fetch(&provider, &manifest_item, CachePolicy::Revalidate, &[])
-        .await
-        .unwrap()
-        .expect("conditional miss should still fetch content");
+    let acquired = acquire_via_fetch(
+        &provider,
+        &manifest_item,
+        CachePolicy::Revalidate,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap()
+    .expect("conditional miss should still fetch content");
     assert_eq!(acquired.metadata["web_status"], 200);
     assert_eq!(acquired.metadata["web_etag"], "\"v2\"");
     assert_eq!(acquired.metadata["web_title"], "Updated page");
@@ -708,9 +720,15 @@ async fn etag_conditional_304_marks_the_item_for_reuse() {
     let url = format!("{}/page", server.base_url());
     let manifest_item = item_with_current_and_prior_etags(&url, "\"v2\"", "\"v1\"");
 
-    let result = acquire_via_fetch(&provider, &manifest_item, CachePolicy::Revalidate, &[])
-        .await
-        .unwrap();
+    let result = acquire_via_fetch(
+        &provider,
+        &manifest_item,
+        CachePolicy::Revalidate,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap();
     let acquired = result.expect("304 should produce a reuse marker item");
     assert_eq!(acquired.metadata["web_status"], 304);
     assert_eq!(acquired.metadata["web_reuse_required"], true);
@@ -779,10 +797,16 @@ async fn etag_conditional_disabled_sends_no_conditional_header() {
     let url = format!("{}/page", server.base_url());
     let manifest_item = item_with_etag(&url, "\"v1\"");
 
-    let acquired = acquire_via_fetch(&provider, &manifest_item, CachePolicy::Bypass, &[])
-        .await
-        .unwrap()
-        .expect("etag_conditional=false must not skip the item");
+    let acquired = acquire_via_fetch(
+        &provider,
+        &manifest_item,
+        CachePolicy::Bypass,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap()
+    .expect("etag_conditional=false must not skip the item");
     assert_eq!(acquired.metadata["web_status"], 404);
 }
 
@@ -801,9 +825,15 @@ async fn rejects_304_without_sending_a_prior_validator() {
     let url = format!("{}/page", server.base_url());
     let manifest_item = item_with_etag(&url, "\"v1\"");
 
-    let err = acquire_via_fetch(&provider, &manifest_item, CachePolicy::Bypass, &[])
-        .await
-        .expect_err("304 without a sent validator must fail");
+    let err = acquire_via_fetch(
+        &provider,
+        &manifest_item,
+        CachePolicy::Bypass,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .expect_err("304 without a sent validator must fail");
     assert_eq!(
         err.code.to_string(),
         "web.fetch.invalid_304_without_validator"
@@ -829,10 +859,16 @@ async fn etag_conditional_200_updates_stored_etag() {
     let url = format!("{}/page", server.base_url());
     let manifest_item = item_with_etag(&url, "\"v1\"");
 
-    let acquired = acquire_via_fetch(&provider, &manifest_item, CachePolicy::Revalidate, &[])
-        .await
-        .unwrap()
-        .expect("200 must not be skipped");
+    let acquired = acquire_via_fetch(
+        &provider,
+        &manifest_item,
+        CachePolicy::Revalidate,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap()
+    .expect("200 must not be skipped");
     assert_eq!(acquired.metadata["web_etag"], "\"v2\"");
 }
 
@@ -853,10 +889,16 @@ async fn no_prior_etag_still_fetches_normally_when_conditional_enabled() {
     let provider = HttpFetchProvider::new(HttpFetchConfig::default());
     let url = format!("{}/page", server.base_url());
 
-    let acquired = acquire_via_fetch(&provider, &item(&url), CachePolicy::Revalidate, &[])
-        .await
-        .unwrap()
-        .expect("first fetch with no prior etag must not be skipped");
+    let acquired = acquire_via_fetch(
+        &provider,
+        &item(&url),
+        CachePolicy::Revalidate,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap()
+    .expect("first fetch with no prior etag must not be skipped");
     assert_eq!(acquired.metadata["web_etag"], "\"first\"");
 }
 

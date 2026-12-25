@@ -20,6 +20,7 @@ pub(crate) async fn acquire_via_fetch(
     item: &ManifestItem,
     cache_policy: CachePolicy,
     headers: &[RedactedHeader],
+    warnings: &mut Vec<SourceWarning>,
 ) -> Result<Option<AcquiredSourceItem>> {
     let (prior_etag, prior_last_modified) = prior_validators(item, cache_policy);
     let sent_prior_validator = prior_etag.is_some() || prior_last_modified.is_some();
@@ -45,7 +46,7 @@ pub(crate) async fn acquire_via_fetch(
     reject_error_status(item, u64::from(fetched.status))?;
     let is_pdf = !matches!(fetched.status, 404 | 410) && super::pdf::is_pdf(&fetched);
     if is_pdf {
-        fetched.content = super::pdf::text_content(item, &fetched.content).await?;
+        fetched.content = super::pdf::text_content(item, &fetched.content, warnings).await?;
     }
     let mut acquired = acquired_from_fetched(item, fetched, prior_etag, prior_last_modified);
     if is_pdf {

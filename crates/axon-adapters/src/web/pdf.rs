@@ -13,6 +13,7 @@ const PDFTOTEXT: &str = "pdftotext";
 const TIMEOUT_MS: u64 = 60_000;
 /// Output cap. A 1,000-page agenda packet is about 3 MB of laid-out text.
 const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
+const MAX_LISTED_PAGES: usize = 20;
 
 /// Whether an origin sent a PDF, by its declared type or its leading bytes.
 pub(super) fn is_pdf(fetched: &FetchedResource) -> bool {
@@ -30,8 +31,12 @@ pub(crate) fn is_pdf_type(content_type: &str) -> bool {
     mime.trim().eq_ignore_ascii_case("application/pdf")
 }
 
-/// Replace fetched PDF bytes with their text.
-pub(super) async fn text_content(item: &ManifestItem, content: &ContentRef) -> Result<ContentRef> {
+/// Replace fetched PDF bytes with their text, and warn about pages without any.
+pub(super) async fn text_content(
+    item: &ManifestItem,
+    content: &ContentRef,
+    warnings: &mut Vec<SourceWarning>,
+) -> Result<ContentRef> {
     let bytes = match content {
         ContentRef::InlineText { text } => text.clone().into_bytes(),
         ContentRef::InlineBytes { bytes_base64, .. } => base64::engine::general_purpose::STANDARD
@@ -39,17 +44,29 @@ pub(super) async fn text_content(item: &ManifestItem, content: &ContentRef) -> R
             .map_err(|error| failure("web.pdf.unreadable", error.to_string()))?,
         ContentRef::Artifact { .. } | ContentRef::External { .. } => Vec::new(),
     };
-    let text = extract_text(PDFTOTEXT, &bytes, MAX_TEXT_BYTES)
+    let (text, missing_pages) = extract_text(PDFTOTEXT, &bytes, MAX_TEXT_BYTES)
         .await
         .map_err(|error| {
             error
                 .with_source_id(item.source_id.0.clone())
                 .with_context("uri", sanitize_url_for_reporting(&item.canonical_uri))
         })?;
+    warnings.extend(missing_pages.map(|message| SourceWarning {
+        code: "web.pdf.pages_without_text".to_string(),
+        severity: Severity::Warning,
+        message,
+        source_item_key: Some(item.source_item_key.clone()),
+        retryable: false,
+    }));
     Ok(ContentRef::InlineText { text })
 }
 
-async fn extract_text(program: &str, bytes: &[u8], max_text_bytes: usize) -> Result<String> {
+/// The text, plus a message when some pages have none.
+async fn extract_text(
+    program: &str,
+    bytes: &[u8],
+    max_text_bytes: usize,
+) -> Result<(String, Option<String>)> {
     let temp_error = |error: std::io::Error| {
         failure(
             "web.pdf.extraction_failed",
@@ -103,7 +120,34 @@ async fn extract_text(program: &str, bytes: &[u8], max_text_bytes: usize) -> Res
             format!("the PDF holds more than {max_text_bytes} bytes of text"),
         ));
     }
-    usable_text(&output.stdout)
+    Ok((
+        usable_text(&output.stdout)?,
+        pages_without_text(&output.stdout),
+    ))
+}
+
+/// Scanned pages in a mixed PDF hold no text. Blank pages look the same.
+fn pages_without_text(raw: &str) -> Option<String> {
+    // A form feed ends each page.
+    let pages: Vec<_> = raw.split_terminator('\u{c}').collect();
+    let empty: Vec<_> = (1..)
+        .zip(&pages)
+        .filter(|(_, page)| !page.chars().any(char::is_alphanumeric))
+        .map(|(number, _)| number.to_string())
+        .collect();
+    let listed = &empty[..empty.len().min(MAX_LISTED_PAGES)];
+    let more = match empty.len() - listed.len() {
+        0 => String::new(),
+        rest => format!(" and {rest} more"),
+    };
+    (!empty.is_empty()).then(|| {
+        format!(
+            "{} of {} pages have no text layer, so their content is missing: page {}{more}",
+            empty.len(),
+            pages.len(),
+            listed.join(", ")
+        )
+    })
 }
 
 /// Reject a PDF without real text, and drop the stray control characters that

@@ -485,7 +485,14 @@ async fn acquire_item(
     match rendered {
         // The URL did not look like a PDF, but the response was binary.
         Err(error) if error.code.to_string() == BINARY_PAYLOAD => {
-            acquire_unrendered(fetch, item, opts, Some("binary_response"), unrendered_warnings).await
+            acquire_unrendered(
+                fetch,
+                item,
+                opts,
+                Some("binary_response"),
+                unrendered_warnings,
+            )
+            .await
         }
         rendered => rendered,
     }
@@ -510,9 +517,10 @@ async fn acquire_unrendered(
     item: &ManifestItem,
     opts: &AcquireOptions,
     bypass_reason: Option<&str>,
-    warnings: Vec<SourceWarning>,
+    mut warnings: Vec<SourceWarning>,
 ) -> Result<AcquiredItem> {
-    let mut item = acquire_via_fetch(fetch, item, opts.cache_policy, &opts.headers).await?;
+    let mut item =
+        acquire_via_fetch(fetch, item, opts.cache_policy, &opts.headers, &mut warnings).await?;
     if let (Some(acquired), Some(reason)) = (item.as_mut(), bypass_reason) {
         acquired.metadata.insert(
             "web_render_bypass_reason".to_string(),

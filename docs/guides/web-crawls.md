@@ -35,6 +35,8 @@ PDFs up to 25 MiB are read even when `max-page-bytes` is lower. This needs
 
 Scans without a text layer, password-protected files and broken files are
 reported as `web.pdf.*` warnings and not indexed. There is no OCR.
+When only some pages lack text, the rest is indexed and
+`web.pdf.pages_without_text` lists the pages that are missing.
 
 ## Output
 
