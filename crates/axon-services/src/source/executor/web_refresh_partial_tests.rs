@@ -54,6 +54,19 @@ impl Fixture {
         (fixture, initial, fetch)
     }
 
+    /// Leave the second page as an earlier failed attempt would.
+    async fn fail_second_page(&self, initial: &IndexCounts) -> ManifestItem {
+        let second = initial.published_manifest.as_ref().unwrap().items[1].clone();
+        let mut rows = self.committed_statuses(initial).await;
+        rows.retain(|row| row.source_item_key == second.source_item_key);
+        for row in &mut rows {
+            row.generation = Some(SourceGenerationId::new("failed-attempt"));
+            row.status = DocumentLifecycleStatus::Failed;
+        }
+        self.ledger.update_document_statuses(rows).await.unwrap();
+        second
+    }
+
     async fn committed_statuses(&self, counts: &IndexCounts) -> Vec<DocumentStatus> {
         let manifest = counts.published_manifest.as_ref().unwrap();
         let mut rows = self
@@ -140,14 +153,7 @@ async fn discovery_truncated_by_the_item_limit_is_reported() {
 async fn failed_attempt_does_not_block_the_next_partial_refresh() {
     for (down, recovers) in [("none", true), ("b", false)] {
         let (fixture, initial, fetch) = Fixture::seeded(down).await;
-        let second = initial.published_manifest.as_ref().unwrap().items[1].clone();
-        let mut rows = fixture.committed_statuses(&initial).await;
-        rows.retain(|row| row.source_item_key == second.source_item_key);
-        for row in &mut rows {
-            row.generation = Some(SourceGenerationId::new("failed-attempt"));
-            row.status = DocumentLifecycleStatus::Failed;
-        }
-        fixture.ledger.update_document_statuses(rows).await.unwrap();
+        let second = fixture.fail_second_page(&initial).await;
         fixture.adapter.omit_second.store(true, Ordering::Relaxed);
         let result = fixture.run(SourceRefreshPolicy::IfStale, None).await;
         assert!(
@@ -175,4 +181,25 @@ async fn failed_attempt_does_not_block_the_next_partial_refresh() {
             Some(initial.generation)
         );
     }
+}
+
+#[tokio::test]
+async fn unverified_pages_do_not_push_a_refresh_past_the_item_limit() {
+    let (fixture, initial, fetch) = Fixture::seeded("none").await;
+    fixture.fail_second_page(&initial).await;
+    fixture.adapter.omit_second.store(true, Ordering::Relaxed);
+    let error = fixture
+        .run(SourceRefreshPolicy::Force, Some(1))
+        .await
+        .unwrap_err();
+    let api = error.downcast_ref::<ApiError>().expect("typed error");
+    assert_eq!(api.code.to_string(), "source.refresh.inventory_limit");
+    assert!(fetch.requested.lock().unwrap().is_empty());
+    assert_eq!(
+        fixture
+            .ledger
+            .committed_generation(&initial.source_id)
+            .await,
+        Some(initial.generation)
+    );
 }

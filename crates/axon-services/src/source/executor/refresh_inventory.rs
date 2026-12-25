@@ -52,6 +52,17 @@ pub(super) async fn prepare(
     if !compatible || input.plan.request.refresh == SourceRefreshPolicy::Force {
         force_publication_refresh(diff, carried);
     }
+    // Unverified pages were added after discovery applied the limit.
+    let fetches = (diff.added.len() + diff.modified.len()) as u64;
+    if let Some(limit) = input.plan.limits.effective.max_items
+        && fetches > limit
+        && diff
+            .modified
+            .iter()
+            .any(|item| carried.contains(&item.source_item_key))
+    {
+        return Err(inventory_limit(manifest, limit));
+    }
     Ok(compatible)
 }
 
@@ -89,17 +100,7 @@ pub(super) fn rebuild_retained(
             ));
             return Ok(false);
         }
-        return Err(ApiError::new(
-            "source.refresh.inventory_limit",
-            ErrorStage::Diffing,
-            format!(
-                "refresh must reprocess {required} known pages, exceeding the {limit}-item limit; raise max_items/max_pages to at least {required} or unset the limit and retry; the committed generation is unchanged"
-            ),
-        )
-        .with_source_id(manifest.source_id.0.clone())
-        .with_context("required_items", required.to_string())
-        .with_context("max_items", limit.to_string())
-        .into());
+        return Err(inventory_limit(manifest, limit));
     }
     // Reacquire every known item under one policy. Never carry old prepared
     // output into a generation with different processing settings.
@@ -132,6 +133,21 @@ pub(super) fn inventory_incomplete(
     )
     .with_source_id(manifest.source_id.0.clone())
     .with_source_item_key(key.0.clone())
+    .into()
+}
+
+fn inventory_limit(manifest: &SourceManifest, limit: u64) -> anyhow::Error {
+    let required = manifest.items.len();
+    ApiError::new(
+        "source.refresh.inventory_limit",
+        ErrorStage::Diffing,
+        format!(
+            "refresh must reprocess {required} known pages, exceeding the {limit}-item limit; raise max_items/max_pages to at least {required} or unset the limit and retry; the committed generation is unchanged"
+        ),
+    )
+    .with_source_id(manifest.source_id.0.clone())
+    .with_context("required_items", required.to_string())
+    .with_context("max_items", limit.to_string())
     .into()
 }
 
