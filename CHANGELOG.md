@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.2] - 2026-12-24
+
+### Security
+
+- Update the bundled SQLite to 3.54.1 (RUSTSEC-2026-0459) by moving to sqlx 0.9 and rusqlite 0.41. Existing databases open without a migration.
+- Update rmcp, serde_json, url, cookie, quinn-udp and rustix to releases that fix published advisories.
+- Bind job IDs as query parameters in job cleanup and deletion instead of writing them into the SQL text.
+
+### Changed
+
+- Build the crawler without spider's SQLite link cache. Visited links always stay in memory; before, spider could move them to a temporary database on large crawls or when memory was low.
+
 ## [7.5.1] - 2026-11-07
 
 ### Security
