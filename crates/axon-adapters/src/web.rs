@@ -14,7 +14,7 @@ pub(crate) mod binary;
 mod fetch;
 mod manifest_items;
 mod metadata;
-mod options;
+pub(crate) mod options;
 pub(crate) mod pdf;
 mod polite;
 mod render;
@@ -73,7 +73,7 @@ impl WebSourceAdapter {
     /// The providers this plan must use for every request.
     fn providers(&self, plan: &SourcePlan) -> (Arc<dyn FetchProvider>, Arc<dyn RenderProvider>) {
         let values = &plan.route.validated_options.values;
-        if !polite::requested(values) {
+        if !polite::needed(values) {
             return (self.fetch.clone(), self.render.clone());
         }
         let provider = Arc::new(polite::PoliteProvider::new(

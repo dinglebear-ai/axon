@@ -11,9 +11,10 @@ use axon_api::source::*;
 
 use crate::adapter::Result;
 use crate::boundary::{FetchProvider, RenderProvider};
+use crate::providers::http_fetch::redirects::excluded_host;
 
 use super::manifest_items::web_manifest_item;
-use super::options::build_discovery_config;
+use super::options::{build_discovery_config, exclude_hosts};
 use super::url_parts::WebUrlParts;
 
 pub(super) struct ManifestDiscovery {
@@ -93,6 +94,8 @@ pub(super) async fn manifest_items(
     let refresh_version = refresh_content
         .then(|| format!("web-discovery:{}:{}", plan.job_id.0, super::timestamp().0));
     let mut urls = result.urls;
+    let excluded = exclude_hosts(&plan.route.validated_options.values);
+    urls.retain(|url| excluded_host(url, &excluded).is_none());
     if refresh_content {
         urls.push(start_url.clone());
     }

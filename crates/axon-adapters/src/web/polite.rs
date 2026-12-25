@@ -6,6 +6,10 @@
 //! answers HTTP 429 or refuses a second page with HTTP 403. `respect_robots`
 //! adds the site's robots.txt rules and Crawl-delay.
 //!
+//! `exclude_hosts` uses the same provider, without the waiting: it refuses a
+//! request to an excluded host and passes the list on, so the inner provider
+//! can check each redirect.
+//!
 //! Host state lives in the adapter, so it covers the overlapping acquisition
 //! waves of one job and every job in the same process, but not other processes.
 
@@ -22,6 +26,7 @@ use tokio::sync::OwnedMutexGuard;
 use super::options;
 use crate::adapter::Result;
 use crate::boundary::{FetchProvider, RenderProvider};
+use crate::providers::http_fetch::redirects::{EXCLUDED_HOST, excluded_host};
 
 /// How long a host's robots.txt and refusals are remembered after its last
 /// request.
@@ -42,8 +47,14 @@ pub(super) struct Host {
     refused: Option<u16>,
 }
 
-pub(super) fn requested(values: &MetadataMap) -> bool {
+/// Whether requests must take turns.
+fn requested(values: &MetadataMap) -> bool {
     options::respect_robots(values) || !options::delay(values).is_zero()
+}
+
+/// Whether requests must go through [`PoliteProvider`].
+pub(super) fn needed(values: &MetadataMap) -> bool {
+    requested(values) || !options::exclude_hosts(values).is_empty()
 }
 
 #[derive(Clone)]
@@ -51,6 +62,8 @@ pub(super) struct PoliteProvider {
     fetch: Arc<dyn FetchProvider>,
     render: Arc<dyn RenderProvider>,
     hosts: PoliteHosts,
+    take_turns: bool,
+    exclude_hosts: Vec<String>,
     delay: Duration,
     /// Name to look up in robots.txt; `None` leaves robots.txt unread.
     robots_agent: Option<String>,
@@ -72,9 +85,28 @@ impl PoliteProvider {
             fetch,
             render,
             hosts,
+            take_turns: requested(values),
+            exclude_hosts: options::exclude_hosts(values),
             delay: options::delay(values),
             robots_agent: options::respect_robots(values).then_some(agent),
         }
+    }
+
+    /// Check a request before it is sent and, for a polite read, wait its turn.
+    async fn admit(&self, uri: &str, metadata: &mut MetadataMap) -> Result<Option<Turn>> {
+        if let Some(reason) = excluded_host(uri, &self.exclude_hosts) {
+            return Err(polite_error(EXCLUDED_HOST, reason));
+        }
+        if !self.exclude_hosts.is_empty() {
+            metadata.insert(
+                "exclude_hosts".to_string(),
+                serde_json::json!(self.exclude_hosts),
+            );
+        }
+        if !self.take_turns {
+            return Ok(None);
+        }
+        self.turn(uri, metadata).await.map(Some)
     }
 
     /// Wait until this host may be asked for `uri`. The host stays locked
@@ -163,7 +195,12 @@ impl PoliteProvider {
             })
             .await;
         turn.settle(&uri, fetch_status(&result))?;
-        let fetched = result.map_err(|error| unavailable(error.message))?;
+        let fetched = result.map_err(|error| {
+            if error.code.0 == EXCLUDED_HOST {
+                return error;
+            }
+            unavailable(error.message)
+        })?;
         let body = match fetched.content {
             _ if fetched.status >= 500 => {
                 return Err(unavailable(format!("HTTP {}", fetched.status)));
@@ -246,11 +283,13 @@ fn fetch_status(result: &Result<FetchedResource>) -> Option<u64> {
 
 #[async_trait]
 impl FetchProvider for PoliteProvider {
-    async fn fetch(&self, request: FetchRequest) -> Result<FetchedResource> {
+    async fn fetch(&self, mut request: FetchRequest) -> Result<FetchedResource> {
         let uri = request.uri.clone();
-        let mut turn = self.turn(&uri, &request.metadata).await?;
+        let turn = self.admit(&uri, &mut request.metadata).await?;
         let result = self.fetch.fetch(request).await;
-        turn.settle(&uri, fetch_status(&result))?;
+        if let Some(mut turn) = turn {
+            turn.settle(&uri, fetch_status(&result))?;
+        }
         result
     }
 
@@ -263,7 +302,9 @@ impl FetchProvider for PoliteProvider {
 impl RenderProvider for PoliteProvider {
     async fn render(&self, mut request: RenderRequest) -> Result<RenderedResource> {
         let uri = request.uri.clone();
-        let mut turn = self.turn(&uri, &request.metadata).await?;
+        let Some(mut turn) = self.admit(&uri, &mut request.metadata).await? else {
+            return self.render.render(request).await;
+        };
         // Spider retries 403 and 429 inside one render.
         request
             .metadata

@@ -237,7 +237,7 @@ async fn worker_accepts_a_page_queued_from_a_search_result() {
 fn crawl_request(options: serde_json::Value) -> SourceRequest {
     let request: CrawlRequest = serde_json::from_value(serde_json::json!({
         "inputs": [{"input": "https://two-pages.example.test/"}],
-        "options": {"options": options}
+        "options": {"options": {"values": options}}
     }))
     .unwrap();
     project_crawl(&request).unwrap().remove(0)
@@ -266,4 +266,17 @@ async fn worker_keeps_pages_and_reports_a_site_that_stopped_a_polite_crawl() {
     let (result, _) = Box::pin(run_detached_request(request, None, true)).await;
     assert_eq!(result.counts.documents_total, 1);
     assert!(has_warning(&result, "web.site.refused"));
+}
+
+/// The body `POST /v1/sources` parses. A job that could read no page at all
+/// fails, and its error names the first cause.
+#[tokio::test]
+#[should_panic(expected = "first failure: web.fetch.excluded_host")]
+async fn worker_obeys_the_excluded_hosts_stored_with_a_detached_job() {
+    let request = serde_json::from_value(serde_json::json!({
+        "source": "https://two-pages.example.test/",
+        "options": {"values": {"exclude_hosts": ["example.test"]}}
+    }))
+    .unwrap();
+    Box::pin(run_detached_request(request, None, false)).await;
 }

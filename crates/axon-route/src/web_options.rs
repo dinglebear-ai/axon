@@ -59,6 +59,7 @@ fn validate_option(key: &str, value: &Value) -> Result<(), ApiError> {
         "vertical_cache_ttl_secs" => expect_non_negative_integer_map(key, value),
         "path_budgets" => expect_non_negative_integer_map(key, value),
         "url_whitelist" | "url_blacklist" | "auto_dispatch_skip" => expect_string_array(key, value),
+        "exclude_hosts" => expect_host_names(key, value),
         "warc_path"
         | "automation_script"
         | "user_agent"
@@ -195,6 +196,31 @@ fn expect_string_array(key: &str, value: &Value) -> Result<(), ApiError> {
         }
     }
     Ok(())
+}
+
+/// Bare host names only: a scheme, port, path or wildcard would never match, and
+/// the caller would believe the host is excluded.
+fn expect_host_names(key: &str, value: &Value) -> Result<(), ApiError> {
+    expect_string_array(key, value)?;
+    let is_host = |name: &str| {
+        name.strip_suffix('.')
+            .unwrap_or(name)
+            .split('.')
+            .all(|label| {
+                !label.is_empty()
+                    && label
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+            })
+    };
+    let names = value.as_array().into_iter().flatten();
+    match names.filter_map(Value::as_str).find(|name| !is_host(name)) {
+        Some(name) => Err(invalid_option(
+            key,
+            &format!("`{name}` must be a host name such as example.com"),
+        )),
+        None => Ok(()),
+    }
 }
 
 fn expect_nonempty_string(key: &str, value: &Value) -> Result<(), ApiError> {

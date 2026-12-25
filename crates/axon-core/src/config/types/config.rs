@@ -216,6 +216,10 @@ pub struct Config {
     /// URL path prefixes to skip during crawl (e.g. `/blog/`, `/legacy/`). Flag: `--exclude-path-prefix`.
     pub exclude_path_prefix: Vec<String>,
 
+    /// Hosts, with their subdomains, that a web request must never contact.
+    /// Set per request through the `exclude_hosts` source option.
+    pub exclude_hosts: Vec<String>,
+
     /// Repo-relative path substrings to skip during git ingest (e.g. `docs/references/`,
     /// `vendor/`). A file is excluded when its repo-relative path contains any entry.
     /// Flag: `--exclude-path` (repeatable). Empty = no extra exclusions.

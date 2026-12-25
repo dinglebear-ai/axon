@@ -1,5 +1,6 @@
 //! Classification for renderer failures.
 use super::*;
+use crate::providers::http_fetch::redirects::EXCLUDED_HOST;
 
 /// Classification of a `scrape_to_result` failure, derived from its
 /// `Box<dyn Error>` message text — the underlying axon-crawl error carries no
@@ -40,6 +41,10 @@ pub(crate) fn classify_render_error(message: &str) -> RenderFailureClass {
 impl ChromeRenderProvider {
     /// Record a failed render in provider health and build its typed error.
     pub(super) async fn record_render_failure(&self, message: String) -> ApiError {
+        // The caller's own rule stopped this render, so the provider is healthy.
+        if message.contains("did not contact excluded host") {
+            return self.error(EXCLUDED_HOST, message);
+        }
         let (code, retry) = match classify_render_error(&message) {
             RenderFailureClass::Timeout => ("render.timeout", Some(RetryScope::Item)),
             RenderFailureClass::RateLimited => {

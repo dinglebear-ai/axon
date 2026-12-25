@@ -31,7 +31,7 @@ use crate::boundary::{FetchProvider, Result};
 use crate::web::{binary::uri_has_pdf_path, pdf::is_pdf_type};
 use crate::web_engine::engine::url_utils::{describe_error, is_retryable_transport_error};
 
-mod redirects;
+pub(crate) mod redirects;
 
 pub const HTTP_FETCH_PROVIDER_ID: &str = "http_fetch";
 const PROVIDER_ID: &str = HTTP_FETCH_PROVIDER_ID;

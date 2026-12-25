@@ -34,6 +34,7 @@ impl fmt::Debug for Config {
             .field("max_depth", &self.max_depth)
             .field("include_subdomains", &self.include_subdomains)
             .field("exclude_path_prefix", &self.exclude_path_prefix)
+            .field("exclude_hosts", &self.exclude_hosts)
             .field("output_dir", &self.output_dir)
             .field("output_path", &self.output_path)
             .field("projection_output_dir", &self.projection_output_dir)

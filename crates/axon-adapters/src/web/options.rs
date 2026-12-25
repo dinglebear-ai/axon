@@ -111,6 +111,12 @@ pub(super) fn delay(values: &MetadataMap) -> std::time::Duration {
     )
 }
 
+/// `exclude_hosts`: hosts, with their subdomains, that must never be contacted.
+/// Providers read the same key from their request metadata.
+pub(crate) fn exclude_hosts(values: &MetadataMap) -> Vec<String> {
+    string_array_option(values, "exclude_hosts")
+}
+
 fn vertical_cache_ttl_secs(values: &MetadataMap) -> Option<std::collections::HashMap<String, u64>> {
     values
         .get("vertical_cache_ttl_secs")

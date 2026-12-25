@@ -102,6 +102,7 @@ const WEB_ADAPTER_OPTION_KEYS: &[&str] = &[
     "sitemap_since_days",
     "url_whitelist",
     "url_blacklist",
+    "exclude_hosts",
     "etag_conditional",
     "cache_policy",
     "cache_http_only",

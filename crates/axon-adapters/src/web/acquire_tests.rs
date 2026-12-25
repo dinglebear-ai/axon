@@ -1056,13 +1056,21 @@ async fn blocked_pages_fail_with_their_status_and_are_not_retried_in_chrome() {
     }
 }
 
+/// Extractors use their own HTTP client, so the polite and excluded-host rules
+/// cannot reach them.
 #[test]
-fn polite_crawls_skip_vertical_extractors() {
-    let mut plan = crate::web_tests::web_plan("https://example.test/", SourceScope::Site);
+fn guarded_crawls_skip_vertical_extractors() {
+    let plan = crate::web_tests::web_plan("https://example.test/", SourceScope::Site);
     assert!(streaming::acquire_options(&plan).vertical.enabled);
-    plan.route
-        .validated_options
-        .values
-        .insert("respect_robots".into(), serde_json::json!(true));
-    assert!(!streaming::acquire_options(&plan).vertical.enabled);
+    for (key, value) in [
+        ("respect_robots", serde_json::json!(true)),
+        ("exclude_hosts", serde_json::json!(["example.org"])),
+    ] {
+        let mut plan = plan.clone();
+        plan.route
+            .validated_options
+            .values
+            .insert(key.into(), value);
+        assert!(!streaming::acquire_options(&plan).vertical.enabled, "{key}");
+    }
 }

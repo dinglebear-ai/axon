@@ -1,3 +1,4 @@
+use crate::providers::http_fetch::redirects::excluded_host;
 use axon_core::config::{Config, RenderMode};
 use axon_core::content::{
     build_selector_config, extract_meta_description, find_between, to_markdown,
@@ -43,6 +44,12 @@ pub fn build_scrape_website(cfg: &Config, url: &str) -> Result<Website, Box<dyn 
     // Wire SSRF blacklist patterns so Spider's internal redirect-following
     // cannot reach private ranges even if the seed URL resolves to one.
     website.with_blacklist_url(Some(ssrf_patterns));
+
+    // Without a browser Spider falls back to its own HTTP client, which cannot
+    // check a redirect against the excluded hosts.
+    if !cfg.exclude_hosts.is_empty() {
+        website.with_redirect_policy(spider::configuration::RedirectPolicy::None);
+    }
 
     if let Some(timeout_ms) = cfg.request_timeout_ms {
         website.with_request_timeout(Some(Duration::from_millis(timeout_ms)));
@@ -208,11 +215,15 @@ fn build_scrape_fallback_client(cfg: &Config) -> Result<reqwest::Client, Box<dyn
             builder = builder.default_headers(map);
         }
     }
-    builder = builder.redirect(reqwest::redirect::Policy::custom(|attempt| {
+    let excluded = cfg.exclude_hosts.clone();
+    builder = builder.redirect(reqwest::redirect::Policy::custom(move |attempt| {
         if attempt.previous().len() >= 10 {
             return attempt.error("too many redirects");
         }
         let url = attempt.url().as_str().to_string();
+        if let Some(reason) = excluded_host(&url, &excluded) {
+            return attempt.error(reason);
+        }
         if validate_url(&url).is_err() {
             attempt.error(format!("SSRF: redirect to blocked URL {url}"))
         } else {
@@ -252,6 +263,10 @@ pub(crate) async fn direct_fetch_requested_page(
             }
             Err(err) => {
                 last_err = Some(super::engine::url_utils::describe_error(&err));
+                // A refused redirect is refused again on every attempt.
+                if err.is_redirect() {
+                    break;
+                }
                 if attempt < attempts {
                     sleep(Duration::from_millis(cfg.retry_backoff_ms)).await;
                 }
@@ -278,6 +293,9 @@ pub async fn fetch_single_page(
     requested_url: &str,
 ) -> Result<ScrapedPage, Box<dyn Error>> {
     let render_mode = cfg.render_mode;
+    if render_mode != RenderMode::Chrome && !cfg.exclude_hosts.is_empty() {
+        return direct_fetch_requested_page(cfg, requested_url).await;
+    }
     // Spider crawls over plain HTTP when it cannot reach a browser. Only pages
     // that carry a browser tab may satisfy an explicit Chrome render.
     let rendered_as_requested = move |page: &spider::page::Page| {

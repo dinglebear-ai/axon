@@ -35,6 +35,14 @@ pub(crate) fn chrome_intercept_config(cfg: &Config) -> RequestInterceptConfigura
         ssrf_blacklist_compact_strings()
             .iter()
             .map(ToString::to_string)
+            // Chrome compares these as plain text with the whole address, for
+            // the page, its redirects and everything it loads.
+            .chain(cfg.exclude_hosts.iter().flat_map(|host| {
+                let host = host.trim_end_matches('.').to_ascii_lowercase();
+                ["://", "."].into_iter().flat_map(move |before| {
+                    [format!("{before}{host}/"), format!("{before}{host}:")]
+                })
+            }))
             .collect(),
     ));
     if cfg.chrome_remote_local_policy {

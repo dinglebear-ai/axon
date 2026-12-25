@@ -210,6 +210,7 @@ Required web adapter options:
 | `sitemap_since_days` | integer | `0` | `site`, `docs`, `map` | Optional lastmod filter. |
 | `url_whitelist` | string[] | empty | `site`, `docs`, `map` | Allowlist paths/hosts after canonicalization. |
 | `url_blacklist` | string[] | empty | `site`, `docs`, `map` | Denylist paths/hosts after canonicalization. |
+| `exclude_hosts` | string[] | empty | all web scopes | Hosts, with their subdomains, that are never contacted, including by redirect. An affected page reports `web.fetch.excluded_host`. Vertical extractors are skipped. |
 | `etag_conditional` | bool | config | `site`, `docs`, `page` | Uses ETag/Last-Modified to avoid unchanged fetches. |
 | `cache_policy` | enum | config | all web scopes | `bypass`, `use`, `revalidate`, `offline`; records cache hit/miss. |
 | `min_markdown_chars` | integer | config | `page`, `site`, `docs` | Thin-content threshold. |

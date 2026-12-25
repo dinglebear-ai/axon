@@ -4,6 +4,7 @@ use serde_json::json;
 use super::*;
 use crate::SourceAdapter;
 use crate::boundary::FakeAdapterProviders;
+use crate::providers::chrome_render::{ChromeRenderConfig, ChromeRenderProvider};
 use crate::providers::http_fetch::{HttpFetchConfig, HttpFetchProvider};
 use crate::web::WebSourceAdapter;
 use crate::web_tests::{manifest_diff, web_plan};
@@ -12,6 +13,7 @@ use crate::web_tests::{manifest_diff, web_plan};
 #[derive(Default)]
 struct Site {
     robots: Option<&'static str>,
+    sitemap: Option<&'static str>,
     robots_down: bool,
     visits: Mutex<Vec<(String, Instant, Instant)>>,
 }
@@ -56,6 +58,8 @@ impl FetchProvider for Site {
         }
         let text = if robots {
             self.robots.unwrap_or_default()
+        } else if uri.ends_with("/sitemap.xml") {
+            self.sitemap.unwrap_or("page")
         } else {
             "page"
         };
@@ -323,5 +327,149 @@ async fn auto_switch_does_not_send_chrome_to_a_page_that_refused_http() {
         assert_eq!(render.1.load(std::sync::atomic::Ordering::Relaxed), 1);
         assert!(acquired.fetched_items.is_empty());
         assert!(codes(&acquired).contains(&code.to_string()), "{status}");
+    }
+}
+
+/// A site on `[::1]` whose `/start` redirects to `/hop`, and every other path
+/// to `target`.
+async fn redirecting_site(target: String) -> std::io::Result<String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("[::1]:0").await?;
+    let origin = format!("http://{}", listener.local_addr()?);
+    tokio::spawn(async move {
+        while let Ok((mut stream, _)) = listener.accept().await {
+            let mut request = [0; 4096];
+            let read = stream.read(&mut request).await.unwrap_or_default();
+            let start = request[..read].starts_with(b"GET /start ");
+            let location = if start { "/hop" } else { target.as_str() };
+            let reply = format!(
+                "HTTP/1.1 302 Found\r\nlocation: {location}\r\n\
+                 content-length: 0\r\nconnection: close\r\n\r\n"
+            );
+            let _ = stream.write_all(reply.as_bytes()).await;
+        }
+    });
+    Ok(origin)
+}
+
+/// Read a page that redirects, in two hops, to a server on `127.0.0.1`. Returns
+/// the acquisition and how often that server was contacted.
+async fn read_redirecting_site(
+    options: &[(&str, serde_json::Value)],
+) -> (SourceAcquisition, usize) {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let target = MockServer::start_async().await;
+    let contacted = target
+        .mock_async(|when, then| {
+            when.any_request();
+            then.status(200).body("<p>tender list</p>".repeat(40));
+        })
+        .await;
+    let site = redirecting_site(target.url("/tenders")).await.unwrap();
+    let adapter = WebSourceAdapter::new(
+        Arc::new(HttpFetchProvider::new(HttpFetchConfig::default())),
+        Arc::new(ChromeRenderProvider::new(ChromeRenderConfig::default())),
+    );
+    let plan = plan(&site, options);
+    let items = pages(&plan, &[format!("{site}/start")]);
+    let acquired = adapter.acquire(&plan, &items).await.unwrap();
+    (acquired, contacted.calls_async().await)
+}
+
+#[tokio::test]
+async fn a_redirect_to_an_excluded_host_never_contacts_it() {
+    // `auto_switch` stops after its plain HTTP attempt, so no browser starts.
+    for mode in ["http", "auto_switch"] {
+        for extra in [json!(0), json!(1)] {
+            let (acquired, contacted) = read_redirecting_site(&[
+                ("render_mode", json!(mode)),
+                ("delay_ms", extra),
+                ("exclude_hosts", json!(["127.0.0.1"])),
+            ])
+            .await;
+            assert_eq!(contacted, 0, "{mode}");
+            assert!(acquired.fetched_items.is_empty(), "{mode}");
+            assert_eq!(codes(&acquired), ["web.fetch.excluded_host"], "{mode}");
+            let warning = &acquired.header.warnings[0];
+            assert!(!warning.retryable, "{mode}");
+            assert!(
+                warning.message.contains("excluded host 127.0.0.1")
+                    && warning.message.contains("/tenders"),
+                "{}",
+                warning.message
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_redirect_to_a_host_that_is_not_excluded_is_followed() {
+    let (acquired, contacted) = read_redirecting_site(&[
+        ("render_mode", json!("http")),
+        ("exclude_hosts", json!(["7.0.0.1", "example.test"])),
+    ])
+    .await;
+    assert_eq!(contacted, 1);
+    assert_eq!(acquired.fetched_items.len(), 1);
+}
+
+#[tokio::test]
+async fn excluded_hosts_match_subdomains_but_not_lookalikes() {
+    let site = Arc::new(Site::default());
+    let plan = plan(
+        "https://example.test/",
+        &[("exclude_hosts", json!(["BonfireHub.com"]))],
+    );
+    let urls = [
+        "https://bonfirehub.com/a",
+        "https://county.bonfirehub.com/a",
+        "https://notbonfirehub.com/a",
+        "https://bonfirehub.com.example.test/a",
+    ]
+    .map(String::from);
+
+    let acquired = site_adapter(&site)
+        .acquire(&plan, &pages(&plan, &urls))
+        .await
+        .unwrap();
+
+    let mut read = site.paths();
+    read.sort();
+    assert_eq!(read, [urls[3].clone(), urls[2].clone()]);
+    assert_eq!(codes(&acquired), ["web.fetch.excluded_host"; 2]);
+}
+
+/// Discovery reads the seed, robots.txt, sitemaps, llms.txt and the root page.
+#[tokio::test]
+async fn discovery_neither_contacts_nor_lists_an_excluded_host() {
+    let site = Arc::new(Site {
+        robots: Some("Sitemap: https://files.example.test/sitemap.xml\n"),
+        sitemap: Some(
+            "<urlset><url><loc>https://example.test/a</loc></url>\
+             <url><loc>https://files.example.test/b</loc></url></urlset>",
+        ),
+        ..Site::default()
+    });
+    let plan = plan(
+        "https://example.test/",
+        &[
+            ("include_subdomains", json!(true)),
+            ("exclude_hosts", json!(["files.example.test"])),
+        ],
+    );
+
+    let manifest = site_adapter(&site).discover(&plan).await.unwrap();
+
+    let listed: Vec<_> = manifest
+        .items
+        .iter()
+        .map(|item| item.canonical_uri.as_str())
+        .collect();
+    assert!(listed.contains(&"https://example.test/a"), "{listed:?}");
+    for uri in listed
+        .into_iter()
+        .chain(site.paths().iter().map(String::as_str))
+    {
+        assert!(!uri.contains("files.example.test"), "{uri}");
     }
 }

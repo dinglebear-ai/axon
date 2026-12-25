@@ -1,4 +1,28 @@
 use super::*;
+use crate::web::options::exclude_hosts;
+use crate::web_engine::engine::url_utils::sanitize_url_for_reporting;
+
+pub(crate) const EXCLUDED_HOST: &str = "web.fetch.excluded_host";
+
+/// Why `url` must not be requested, when its host or a parent domain is in
+/// `hosts`.
+pub(crate) fn excluded_host(url: &str, hosts: &[String]) -> Option<String> {
+    let parsed = reqwest::Url::parse(url).ok()?;
+    let host = parsed.host_str()?.trim_end_matches('.');
+    hosts
+        .iter()
+        .any(|name| {
+            let name = name.trim_end_matches('.').to_ascii_lowercase();
+            host.strip_suffix(name.as_str())
+                .is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
+        })
+        .then(|| {
+            format!(
+                "did not contact excluded host {host} at {}",
+                sanitize_url_for_reporting(url)
+            )
+        })
+}
 
 impl HttpFetchProvider {
     pub(super) async fn fetch_redirected(&self, request: FetchRequest) -> Result<FetchedResource> {
@@ -41,7 +65,11 @@ impl HttpFetchProvider {
             .transpose()?;
         let mut chain = Vec::new();
         let mut drop_entity_headers = false;
+        let excluded = exclude_hosts(&request.metadata);
         loop {
+            if let Some(reason) = excluded_host(url.as_str(), &excluded) {
+                return Err(self.error(EXCLUDED_HOST, reason));
+            }
             validate_url(url.as_str())
                 .map_err(|error| self.error("fetch.invalid_uri", error.to_string()))?;
             let mut outgoing = client.request(method.clone(), url.clone());
