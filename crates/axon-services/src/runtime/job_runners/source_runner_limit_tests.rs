@@ -201,6 +201,8 @@ async fn worker_accepts_a_page_queued_from_a_search_result() {
     let site = Arc::new(TwoPageSite {
         capabilities: FakeAdapterProviders::new(),
         served: Mutex::new(Vec::new()),
+        robots: None,
+        rate_limits_second: false,
     });
     let harness = Box::pin(crate::test_support::source_context_with_web_providers(
         site.clone(),
