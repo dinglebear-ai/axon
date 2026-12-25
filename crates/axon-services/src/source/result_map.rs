@@ -9,8 +9,8 @@
 
 use axon_api::source::{
     AdapterRef, GraphCandidate, GraphWriteSummary, JobDescriptor, JobId, LedgerSummary,
-    LifecycleStatus, SourceCounts, SourceGenerationId, SourceId, SourceKind, SourceManifest,
-    SourceResult, SourceScope, SourceWarning,
+    LifecycleStatus, Severity, SourceCounts, SourceGenerationId, SourceId, SourceKind,
+    SourceManifest, SourceResult, SourceScope, SourceWarning,
 };
 use axon_error::ApiError;
 use uuid::Uuid;
@@ -122,6 +122,35 @@ pub fn to_source_result_with_counts(
     }
 }
 
+/// Explain a source that ended up holding no documents, so an empty index never
+/// reads as a clean success. `counts` must be the source's final totals: an
+/// unchanged refresh prepares nothing but still holds its earlier documents.
+pub(super) fn empty_index_warning(
+    scope: SourceScope,
+    counts: &SourceCounts,
+    discovery_warning: Option<&str>,
+) -> Option<SourceWarning> {
+    if scope == SourceScope::Map || counts.documents_total > 0 {
+        return None;
+    }
+    let mut message = format!(
+        "no documents were indexed: {} item(s) discovered, {} skipped; check the source \
+         address, scope, and limits",
+        counts.items_total, counts.documents_skipped
+    );
+    if let Some(warning) = discovery_warning {
+        message.push_str("; discovery reported: ");
+        message.push_str(warning);
+    }
+    Some(SourceWarning {
+        code: "source.index.no_documents".to_string(),
+        severity: Severity::Warning,
+        message: axon_core::redact::public_diagnostic_text(&message, 4096),
+        source_item_key: None,
+        retryable: false,
+    })
+}
+
 /// Build a `SourceResult` for a `SourceRequest` that was enqueued as a
 /// detached `JobKind::Source` job instead of dispatched inline.
 ///
@@ -227,7 +256,7 @@ pub fn route_error_result(input: &str, err: ApiError) -> SourceResult {
     result.warnings.clear();
     result.warnings.push(SourceWarning {
         code: err.code.0,
-        severity: axon_api::source::Severity::Failed,
+        severity: Severity::Failed,
         message: err.message,
         source_item_key: None,
         retryable: false,
@@ -278,7 +307,7 @@ fn failed_result(
         counts: zero,
         warnings: vec![SourceWarning {
             code: code.to_string(),
-            severity: axon_api::source::Severity::Failed,
+            severity: Severity::Failed,
             message: message.to_string(),
             source_item_key: None,
             retryable: false,

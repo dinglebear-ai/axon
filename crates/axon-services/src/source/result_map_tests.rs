@@ -1,7 +1,7 @@
-use super::{IndexCounts, adapter_ref, to_source_result};
+use super::{IndexCounts, adapter_ref, empty_index_warning, to_source_result};
 use axon_api::source::{
-    GraphWriteSummary, JobId, LifecycleStatus, Severity, SourceGenerationId, SourceId, SourceKind,
-    SourceScope, SourceWarning,
+    GraphWriteSummary, JobId, LifecycleStatus, Severity, SourceCounts, SourceGenerationId,
+    SourceId, SourceKind, SourceScope, SourceWarning,
 };
 
 fn counts(warnings: Vec<SourceWarning>) -> IndexCounts {
@@ -107,4 +107,26 @@ fn fallback_source_counts_preserve_discovered_items() {
 
     assert_eq!(result.counts.items_total, 7);
     assert_eq!(result.counts.documents_total, 3);
+}
+
+#[test]
+fn empty_index_warning_says_why_but_spares_maps_and_unchanged_refreshes() {
+    let totals = |documents_total| SourceCounts {
+        documents_skipped: 3,
+        items_total: 3,
+        items_changed: 0,
+        documents_total,
+        chunks_total: 0,
+        vector_points_total: 0,
+        bytes_total: 0,
+    };
+    let warning =
+        empty_index_warning(SourceScope::Site, &totals(0), Some("sitemap blocked")).unwrap();
+    assert_eq!(warning.code, "source.index.no_documents");
+    assert!(warning.degrades_completion());
+    for detail in ["3 item", "3 skipped", "sitemap blocked"] {
+        assert!(warning.message.contains(detail), "{}", warning.message);
+    }
+    assert!(empty_index_warning(SourceScope::Map, &totals(0), None).is_none());
+    assert!(empty_index_warning(SourceScope::Site, &totals(5), None).is_none());
 }
