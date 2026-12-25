@@ -522,8 +522,8 @@ fn endpoints_action_scope_is_write_not_read() {
 /// (query/retrieve/ask/evaluate/suggest/research/summarize) are `axon:read`
 /// even though they invoke the LLM — only actions that fetch arbitrary external
 /// URLs (screenshot/brand/diff, like `endpoints`) or mutate sources stay
-/// `axon:write`. Note: `search`/`research` unconditionally enqueue a
-/// background index job as a side effect; the nominal class stays read here
+/// `axon:write`. Note: `search`/`research` can enqueue
+/// background index jobs as a side effect; the nominal class stays read here
 /// (matching the contract's documented default), but `mutates_if_upgrade`
 /// (see the dedicated test below) upgrades the actual dispatch-time
 /// requirement to write for both. `ask`/`evaluate`/`suggest`/`summarize`
@@ -557,9 +557,8 @@ fn active_browser_and_network_fetch_actions_require_write_scope() {
     }
 }
 
-/// `mutates_if` (axon #298 follow-up): `search`/`research` unconditionally
-/// enqueue a background crawl/index job today (no request-level opt-out on
-/// `SearchRequest`/`ResearchRequest`), so the dispatch-time requirement must
+/// `mutates_if` (axon #298 follow-up): `search`/`research` can enqueue
+/// background index jobs (`search` only with `auto_source`), so the dispatch-time requirement must
 /// upgrade to `axon:write` even though `required_scope_for` keeps reporting
 /// the nominal `axon:read` class above. `ask`/`evaluate`/`suggest`/
 /// `summarize` do not enqueue jobs in the current runtime and must NOT be
@@ -572,7 +571,7 @@ fn mutates_if_upgrades_search_and_research_to_write_only() {
         assert_eq!(
             mutates_if_upgrade(action),
             Some("axon:write"),
-            "{action} unconditionally enqueues a job and must upgrade to axon:write"
+            "{action} can enqueue a job and must upgrade to axon:write"
         );
         assert_eq!(
             required_scope_with_mutates_if(action, required_scope_for(action, "")),

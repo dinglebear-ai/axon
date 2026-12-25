@@ -188,7 +188,7 @@ impl AxonMcpServer {
             &service_context,
             &query,
             opts,
-            false,
+            req.auto_source.unwrap_or(false),
             caller_auth_snapshot,
         )
         .await

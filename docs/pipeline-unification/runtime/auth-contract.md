@@ -63,10 +63,11 @@ that exact scope — see the paragraph above.
 ### Strict scope elevation (`mutates_if`)
 
 A small number of routes are nominally `axon:read` for schema/docs purposes
-but actually mutate state unconditionally today — `/v1/search` and
-`/v1/research` (and the equivalent MCP `search`/`research` actions) always
-enqueue a bounded Source job per result, with no request-level opt-out. These
-routes enforce an in-handler conditional elevation to `axon:write`
+but can mutate state: `/v1/search` and `/v1/research` (and the equivalent MCP
+`search`/`research` actions) can enqueue a bounded Source job per result.
+Research always does; search does only when the request sets `auto_source`. The
+check does not inspect `auto_source`, so a plain search needs `axon:write` too.
+These routes enforce an in-handler conditional elevation to `axon:write`
 (`require_mutates_if_write_scope` in `axon-web`'s
 `server/handlers/exploration.rs`; `mutates_if_upgrade` /
 `check_scope_explicit` in `axon-mcp`'s `server/authz.rs`, applied at both the

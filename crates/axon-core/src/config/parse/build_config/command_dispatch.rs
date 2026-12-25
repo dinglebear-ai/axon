@@ -74,6 +74,7 @@ pub(super) struct DispatchOutput {
     pub retrieve_max_points: Option<usize>,
     pub train_best_rank: Option<usize>,
     pub train_notes: Option<String>,
+    pub search_auto_source: bool,
     pub doctor_diagnose: bool,
     pub sources_domain: Option<String>,
     pub sources_domain_all: bool,
@@ -147,6 +148,7 @@ impl DispatchOutput {
             retrieve_max_points: None,
             train_best_rank: None,
             train_notes: None,
+            search_auto_source: false,
             doctor_diagnose: false,
             sources_domain: None,
             sources_domain_all: false,
@@ -219,7 +221,10 @@ pub(super) fn dispatch(cli_command: CliCommand) -> DispatchOutput {
                 args.positional_urls
             };
         }
-        CliCommand::Search(args) => set_simple(&mut out, CommandKind::Search, args.value),
+        CliCommand::Search(args) => {
+            set_simple(&mut out, CommandKind::Search, args.text.value);
+            out.search_auto_source = args.auto_source;
+        }
         CliCommand::Research(args) => set_simple(&mut out, CommandKind::Research, args.value),
         CliCommand::Scrape(args) => apply_scrape(&mut out, args),
         CliCommand::Crawl(args) => set_projection(&mut out, CommandKind::Crawl, args),

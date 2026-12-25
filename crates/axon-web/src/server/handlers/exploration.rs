@@ -26,11 +26,10 @@ use super::rag::required_text;
 /// `/v1/search` and `/v1/research` are routed under `read_routes` (declared
 /// `axon:read`, matching `docs/pipeline-unification/surfaces/tool-contract.md`'s
 /// Auth and Visibility table and axon-mcp's `required_scope_for`), but
-/// neither has a non-mutating default form today: [`search`] always calls
-/// `services::search_crawl::search_and_index_sources`, and [`research`] /
-/// `research_stream` always call `services::search::research_with_context` —
-/// both unconditionally enqueue one bounded Source job per result URL, with no
-/// request-level opt-out on `SearchRequest`/`ResearchRequest`. Enforced
+/// both can enqueue one bounded Source job per result URL: [`search`] when the
+/// request sets `auto_source`, [`research`] / `research_stream` always. The
+/// check does not look at `auto_source`, so a plain search also needs
+/// `axon:write`. Enforced
 /// in-handler (mirroring `memory_routes::import_memories`'s `replace_scope`
 /// elevation) so the router group's declared `axon:read` class stays intact
 /// for docs/schema purposes while actual authorization matches real
@@ -309,7 +308,7 @@ pub(crate) async fn screenshot(
     path = "/v1/search",
     request_body = SearchRequest,
     responses(
-        (status = 200, description = "Search results and queued source auto-index jobs", body = serde_json::Value),
+        (status = 200, description = "Search results, plus queued source jobs when auto_source is true", body = serde_json::Value),
         (status = 400, description = "Invalid search request", body = crate::server::error::ErrorBody),
         (status = 502, description = "Upstream search service unavailable", body = crate::server::error::ErrorBody)
     ),
@@ -330,7 +329,7 @@ pub(crate) async fn search(
         &state.service_context,
         query,
         search_options(&cfg, req.limit, req.offset, req.time_range.as_deref())?,
-        false,
+        req.auto_source.unwrap_or(false),
         caller_auth_snapshot,
     )
     .await

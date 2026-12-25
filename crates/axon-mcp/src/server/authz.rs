@@ -195,15 +195,10 @@ pub(crate) fn required_scope_for_tool(
 /// `axon:read` query-shaped surfaces — and `required_scope_for` above (and
 /// the tests locking it) intentionally keep reporting that nominal class, so
 /// `axon:capabilities`/schema consumers still see the documented default.
-/// But two of them do NOT have a non-mutating default form today: `search`
-/// (`handle_search` in `handlers_query.rs` always calls
-/// `axon_services::search_crawl::search_and_index_sources`, which unconditionally
-/// enqueues one bounded Source job per result URL) and `research`
-/// (`handle_research` always calls
-/// `axon_services::search::synthesis::research_with_context`, same
-/// unconditional source auto-index). Neither request DTO (`SearchRequest`,
-/// `ResearchRequest` in `axon-api::action`) exposes an opt-out field, so
-/// the predicate is unconditionally true for these two actions today. This
+/// But two of them can enqueue one bounded Source job per result URL: `search`
+/// when the request sets `auto_source`, and `research` always. This predicate
+/// sees only the action name, so it upgrades every `search` call, including a
+/// plain one that queues nothing. This
 /// function is the dispatch-time authority actually consulted by
 /// `call_tool`/`tasks.rs` — when it returns `Some`, the caller must upgrade
 /// the effective required scope regardless of what `required_scope_for`
@@ -260,7 +255,7 @@ pub(crate) fn enforce_call_tool_scope(
 ) -> Result<(), ErrorData> {
     // mutates_if (axon #298 follow-up): actions such as `search`/
     // `research` are documented as `axon:read` query surfaces but
-    // unconditionally enqueue a background job today — upgrade the
+    // can enqueue background jobs — upgrade the
     // dispatch-time requirement to `axon:write` regardless of what the
     // nominal action-class lookup reports. See
     // `mutates_if_upgrade` for the predicate and why only

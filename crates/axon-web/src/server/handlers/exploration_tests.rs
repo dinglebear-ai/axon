@@ -13,7 +13,7 @@ fn auth_ctx(scopes: &[&str]) -> AuthContext {
 }
 
 /// `require_mutates_if_write_scope` exists specifically so `/v1/search` and
-/// `/v1/research` — nominally `axon:read` routes that unconditionally enqueue
+/// `/v1/research` — nominally `axon:read` routes that can enqueue
 /// Source jobs — cannot be reached by a read-only caller. This pins the
 /// CWE-863 fix: an `axon:read`-only caller must be rejected even though
 /// `axon_authz::scope_satisfies(["axon:read"], "axon:write")` returns `true`
