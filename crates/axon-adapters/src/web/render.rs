@@ -262,8 +262,7 @@ fn chrome_returned_less(http: &RenderedResource, chrome: &RenderedResource) -> b
     let chrome_chars = content_chars(chrome);
     http_chars > 0
         && !rendered_is_missing(chrome)
-        && (chrome_chars == 0
-            || (chrome_chars < http_chars && !says_it_is_loading(&http.markdown)))
+        && (chrome_chars == 0 || (chrome_chars < http_chars && !says_it_is_loading(&http.markdown)))
 }
 
 fn reject_empty_render(item: &ManifestItem, rendered: &RenderedResource) -> Result<()> {

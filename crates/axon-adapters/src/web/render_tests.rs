@@ -110,9 +110,7 @@ async fn auto_switch_tries_chrome_when_the_page_says_it_is_loading() {
             "Portal title\n| Bid 12 | Roof repair | Closes January 9 | and more rows |",
             "Bid 12",
         ] {
-            let acquired = auto_switch(shell, Some(page))
-                .await
-                .expect("chrome result");
+            let acquired = auto_switch(shell, Some(page)).await.expect("chrome result");
             assert_eq!(text(&acquired), page, "{shell}");
         }
     }
@@ -121,9 +119,7 @@ async fn auto_switch_tries_chrome_when_the_page_says_it_is_loading() {
 #[tokio::test]
 async fn auto_switch_keeps_pages_that_only_mention_loading() {
     let article = "Loading dock repairs start Monday\nCrews are working on Main Street";
-    let acquired = auto_switch(article, None)
-        .await
-        .expect("http result");
+    let acquired = auto_switch(article, None).await.expect("http result");
     assert_eq!(text(&acquired), article);
 }
 
