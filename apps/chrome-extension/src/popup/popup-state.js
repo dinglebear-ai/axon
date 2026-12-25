@@ -36,7 +36,7 @@ const COMMANDS = [
   { name: "remember", meta: "Save selection/page to Axon memory", kind: "write" },
   { name: "scrape", meta: "Scrape URL(s)", kind: "write" },
   { name: "site", meta: "Index a site", kind: "job" },
-  { name: "search", meta: "Web search and auto-index", kind: "write" },
+  { name: "search", meta: "Web search", kind: "write" },
   { name: "research", meta: "Research synthesis", kind: "write" },
   { name: "source", meta: "Index any supported source", kind: "job" },
   { name: "query", meta: "Search indexed sources", kind: "read" },

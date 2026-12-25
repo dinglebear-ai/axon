@@ -50,7 +50,7 @@ import tv.tootie.aurora.components.AuroraStatusIndicator
 import tv.tootie.aurora.components.AuroraStatusTone
 
 /**
- * Search mode screen: live web search via Tavily, results auto-indexed server-side.
+ * Search mode screen: live web search. The server indexes results only on request.
  *
  * R16 — when the server rejects enqueueing some result-driven source jobs
  * (`sourceJobsRejected > 0`) AND we still have results to show, surface a Warn
@@ -71,7 +71,7 @@ fun SearchWebScreen(vm: SearchWebViewModel = viewModel()) {
         when (val s = state) {
             Resource.Idle -> EmptyContent(
                 title = "Search the live web",
-                description = "Results are auto-indexed into your knowledge base.",
+                description = "Results are not added to your knowledge base.",
                 icon = Icons.Outlined.Public,
                 modifier = Modifier
                     .weight(1f)

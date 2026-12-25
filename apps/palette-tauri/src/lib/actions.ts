@@ -203,7 +203,7 @@ const STATIC_ACTIONS = [
     kind: "operation",
     argMode: "single",
     aliases: ["search", "web"],
-    description: "Search the web and index useful results.",
+    description: "Search the web.",
     example: "search tauri v2 openapi client",
     tone: "info",
   },
