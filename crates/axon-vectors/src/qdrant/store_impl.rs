@@ -5,7 +5,6 @@ use std::sync::Arc;
 use axon_api::source::*;
 use futures_util::{StreamExt, stream};
 
-use super::QdrantVectorStore;
 use super::QdrantWriteTransport;
 use super::convert::{
     canonical_uri_filter_json, collection_create_json_with_settings, eq_filter_json,
@@ -15,6 +14,7 @@ use super::grpc::upsert_batches_grpc;
 use super::http::{PutCreateOutcome, QdrantHttp};
 use super::search::qdrant_search;
 use super::upsert::upsert_batches_rest;
+use super::{COLLECTION_NOT_FOUND, QdrantVectorStore};
 use crate::collection::{
     check_collection_drift, normalize_collection_spec, validate_collection_spec,
 };
@@ -100,9 +100,17 @@ impl QdrantVectorStore {
         let http = self.http()?;
         validate_delete_selector(&selector)?;
         let collection = selector_collection(&selector).to_string();
-        let _spec = self
+        match self
             .require_collection_spec(&http, &collection, stage)
-            .await?;
+            .await
+        {
+            Ok(_) => {}
+            // Nothing is left to delete, so cleanup of a removed collection can settle.
+            Err(error) if error.code.to_string() == COLLECTION_NOT_FOUND => {
+                return Ok(delete_result(collection, 0));
+            }
+            Err(error) => return Err(error),
+        }
         if let VectorDeleteSelector::Collection { .. } = &selector {
             return delete_collection_points_by_scroll(self, &http, &collection, stage).await;
         }

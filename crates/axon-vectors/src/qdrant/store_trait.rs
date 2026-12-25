@@ -1,11 +1,11 @@
 use async_trait::async_trait;
 use axon_api::source::*;
 
-use super::QdrantVectorStore;
 use super::capability_snapshot;
 use super::commit::{
     mark_generation_committed_rest, mark_unchanged_items_committed_rest, retire_generation_rest,
 };
+use super::{COLLECTION_NOT_FOUND, QdrantVectorStore};
 use crate::store::{Result, VectorStore};
 
 #[async_trait]
@@ -28,7 +28,7 @@ impl VectorStore for QdrantVectorStore {
             .await
         {
             Ok(count) => Ok(count),
-            Err(error) if error.code.to_string() == "vector.collection_not_found" => Ok(0),
+            Err(error) if error.code.to_string() == COLLECTION_NOT_FOUND => Ok(0),
             Err(error) => Err(error),
         }
     }

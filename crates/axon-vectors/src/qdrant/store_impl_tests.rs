@@ -11,6 +11,7 @@ use crate::qdrant::{
     configure_grpc_transport, configure_parallelism, configure_rest_transport,
     configure_write_transport, grpc_connection_parts,
 };
+use crate::store::VectorStore;
 use serde_json::json;
 
 fn collection_spec(name: &str) -> CollectionSpec {
@@ -494,3 +495,44 @@ fn generation_delete_uses_server_side_count_and_filter_delete() {
 
 #[path = "index_verification_tests.rs"]
 mod index_verification_tests;
+
+#[tokio::test]
+async fn a_missing_collection_settles_deletes_and_leaves_the_provider_healthy() {
+    let server = httpmock::MockServer::start_async().await;
+    server
+        .mock_async(|when, then| {
+            when.method(httpmock::Method::GET).path("/collections/gone");
+            then.status(404)
+                .json_body(json!({"status": {"error": "Not found"}}));
+        })
+        .await;
+    let store = QdrantVectorStore::new(server.base_url(), "qdrant-missing-collection");
+
+    let deleted = store
+        .delete(VectorDeleteSelector::Generation {
+            collection: "gone".to_string(),
+            source_id: SourceId::new("src-web"),
+            generation: SourceGenerationId::new("2"),
+        })
+        .await
+        .expect("nothing is left to delete");
+    assert_eq!(deleted.points_deleted, 0);
+
+    let error = store
+        .search(VectorSearchRequest {
+            collection: "gone".to_string(),
+            query: "docs".to_string(),
+            limit: 1,
+            dense_vector: Some(vec![0.1, 0.2]),
+            sparse_vector: None,
+            filters: MetadataMap::new(),
+            hybrid: Some(false),
+            generation: None,
+            graph_refs: Vec::new(),
+            metadata: MetadataMap::new(),
+        })
+        .await
+        .expect_err("a search still reports the missing collection");
+    assert_eq!(error.code.to_string(), COLLECTION_NOT_FOUND);
+    assert_eq!(store.health.health().await, HealthStatus::Healthy);
+}

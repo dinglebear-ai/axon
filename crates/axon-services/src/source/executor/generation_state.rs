@@ -83,7 +83,7 @@ impl GenerationAccumulator {
             None
         };
         super::generation_registry::recover(runtime).await?;
-        let work_gate = runtime.generation_work_gate.clone().lock_owned().await;
+        let work_gate = super::generation_registry::WORK_GATE.lock().await;
         let source_id = generation.source_id.clone();
         let generation = generation.generation.clone();
         tokio::task::spawn_blocking(move || {

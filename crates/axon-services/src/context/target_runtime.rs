@@ -385,7 +385,6 @@ async fn build_target_runtime(
         artifact_candidate_sink,
         artifact_candidate_outbox: Some(artifact_candidate_outbox),
         generation_work_root: Some(cfg.output_dir.join("generation-work")),
-        generation_work_gate: Arc::new(tokio::sync::Mutex::new(())),
         generation_work_slots: Arc::new(Semaphore::new(
             cfg.source_job_concurrency_limit
                 .max(crate::context::GENERATION_WORK_ADMISSION),

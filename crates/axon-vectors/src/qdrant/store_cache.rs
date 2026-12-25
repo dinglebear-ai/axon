@@ -1,8 +1,8 @@
 use axon_api::source::*;
 
-use super::QdrantVectorStore;
 use super::collection_spec::detect_collection_spec;
 use super::http::QdrantHttp;
+use super::{COLLECTION_NOT_FOUND, QdrantVectorStore};
 use crate::store::Result;
 
 impl QdrantVectorStore {
@@ -56,7 +56,7 @@ impl QdrantVectorStore {
             .await?
             .ok_or_else(|| {
                 ApiError::new(
-                    "vector.collection_not_found",
+                    COLLECTION_NOT_FOUND,
                     stage,
                     format!("collection {collection} has not been ensured"),
                 )

@@ -9,6 +9,10 @@ use std::path::{Path, PathBuf};
 const MAX_REGISTERED_ATTEMPTS: usize = 64;
 const MAX_OWNER_BYTES: u64 = 4096;
 
+/// Shared by every runtime in the process. The request and worker runtimes use
+/// one registry folder, and [`lock`] refuses instead of waiting.
+pub(super) static WORK_GATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct WorkOwner {
@@ -172,7 +176,7 @@ pub(super) fn read_owner(directory: &Path) -> anyhow::Result<WorkOwner> {
 pub(crate) async fn recover(
     runtime: &crate::context::TargetLocalSourceRuntime,
 ) -> anyhow::Result<usize> {
-    let _gate = runtime.generation_work_gate.lock().await;
+    let _gate = WORK_GATE.lock().await;
     let Some(root) = runtime.generation_work_root.clone() else {
         return Ok(0);
     };

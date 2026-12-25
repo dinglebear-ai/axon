@@ -73,6 +73,8 @@ pub const MODULE_NAME: &str = "qdrant";
 const HEALTH_TRACKER_CAPACITY: u32 = 1_000_000;
 const DEFAULT_POINT_BUFFER: usize = 1024;
 const DEFAULT_WRITE_PARALLELISM: usize = 2;
+/// The named collection does not exist. A caller mistake, not a Qdrant fault.
+pub(crate) const COLLECTION_NOT_FOUND: &str = "vector.collection_not_found";
 const HEALTH_TRACKER_COOLDOWN_AFTER_FAILURES: u32 = 1;
 const HEALTH_TRACKER_COOLDOWN_SECS: u64 = 30;
 
@@ -290,6 +292,8 @@ impl QdrantVectorStore {
     pub(crate) async fn track<T>(&self, result: Result<T, ApiError>) -> Result<T, ApiError> {
         match &result {
             Ok(_) => self.health.record_success().await,
+            // Qdrant answered; the caller named a collection that is not there.
+            Err(err) if err.code.to_string() == COLLECTION_NOT_FOUND => {}
             Err(err) => {
                 self.health
                     .record_failure(err.code.0.clone(), err.retryable)
