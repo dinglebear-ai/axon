@@ -2,7 +2,9 @@
 //! that flips a queued job to `running`. Split out of `unified.rs` to keep
 //! it under the monolith line cap.
 
-use axon_api::source::{ApiError, AuthSnapshot, ConfigSnapshotId, JobId, Timestamp};
+use axon_api::source::{
+    ApiError, AuthSnapshot, ConfigSnapshotId, FOREGROUND_JOB_METADATA_KEY, JobId, Timestamp,
+};
 use axon_core::sqlite::{ImmediateTx, SqliteWriteGate};
 use sqlx::{Row, SqlitePool};
 
@@ -45,7 +47,8 @@ pub(super) async fn claim_next_unified_job_with_source_policy_and_write_gate(
     .await
 }
 
-/// Claim the next eligible job. When `allow_source` is `false`, `Source`-kind
+/// Claim the next eligible job. Foreground jobs are never eligible, because
+/// their caller does the work. When `allow_source` is `false`, `Source`-kind
 /// rows are excluded from selection entirely — the caller has already
 /// established (via a non-blocking source-semaphore attempt) that it cannot
 /// currently run one, so a `Source` row is left `queued` for a later pass
@@ -90,6 +93,7 @@ async fn claim_next_unified_job_unchecked_with_write_gate(
          WHERE status IN ('queued', 'waiting', 'blocked')
            AND (cooldown_until IS NULL OR cooldown_until <= ?)
            AND (kind <> 'source' OR ? = 1)
+           AND json_extract(metadata_json, '$.' || ?) IS NOT 1
          ORDER BY
            CASE priority
              WHEN 'interactive' THEN 0
@@ -105,6 +109,7 @@ async fn claim_next_unified_job_unchecked_with_write_gate(
     )
     .bind(now.as_str())
     .bind(allow_source as i64)
+    .bind(FOREGROUND_JOB_METADATA_KEY)
     .fetch_optional(&mut *tx)
     .await
     .map_err(sql_error)?;
@@ -193,11 +198,13 @@ async fn has_eligible_unified_job(pool: &SqlitePool, allow_source: bool) -> Resu
              WHERE status IN ('queued', 'waiting', 'blocked')
                AND (cooldown_until IS NULL OR cooldown_until <= ?)
                AND (kind <> 'source' OR ? = 1)
+               AND json_extract(metadata_json, '$.' || ?) IS NOT 1
              LIMIT 1
          )",
     )
     .bind(now)
     .bind(allow_source as i64)
+    .bind(FOREGROUND_JOB_METADATA_KEY)
     .fetch_one(pool)
     .await
     .map(|exists| exists != 0)

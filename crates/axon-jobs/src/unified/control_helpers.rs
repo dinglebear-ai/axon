@@ -239,7 +239,7 @@ pub(super) async fn fail_stale_job_after_attempt_limit(
             cooldown_until = NULL
          WHERE job_id = ?
            AND attempt = ?
-           AND status IN ('running', 'waiting')
+           AND status IN ('queued', 'running', 'waiting')
            AND (? IS NULL OR COALESCE(json_extract(heartbeat_json, '$.heartbeat_at'), updated_at) <= ?)",
     )
     .bind(now.0.as_str())
