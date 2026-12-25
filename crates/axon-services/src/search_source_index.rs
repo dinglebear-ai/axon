@@ -45,6 +45,8 @@ pub async fn enqueue_web_source_auto_index(
         ..SourceLimits::default()
     };
     request.options.values = web_crawl_options(cfg, Some(max_pages), Some(max_depth));
+    // The worker takes this from its own config and refuses it from a request.
+    request.options.values.remove("output_dir");
     request
         .options
         .values

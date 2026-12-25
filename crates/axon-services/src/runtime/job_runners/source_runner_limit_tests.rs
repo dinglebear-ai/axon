@@ -62,8 +62,7 @@ impl RenderProvider for TwoPageSite {
     }
 }
 
-/// Enqueue the way a detached caller does, reload the request from the stored
-/// job row, and run it the way the worker does.
+/// Enqueue the way a detached caller does, then run the stored job.
 async fn run_detached_site(limits: SourceLimits) -> (SourceResult, Vec<String>) {
     let site = Arc::new(TwoPageSite {
         capabilities: FakeAdapterProviders::new(),
@@ -92,7 +91,19 @@ async fn run_detached_site(limits: SourceLimits) -> (SourceResult, Vec<String>) 
     .await
     .unwrap();
     let job_id = queued.job.expect("detached job").job_id;
+    let result = Box::pin(run_stored_job(harness.ctx(), &store, job_id)).await;
+    let mut served = site.served.lock().unwrap().clone();
+    served.sort();
+    served.dedup();
+    (result, served)
+}
 
+/// Reload a queued request from its job row and run it the way the worker does.
+async fn run_stored_job(
+    ctx: &ServiceContext,
+    store: &SqliteUnifiedJobStore,
+    job_id: JobId,
+) -> SourceResult {
     let stored: String = sqlx::query_scalar("SELECT request_json FROM jobs WHERE job_id = ?")
         .bind(job_id.0.to_string())
         .fetch_one(store.sqlite_pool())
@@ -109,17 +120,13 @@ async fn run_detached_site(limits: SourceLimits) -> (SourceResult, Vec<String>) 
         config_snapshot_id: None,
         auth_snapshot: AuthSnapshot::trusted_system("stored-limit-test"),
     };
-    let result = Box::pin(run_source_request_with_context(
+    Box::pin(run_source_request_with_context(
         &claimed,
         source_request,
-        harness.ctx(),
+        ctx,
     ))
     .await
-    .expect("stored source job runs");
-    let mut served = site.served.lock().unwrap().clone();
-    served.sort();
-    served.dedup();
-    (result, served)
+    .expect("stored source job runs")
 }
 
 fn max_pages(pages: u64) -> SourceLimits {
@@ -163,4 +170,41 @@ async fn crawl_that_indexes_nothing_completes_degraded_with_a_reason() {
             .iter()
             .any(|warning| warning.code == "source.index.no_documents")
     );
+}
+
+/// The worker refuses a request that carries server-owned options, so a page
+/// queued from a search result must not store them.
+#[tokio::test]
+async fn worker_accepts_a_page_queued_from_a_search_result() {
+    let site = Arc::new(TwoPageSite {
+        capabilities: FakeAdapterProviders::new(),
+        served: Mutex::new(Vec::new()),
+    });
+    let harness = Box::pin(crate::test_support::source_context_with_web_providers(
+        site.clone(),
+        site.clone(),
+    ))
+    .await
+    .unwrap();
+    let ctx = harness.ctx();
+    let store = SqliteUnifiedJobStore::new((*ctx.sqlite_pool().unwrap()).clone());
+    let mut cfg = ctx.cfg().clone();
+    cfg.render_mode = axon_core::config::RenderMode::Http;
+
+    let job = Box::pin(crate::search_source_index::enqueue_web_source_auto_index(
+        &cfg,
+        ctx,
+        "https://two-pages.example.test/",
+        SourceScope::Page,
+        1,
+        0,
+        true,
+        "search",
+        None,
+    ))
+    .await
+    .unwrap();
+    let result = Box::pin(run_stored_job(ctx, &store, job.job_id)).await;
+
+    assert_eq!(result.counts.documents_total, 1, "{:?}", result.warnings);
 }
