@@ -368,7 +368,7 @@ for how `ask`, `query`, `retrieve`, and `search` differ.
 | `axon suggest [focus]` | Suggest sources to index next |
 | `axon train` | Collect human preference votes on RAG candidates |
 | `axon search <query>` | Web search (SearXNG/Tavily); `--auto-source` also indexes the results |
-| `axon research <query>` | Multi-source web research with LLM synthesis |
+| `axon research <query>` | Multi-source web research with LLM synthesis; `--auto-source` also indexes the results |
 | `axon extract <url>...` | LLM-powered structured extraction (+ lifecycle) |
 | `axon brand <url>` | Brand identity: colors, fonts, logos, favicon |
 | `axon diff <a> <b>` | What changed between two URLs |

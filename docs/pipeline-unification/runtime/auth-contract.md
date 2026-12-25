@@ -64,9 +64,9 @@ that exact scope — see the paragraph above.
 
 A small number of routes are nominally `axon:read` for schema/docs purposes
 but can mutate state: `/v1/search` and `/v1/research` (and the equivalent MCP
-`search`/`research` actions) can enqueue a bounded Source job per result.
-Research always does; search does only when the request sets `auto_source`. The
-check does not inspect `auto_source`, so a plain search needs `axon:write` too.
+`search`/`research` actions) enqueue a bounded Source job per result when
+the request sets `auto_source`. The check does not inspect `auto_source`, so a
+plain search or research call needs `axon:write` too.
 These routes enforce an in-handler conditional elevation to `axon:write`
 (`require_mutates_if_write_scope` in `axon-web`'s
 `server/handlers/exploration.rs`; `mutates_if_upgrade` /
