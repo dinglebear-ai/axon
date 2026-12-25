@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.4] - 2026-12-25
+
+### Fixed
+
+- Stop `ask` from cutting an answer at its Sources section when the answer arrives in small pieces. Each false stop also counted as a model failure, so three in a row refused every question for 30 seconds.
+- Stop Qdrant requests from hanging or failing with a transport error on connections held by a sleeping background worker.
+
 ## [7.5.3] - 2026-12-24
 
 ### Fixed
