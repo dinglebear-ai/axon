@@ -121,6 +121,7 @@ async fn recovery_fails_an_abandoned_foreground_job() {
         let job = store.get(job_id).await.unwrap().unwrap();
         assert_eq!(job.status, LifecycleStatus::Failed);
         assert_eq!(job.attempt, 1);
+        assert_eq!(job.last_error.unwrap().code, "job.caller_gone");
     }
 }
 

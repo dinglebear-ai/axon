@@ -206,19 +206,31 @@ pub(super) async fn reset_stale_job_for_recovery(
     Ok(true)
 }
 
-pub(super) async fn fail_stale_job_after_attempt_limit(
-    tx: &mut SqliteConnection,
-    job_id: JobId,
-    current_attempt: u32,
-    max_attempts: u32,
-    stale_before: Option<&Timestamp>,
-) -> Result<bool> {
-    let now = now_timestamp();
-    let error = ApiError::new(
+pub(super) fn attempt_limit_error(max_attempts: u32) -> ApiError {
+    ApiError::new(
         "job.recovery_attempt_limit_exhausted",
         ErrorStage::Publishing,
         format!("stale job exhausted its recovery attempt limit ({max_attempts})"),
-    );
+    )
+}
+
+pub(super) fn caller_gone_error() -> ApiError {
+    ApiError::new(
+        "job.caller_gone",
+        ErrorStage::Leasing,
+        "the call that ran this job ended without reporting a result; \
+         the job was not run again, and it is unknown whether it changed anything",
+    )
+}
+
+pub(super) async fn fail_stale_job(
+    tx: &mut SqliteConnection,
+    job_id: JobId,
+    current_attempt: u32,
+    error: ApiError,
+    stale_before: Option<&Timestamp>,
+) -> Result<bool> {
+    let now = now_timestamp();
     let summary_error = SourceError {
         code: error.code.to_string(),
         severity: Severity::Failed,

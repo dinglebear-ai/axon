@@ -4,7 +4,8 @@ use sqlx::Row;
 
 use super::SqliteUnifiedJobStore;
 use super::control_helpers::{
-    append_recovery_filter, fail_stale_job_after_attempt_limit, reset_stale_job_for_recovery,
+    append_recovery_filter, attempt_limit_error, caller_gone_error, fail_stale_job,
+    reset_stale_job_for_recovery,
 };
 use crate::boundary::Result;
 use crate::limits::clamp_page_limit;
@@ -83,21 +84,15 @@ impl SqliteUnifiedJobStore {
                 let metadata = from_json::<MetadataMap>(row.get::<String, _>("metadata_json"))?;
                 // The caller that ran a foreground job is gone, so nobody can
                 // run it again.
-                let limit = if metadata.0.contains_key(FOREGROUND_JOB_METADATA_KEY) {
-                    Some(attempt)
+                let final_error = if metadata.0.contains_key(FOREGROUND_JOB_METADATA_KEY) {
+                    Some(caller_gone_error())
                 } else {
                     max_attempts
+                        .filter(|limit| attempt >= *limit)
+                        .map(attempt_limit_error)
                 };
-                if let Some(limit) = limit.filter(|limit| attempt >= *limit) {
-                    if fail_stale_job_after_attempt_limit(
-                        &mut tx,
-                        job_id,
-                        attempt,
-                        limit,
-                        cutoff.as_ref(),
-                    )
-                    .await?
-                    {
+                if let Some(error) = final_error {
+                    if fail_stale_job(&mut tx, job_id, attempt, error, cutoff.as_ref()).await? {
                         attempts_to_cancel.push((job_id, attempt));
                         failed += 1;
                     }
