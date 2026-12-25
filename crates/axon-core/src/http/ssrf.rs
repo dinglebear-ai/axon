@@ -341,24 +341,7 @@ impl reqwest::dns::Resolve for SsrfBlockingResolver {
                     .collect()
             };
 
-            let (allowed, blocked): (Vec<_>, Vec<_>) = addrs
-                .into_iter()
-                .partition(|addr| check_ip_with_loopback_policy(addr.ip(), allow_loopback).is_ok());
-
-            if !blocked.is_empty() || allowed.is_empty() {
-                // This is the connect-time SSRF enforcement point for every
-                // fetch made through the shared reqwest client (see the
-                // module doc on `validate_url`). Record the denial per the
-                // security contract's "SSRF Policy" audit requirement before
-                // failing the connection.
-                record_resolver_denial(&host, blocked.iter().map(|addr| addr.ip()).collect());
-                let err: DnsError = Box::new(std::io::Error::new(
-                    std::io::ErrorKind::PermissionDenied,
-                    format!("SSRF: DNS response for '{host}' contains blocked IP ranges"),
-                ));
-                return Err(err);
-            }
-
+            let allowed = screen_resolved_addrs(&host, addrs, allow_loopback)?;
             Ok(Box::new(allowed.into_iter()) as reqwest::dns::Addrs)
         })
     }
@@ -378,4 +361,35 @@ pub fn ssrf_blacklist_compact_strings() -> &'static [spider::compact_str::Compac
             .collect()
     });
     &PATTERNS
+}
+
+/// Refuse a resolver answer that is empty or contains any blocked address.
+pub(crate) fn screen_resolved_addrs(
+    host: &str,
+    addrs: Vec<std::net::SocketAddr>,
+    allow_loopback: bool,
+) -> Result<Vec<std::net::SocketAddr>, std::io::Error> {
+    let (allowed, blocked): (Vec<_>, Vec<_>) = addrs
+        .into_iter()
+        .partition(|addr| check_ip_with_loopback_policy(addr.ip(), allow_loopback).is_ok());
+
+    if blocked.is_empty() && allowed.is_empty() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("host '{host}' did not resolve to any address"),
+        ));
+    }
+    if !blocked.is_empty() {
+        // This is the connect-time SSRF enforcement point for every fetch made
+        // through the shared reqwest client (see the module doc on
+        // `validate_url`). Record the denial per the security contract's "SSRF
+        // Policy" audit requirement before failing the connection.
+        record_resolver_denial(host, blocked.iter().map(|addr| addr.ip()).collect());
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            format!("SSRF: DNS response for '{host}' contains blocked IP ranges"),
+        ));
+    }
+
+    Ok(allowed)
 }

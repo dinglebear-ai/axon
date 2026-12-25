@@ -237,3 +237,17 @@ fn render_metadata_carries_only_render_provider_options() {
     assert_eq!(metadata.get("root_selector"), Some(&json!("main")));
     assert!(metadata.get("max_pages").is_none());
 }
+
+#[test]
+fn render_metadata_carries_request_headers_and_user_agent() {
+    let values: MetadataMap = serde_json::from_value(json!({
+        "headers": { "X-Api-Key": "k" },
+        "user_agent": "Custom/1.0"
+    }))
+    .unwrap();
+
+    let metadata = render_metadata(&values);
+
+    assert_eq!(metadata.get("headers"), Some(&json!({ "X-Api-Key": "k" })));
+    assert_eq!(metadata.get("user_agent"), Some(&json!("Custom/1.0")));
+}

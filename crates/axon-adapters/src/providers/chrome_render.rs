@@ -31,7 +31,7 @@ use std::time::Duration as StdDuration;
 use async_trait::async_trait;
 use axon_api::source::*;
 use axon_core::config::{Config, RenderMode as CoreRenderMode, ScrapeFormat};
-use axon_core::http::validate_url_with_dns;
+use axon_core::http::{HttpError, validate_url_with_dns};
 use axon_core::logging::log_warn;
 use axon_error::ErrorStage;
 
@@ -185,6 +185,8 @@ impl ChromeRenderProvider {
                 .automation_script
                 .as_ref()
                 .map(|artifact| automation_script_path(&artifact.uri)),
+            chrome_user_agent: string_value("user_agent"),
+            custom_headers: header_lines(&request.metadata),
             ..Config::default()
         };
         if let Some(remote_url) = &self.config.chrome_remote_url {
@@ -275,6 +277,7 @@ impl ChromeRenderProvider {
         mut cfg: Config,
         timeout_policy: crate::web_engine::browser::BrowserTimeoutPolicy,
     ) -> std::result::Result<RenderedResource, String> {
+        let mut browser_warnings = String::new();
         if crate::web_engine::chrome_bootstrap::chrome_runtime_requested(&cfg) {
             let bootstrap =
                 crate::web_engine::chrome_bootstrap::bootstrap_chrome_runtime(&cfg).await;
@@ -282,6 +285,7 @@ impl ChromeRenderProvider {
                 log_warn(&format!("[chrome_render] {warning}"));
             }
             crate::web_engine::chrome_bootstrap::apply_bootstrap_outcome(&mut cfg, &bootstrap);
+            browser_warnings = bootstrap.warnings.join("; ");
         }
         let render_mode = cfg.render_mode;
         crate::web_engine::scrape::scrape_to_result_with_http_outcomes(
@@ -290,11 +294,22 @@ impl ChromeRenderProvider {
             timeout_policy,
         )
         .await
-        .map_err(|err| err.to_string())
+        .map_err(|err| {
+            let message = err.to_string();
+            match classify_render_error(&message) {
+                // Say why no browser was available, not only that none was.
+                RenderFailureClass::BrowserUnavailable if !browser_warnings.is_empty() => {
+                    format!("{message}; {browser_warnings}")
+                }
+                _ => message,
+            }
+        })
         .map(|result| {
             let mut metadata = request.metadata;
             metadata.remove("web_title");
             metadata.remove("web_status");
+            // Request headers can carry credentials; never echo them.
+            metadata.remove("headers");
             if let Some(status) = result
                 .payload
                 .get("status_code")
@@ -330,6 +345,7 @@ impl ChromeRenderProvider {
 
 #[path = "chrome_render/modes.rs"]
 mod modes;
+use modes::header_lines;
 pub(crate) use modes::{map_core_render_mode, map_render_mode};
 
 #[path = "chrome_render/failure.rs"]
@@ -376,11 +392,17 @@ impl RenderProvider for ChromeRenderProvider {
                 )
                 .with_retry_policy(RetryPolicy::retryable(RetryScope::Item))
             })?
-            .map_err(|err| {
-                self.error(
+            .map_err(|err| match err {
+                HttpError::DnsResolution { .. } => self
+                    .error(
+                        "render.dns",
+                        format!("render target did not resolve: {err}"),
+                    )
+                    .with_retry_policy(RetryPolicy::retryable(RetryScope::Item)),
+                _ => self.error(
                     "render.invalid_uri",
                     format!("render target rejected by SSRF policy: {err}"),
-                )
+                ),
             })?;
         let page_permit = self
             .acquire_page_slot_for(cfg.render_mode, absolute_deadline)
@@ -398,34 +420,7 @@ impl RenderProvider for ChromeRenderProvider {
                 self.health.record_success().await;
                 Ok(result)
             }
-            Err(message) => match classify_render_error(&message) {
-                RenderFailureClass::Timeout => {
-                    self.health.record_failure("render.timeout", true).await;
-                    Err(self
-                        .error("render.timeout", message)
-                        .with_retry_policy(RetryPolicy::retryable(RetryScope::Item)))
-                }
-                RenderFailureClass::RateLimited => {
-                    for _ in 0..HEALTH_TRACKER_COOLDOWN_AFTER_FAILURES {
-                        self.health
-                            .record_failure("render.rate_limited", true)
-                            .await;
-                    }
-                    Err(self
-                        .error("render.rate_limited", message)
-                        .with_retry_policy(RetryPolicy::retryable(RetryScope::Provider)))
-                }
-                RenderFailureClass::Transient => {
-                    self.health.record_failure("render.transient", true).await;
-                    Err(self
-                        .error("render.transient", message)
-                        .with_retry_policy(RetryPolicy::retryable(RetryScope::Item)))
-                }
-                RenderFailureClass::Fatal => {
-                    self.health.record_failure("render.fatal", false).await;
-                    Err(self.error("render.fatal", message))
-                }
-            },
+            Err(message) => Err(self.record_render_failure(message).await),
         }
     }
 

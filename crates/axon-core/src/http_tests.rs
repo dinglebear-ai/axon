@@ -692,3 +692,16 @@ async fn spider_cdp_connection_rejects_cross_origin_discovery() {
     .unwrap_err();
     assert!(error.contains("unauthorized WebSocket origin"));
 }
+
+#[test]
+fn empty_dns_answer_is_a_lookup_failure_not_a_policy_denial() {
+    let error =
+        crate::http::ssrf::screen_resolved_addrs("empty.example", Vec::new(), false).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+    assert!(!error.to_string().contains("SSRF"), "{error}");
+
+    let blocked = vec!["10.0.0.1:0".parse().unwrap()];
+    let error =
+        crate::http::ssrf::screen_resolved_addrs("private.example", blocked, false).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+}

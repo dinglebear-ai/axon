@@ -274,11 +274,20 @@ pub async fn fetch_single_page(
     website: &mut Website,
     requested_url: &str,
 ) -> Result<ScrapedPage, Box<dyn Error>> {
+    let render_mode = cfg.render_mode;
+    // Spider crawls over plain HTTP when it cannot reach a browser. Only pages
+    // that carry a browser tab may satisfy an explicit Chrome render.
+    let rendered_as_requested = move |page: &spider::page::Page| {
+        render_mode != RenderMode::Chrome || page.get_chrome_page().is_some()
+    };
     let mut rx = website.subscribe(16);
     // Spawn the collector BEFORE the crawl so it is ready to receive the broadcast.
     let collect: tokio::task::JoinHandle<Vec<ScrapedPage>> = tokio::spawn(async move {
         let mut pages = Vec::new();
         while let Ok(page) = rx.recv().await {
+            if !rendered_as_requested(&page) {
+                continue;
+            }
             pages.push(ScrapedPage {
                 url: page.get_url().to_string(),
                 html: page.get_html(),
@@ -290,7 +299,6 @@ pub async fn fetch_single_page(
     // The crawl polls on its own task stack (see `fresh_stack`); the website
     // moves in and back out so the retained-page inspection below still sees
     // the crawl's results.
-    let render_mode = cfg.render_mode;
     let mut crawl_site = std::mem::take(website);
     *website = super::fresh_stack::crawl_on_fresh_stack(async move {
         match render_mode {
@@ -308,20 +316,19 @@ pub async fn fetch_single_page(
     // Include any pages retained by Spider internals and prefer a URL that
     // matches the requested target over whichever page arrived first.
     if let Some(pages) = website.get_pages() {
-        candidates.extend(pages.iter().map(|page| ScrapedPage {
+        let rendered = pages.iter().filter(|page| rendered_as_requested(page));
+        candidates.extend(rendered.map(|page| ScrapedPage {
             url: page.get_url().to_string(),
             html: page.get_html(),
             status_code: page.status_code.as_u16(),
         }));
     }
-    let Some(selected) = pick_best_page_for_url(requested_url, candidates) else {
-        return direct_fetch_requested_page(cfg, requested_url).await;
-    };
-
-    if page_matches_requested_url(requested_url, &selected.url) {
-        Ok(selected)
-    } else {
-        direct_fetch_requested_page(cfg, requested_url).await
+    match pick_best_page_for_url(requested_url, candidates) {
+        Some(selected) if page_matches_requested_url(requested_url, &selected.url) => Ok(selected),
+        _ if render_mode == RenderMode::Chrome => {
+            Err(format!("Chrome did not render {requested_url}").into())
+        }
+        _ => direct_fetch_requested_page(cfg, requested_url).await,
     }
 }
 

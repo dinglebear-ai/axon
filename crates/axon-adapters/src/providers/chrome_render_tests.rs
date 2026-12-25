@@ -560,3 +560,86 @@ async fn render_chrome_mode_runs_automation_script_against_a_live_browser() {
         .expect("render with automation_script should succeed against a live Chrome instance");
     assert!(!rendered.markdown.is_empty());
 }
+
+#[tokio::test]
+async fn render_sends_custom_headers_and_user_agent_without_echoing_them() {
+    let server = MockServer::start_async().await;
+    let page = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/private")
+                .header("x-api-key", "render-secret")
+                .header("user-agent", "Custom/1.0");
+            then.status(200)
+                .header("content-type", "text/html")
+                .body("<html><body><p>private page</p></body></html>");
+        })
+        .await;
+    let mut request = request(format!("{}/private", server.base_url()), RenderMode::Http);
+    request.metadata.insert(
+        "headers".to_string(),
+        serde_json::json!({ "X-Api-Key": "render-secret" }),
+    );
+    request
+        .metadata
+        .insert("user_agent".to_string(), serde_json::json!("Custom/1.0"));
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+
+    let rendered = provider()
+        .render(request)
+        .await
+        .expect("the page requires the custom header");
+
+    assert!(page.calls_async().await > 0);
+    assert!(rendered.markdown.contains("private page"));
+    assert!(
+        !serde_json::to_string(&rendered.metadata)
+            .unwrap()
+            .contains("render-secret")
+    );
+}
+
+#[tokio::test]
+async fn dead_chrome_is_a_retryable_error_not_an_http_result() {
+    let server = MockServer::start_async().await;
+    let page = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/page");
+            then.status(200)
+                .header("content-type", "text/html")
+                .body("<html><body>plain http</body></html>");
+        })
+        .await;
+    let provider = ChromeRenderProvider::new(ChromeRenderConfig {
+        chrome_remote_url: Some("ws://127.0.0.1:1/devtools/browser/dead".to_string()),
+        ..ChromeRenderConfig::default()
+    });
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+
+    let error = provider
+        .render(request(
+            format!("{}/page", server.base_url()),
+            RenderMode::Chrome,
+        ))
+        .await
+        .expect_err("an explicit Chrome render must not return HTTP content");
+
+    assert_eq!(error.code.to_string(), "render.browser_unavailable");
+    assert!(error.retryable);
+    page.assert_calls_async(0).await;
+}
+
+#[tokio::test]
+async fn unresolvable_host_is_a_retryable_dns_error() {
+    let error = provider()
+        .render(request(
+            "https://axon-render-test.invalid/".to_string(),
+            RenderMode::Http,
+        ))
+        .await
+        .expect_err("a reserved .invalid host cannot resolve");
+
+    assert_eq!(error.code.to_string(), "render.dns");
+    assert!(error.retryable);
+    assert!(!error.to_string().contains("SSRF"), "{error}");
+}
