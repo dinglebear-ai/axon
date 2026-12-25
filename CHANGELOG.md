@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.8] - 2026-12-25
+
+### Fixed
+
+- Stop a removed collection from blocking all indexing. Cleanup entries for a collection that no longer exists failed on every pass and marked the vector store as unavailable for 30 seconds, so new sources were refused with `vector.collection_not_found`. These entries now settle, and a missing collection no longer counts as a vector store failure.
+
 ## [7.5.7] - 2026-12-25
 
 ### Fixed
