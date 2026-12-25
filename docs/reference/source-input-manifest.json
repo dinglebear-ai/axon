@@ -415,7 +415,7 @@
         {
           "path": "crates/axon-jobs/src/migrations",
           "kind": "sql_migration_directory",
-          "checksum": "sha256:747ea27f11d0c7daca8e6b35a199f9a630f7495dc2eaa21e77b5b198604baebd"
+          "checksum": "sha256:7fbfe71f1a0d8d15f19dc2cbeb9b059878d5b05cff87d72a3b10ccdeb1007528"
         },
         {
           "path": "crates/axon-ledger/src/migrations",
@@ -448,7 +448,7 @@
           "checksum": "sha256:68d293e40ac7acca84311b2072d118f4ba06ee95c9b216e02b5278e49b27218b"
         }
       ],
-      "manifest_checksum": "sha256:9676447806ea229097bfb5600e1b1b0537a81ca9cf0c4e4e322be4cdd41da33b"
+      "manifest_checksum": "sha256:fd161eb263554f7cb60a47e85f72585698a25b1eec38eec0a5ed54c394220643"
     },
     {
       "family": "errors",
@@ -598,7 +598,7 @@
         {
           "path": "crates/axon-mcp/src/server.rs",
           "kind": "rust_module",
-          "checksum": "sha256:94c1ad9c90317c5ab83732d156162dd457f86f1646fec9e674ff5f9dd2146e10"
+          "checksum": "sha256:988d2fcff4e4a5b1970effd5e25a45a1eba4c9a4ab1ee24e3a04f49a4dcd6f94"
         },
         {
           "path": "crates/axon-mcp/src/server/action_specs.rs",
@@ -661,7 +661,7 @@
           "checksum": "sha256:99732a3eeb6720e2c6c39e68ef9926b93578191b2a5eb2d5a22e660f92c4d8e6"
         }
       ],
-      "manifest_checksum": "sha256:b5a6dd0689598cd562f1950be42706ff626344407e8bb7570a3cd7fc816315de"
+      "manifest_checksum": "sha256:9782d6c845660591a791aa91425dd21774c527d32b858a9e161ba08283623ee4"
     },
     {
       "family": "openapi",
