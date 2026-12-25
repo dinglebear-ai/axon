@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::error::Error;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use url::Url;
 
@@ -96,9 +96,10 @@ async fn render_root_anchor_candidates(
         .request_timeout_ms
         .unwrap_or(MAP_ROOT_RENDER_TIMEOUT_MS)
         .min(MAP_ROOT_RENDER_TIMEOUT_MS);
-    let rendered = tokio::time::timeout(
-        Duration::from_millis(render_timeout_ms),
-        render.render(RenderRequest {
+    // The provider keeps this deadline. A timer here would also count the pause
+    // before a polite request.
+    let rendered = render
+        .render(RenderRequest {
             uri: scope_start_url.to_string(),
             mode,
             timeout_ms: Some(render_timeout_ms),
@@ -106,28 +107,20 @@ async fn render_root_anchor_candidates(
             automation_script: None,
             credential_refs: Vec::new(),
             metadata,
-        }),
-    )
-    .await;
+        })
+        .await;
 
     match rendered {
-        Ok(Ok(page)) => Ok(page.html.map_or_else(Vec::new, |html| {
+        Ok(page) => Ok(page.html.map_or_else(Vec::new, |html| {
             extract_anchor_hrefs(&page.final_uri, &html, root_anchor_limit)
         })),
-        Ok(Err(error)) => {
+        Err(error) => {
             log_info(&format!(
                 "bounded-structure: browser render failed for {scope_start_url}: {error}"
             ));
             Err(format!(
                 "browser root discovery failed for {scope_start_url}: {error}"
             ))
-        }
-        Err(_) => {
-            let warning = format!(
-                "browser root discovery timed out after {render_timeout_ms}ms for {scope_start_url}"
-            );
-            log_info(&format!("bounded-structure: {warning}"));
-            Err(warning)
         }
     }
 }

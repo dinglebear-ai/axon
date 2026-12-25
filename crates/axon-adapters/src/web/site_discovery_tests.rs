@@ -264,10 +264,16 @@ struct SlowRender {
 
 #[async_trait]
 impl RenderProvider for SlowRender {
-    async fn render(&self, _request: RenderRequest) -> crate::boundary::Result<RenderedResource> {
+    async fn render(&self, request: RenderRequest) -> crate::boundary::Result<RenderedResource> {
         self.calls.fetch_add(1, Ordering::SeqCst);
-        tokio::time::sleep(std::time::Duration::from_secs(30)).await;
-        unreachable!("map deadline must cancel a stalled renderer")
+        // Like the real provider, stop at the deadline in the request.
+        let deadline = request.timeout_ms.expect("the root render is bounded");
+        tokio::time::sleep(std::time::Duration::from_millis(deadline)).await;
+        Err(ApiError::new(
+            "render.timeout",
+            ErrorStage::Rendering,
+            format!("render timed out after {deadline}ms"),
+        ))
     }
 
     async fn capabilities(&self) -> crate::boundary::Result<ProviderCapability> {
@@ -312,7 +318,7 @@ async fn map_uses_one_root_browser_render_only_after_fast_discovery_is_empty() {
 }
 
 #[tokio::test]
-async fn map_root_browser_render_has_an_outer_deadline() {
+async fn map_root_browser_render_has_a_deadline() {
     let _loopback = axon_core::http::LoopbackGuard::allow();
     let server = httpmock::MockServer::start();
     let calls = Arc::new(AtomicUsize::new(0));
@@ -336,7 +342,7 @@ async fn map_root_browser_render_has_an_outer_deadline() {
         ),
     )
     .await
-    .expect("map discovery must enforce an outer render deadline")
+    .expect("map discovery must set a render deadline")
     .expect("a render timeout is represented in the map result");
 
     assert_eq!(calls.load(Ordering::SeqCst), 1);
