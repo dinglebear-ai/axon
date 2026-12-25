@@ -217,33 +217,44 @@ fn default_fetch_provider_has_a_finite_response_limit() {
 async fn pdfs_may_exceed_the_page_size_cap_but_not_an_explicit_request_cap() {
     let _loopback = axon_core::http::LoopbackGuard::allow();
     let server = MockServer::start_async().await;
-    for (path, content_type) in [
-        ("/minutes.pdf", "application/octet-stream"),
-        ("/ViewFile/12", "application/pdf"),
-        ("/page", "text/html"),
+    for (path, content_type, start) in [
+        ("/minutes.pdf", "application/octet-stream", ""),
+        ("/ViewFile/12", "application/pdf", ""),
+        ("/download/12", "application/octet-stream", "%PDF-1.7"),
+        ("/page", "text/html", ""),
     ] {
+        let mut body = start.as_bytes().to_vec();
+        body.resize(2048, b'x');
         server
             .mock_async(|when, then| {
                 when.method(GET).path(path);
                 then.status(200)
                     .header("content-type", content_type)
-                    .body(vec![b'x'; 2048]);
+                    .body(body);
             })
             .await;
     }
+    server
+        .mock_async(|when, then| {
+            when.method(GET).path("/latest");
+            then.status(302).header("location", "/minutes.pdf");
+        })
+        .await;
     let provider = HttpFetchProvider::new(HttpFetchConfig {
         max_bytes: Some(1024),
         ..HttpFetchConfig::default()
     });
     let url = |path: &str| format!("{}{path}", server.base_url());
 
-    for path in ["/minutes.pdf", "/ViewFile/12"] {
+    for path in ["/minutes.pdf", "/ViewFile/12", "/download/12", "/latest"] {
         let fetched = provider.fetch(request(url(path))).await.expect(path);
         assert_eq!(fetched.bytes, Some(2048));
     }
-    let mut capped = request(url("/minutes.pdf"));
-    capped.max_bytes = Some(1024);
-    for request in [request(url("/page")), capped] {
+    let capped = ["/minutes.pdf", "/download/12", "/latest"].map(|path| FetchRequest {
+        max_bytes: Some(1024),
+        ..request(url(path))
+    });
+    for request in capped.into_iter().chain([request(url("/page"))]) {
         let error = provider.fetch(request).await.expect_err("over the cap");
         assert_eq!(error.code.to_string(), "fetch.response_too_large");
     }

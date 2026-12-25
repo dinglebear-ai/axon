@@ -63,9 +63,11 @@ const HEALTH_TRACKER_CAPACITY: u32 = 1_000_000;
 const HEALTH_TRACKER_COOLDOWN_AFTER_FAILURES: u32 = 2;
 const HEALTH_TRACKER_COOLDOWN_SECS: u64 = 30;
 const DEFAULT_MAX_RESPONSE_BYTES: u64 = 64 * 1024 * 1024;
+const PDF_MAGIC: &[u8] = b"%PDF-";
 /// PDFs are often far larger than web pages, so the configured page size cap
-/// and timeout are raised to at least these values for them.
+/// is raised to at least this value for them.
 const MIN_PDF_LIMIT_BYTES: u64 = 25 * 1024 * 1024;
+/// Only for `.pdf` addresses: the timeout starts before the response is known.
 const MIN_PDF_TIMEOUT: Duration = Duration::from_secs(120);
 
 fn redirect_can_forward_credentials(original: &reqwest::Url, next: &reqwest::Url) -> bool {
@@ -151,6 +153,17 @@ impl HttpFetchProvider {
             .max_bytes
             .unwrap_or(default)
             .min(DEFAULT_MAX_RESPONSE_BYTES)
+    }
+
+    fn check_size(&self, request: &FetchRequest, is_pdf: bool, length: u64) -> Result<()> {
+        let max_bytes = self.effective_max_bytes(request, is_pdf);
+        if length <= max_bytes {
+            return Ok(());
+        }
+        Err(self.error(
+            "fetch.response_too_large",
+            format!("response body of at least {length} bytes exceeds max_bytes {max_bytes}"),
+        ))
     }
 
     fn error(&self, code: &str, message: impl Into<String>) -> ApiError {
@@ -306,33 +319,26 @@ impl HttpFetchProvider {
             .map(str::to_string);
         let headers = self.redact_headers(response.headers());
 
-        let is_pdf =
-            uri_has_pdf_path(&request.uri) || content_type.as_deref().is_some_and(is_pdf_type);
-        let effective_max_bytes = self.effective_max_bytes(&request, is_pdf);
-        if let Some(length) = response.content_length()
-            && length > effective_max_bytes
-        {
-            return Err(self.error(
-                "fetch.response_too_large",
-                format!("response body {length} bytes exceeds max_bytes {effective_max_bytes}"),
-            ));
-        }
-        let initial_capacity = response
-            .content_length()
-            .unwrap_or(0)
-            .min(effective_max_bytes.min(1024 * 1024)) as usize;
+        let mut is_pdf = uri_has_pdf_path(&request.uri)
+            || uri_has_pdf_path(&final_uri)
+            || content_type.as_deref().is_some_and(is_pdf_type);
+        let declared_length = response.content_length().unwrap_or(0);
+        self.check_size(&request, true, declared_length)?;
+        let initial_capacity = declared_length.min(1024 * 1024) as usize;
         let mut bytes = Vec::with_capacity(initial_capacity);
         let mut body = response.bytes_stream();
         while let Some(chunk) = body.next().await {
             let chunk = chunk
                 .map_err(|err| self.retryable_error("fetch.body_read", describe_error(&err)))?;
-            if bytes.len() as u64 + chunk.len() as u64 > effective_max_bytes {
-                return Err(self.error(
-                    "fetch.response_too_large",
-                    format!("response body exceeds max_bytes {}", effective_max_bytes),
-                ));
-            }
             bytes.extend_from_slice(&chunk);
+            is_pdf = is_pdf || bytes.starts_with(PDF_MAGIC);
+            // Until the first bytes show the type, only what arrived counts.
+            let length = if bytes.len() < PDF_MAGIC.len() {
+                bytes.len() as u64
+            } else {
+                declared_length.max(bytes.len() as u64)
+            };
+            self.check_size(&request, is_pdf, length)?;
         }
 
         self.health.record_success().await;
