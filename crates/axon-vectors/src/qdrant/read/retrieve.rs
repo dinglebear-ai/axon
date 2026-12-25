@@ -217,14 +217,16 @@ fn retrieve_visibility_filter(mut base: serde_json::Value) -> serde_json::Value 
 }
 
 /// Canonical-first URL candidate list: normalized, trailing-slash-trimmed,
-/// trailing-slash-appended, and the raw input — in that order, deduped.
+/// trailing-slash-appended, the canonical form indexing stores (no slash before
+/// a query), and the raw input — in that order, deduped.
 /// Ports legacy `retrieve_result`'s `canonical_first_url_candidates`.
 fn canonical_first_url_candidates(target: &str) -> Vec<String> {
     let normalized = axon_core::http::normalize_url(target).into_owned();
     let trimmed = normalized.trim_end_matches('/').to_string();
     let slashed = format!("{trimmed}/");
+    let canonical = axon_core::content::canonicalize_url(&normalized).unwrap_or_default();
     let mut out = Vec::new();
-    for variant in [normalized, trimmed, slashed, target.to_string()] {
+    for variant in [normalized, trimmed, slashed, canonical, target.to_string()] {
         if variant.is_empty() || out.contains(&variant) {
             continue;
         }
