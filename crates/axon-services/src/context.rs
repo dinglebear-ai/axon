@@ -93,6 +93,8 @@ impl Drop for QueueSummaryTask {
     }
 }
 
+/// Fewest sources that may build a generation at once. A higher
+/// `max-active-source-jobs` raises it.
 pub(crate) const GENERATION_WORK_ADMISSION: usize = 4;
 
 #[derive(Clone)]
