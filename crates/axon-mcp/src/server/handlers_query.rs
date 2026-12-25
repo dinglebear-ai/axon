@@ -188,6 +188,7 @@ impl AxonMcpServer {
             &service_context,
             &query,
             opts,
+            false,
             caller_auth_snapshot,
         )
         .await
@@ -449,3 +450,7 @@ impl AxonMcpServer {
         .await
     }
 }
+
+#[cfg(test)]
+#[path = "handlers_query_tests.rs"]
+mod tests;

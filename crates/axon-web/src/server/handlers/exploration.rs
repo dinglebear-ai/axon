@@ -330,6 +330,7 @@ pub(crate) async fn search(
         &state.service_context,
         query,
         search_options(&cfg, req.limit, req.offset, req.time_range.as_deref())?,
+        false,
         caller_auth_snapshot,
     )
     .await

@@ -59,6 +59,7 @@ pub async fn search_and_index_sources(
     service_context: &ServiceContext,
     query: &str,
     opts: SearchOptions,
+    auto_source: bool,
     auth_snapshot: Option<AuthSnapshot>,
 ) -> Result<SearchAndSourceIndexResult, SearchError> {
     let results = search_batch(cfg, &[query], opts, None).await?.results;
@@ -396,3 +397,7 @@ pub(crate) fn source_index_status_for_output<T>(
         "partial"
     }
 }
+
+#[cfg(test)]
+#[path = "search_crawl_tests.rs"]
+mod tests;

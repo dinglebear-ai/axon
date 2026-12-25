@@ -54,3 +54,57 @@ fn full_access_scope_caller_passes_mutates_if_elevation() {
 fn loopback_dev_with_no_auth_context_is_allowed() {
     assert!(require_mutates_if_write_scope(None).is_ok());
 }
+
+/// The mock SearXNG's only result is a private address, which indexing always
+/// rejects: a rejection proves that indexing ran without queueing a job.
+#[tokio::test]
+#[serial_test::serial]
+async fn search_indexes_results_only_when_auto_source_is_true() {
+    use crate::server::test_support::{EnvGuard, spawn_full_test_server_with_config, stop};
+    use axon_authz::http::AuthPolicy;
+
+    let _env = EnvGuard::set(None);
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let searxng = httpmock::MockServer::start_async().await;
+    searxng
+        .mock_async(|when, then| {
+            when.method(httpmock::Method::GET).path("/search");
+            then.status(200).json_body(json!({
+                "results": [{"url": "http://10.0.0.1/page", "title": "t", "content": "c"}]
+            }));
+        })
+        .await;
+    let cfg = Config {
+        searxng_url: searxng.base_url(),
+        ..Config::default()
+    };
+    let (base, shutdown, handle) =
+        spawn_full_test_server_with_config(AuthPolicy::LoopbackDev, cfg).await;
+    let client = reqwest::Client::new();
+    let search = async |body: serde_json::Value| -> serde_json::Value {
+        let response = client
+            .post(format!("{base}/v1/search"))
+            .json(&body)
+            .send()
+            .await
+            .expect("search request");
+        assert_eq!(response.status(), StatusCode::OK, "{body}");
+        response.json().await.expect("search response")
+    };
+
+    for body in [
+        json!({ "query": "q" }),
+        json!({ "query": "q", "auto_source": false }),
+    ] {
+        let data = search(body).await;
+        assert_eq!(data["results"].as_array().unwrap().len(), 1, "{data}");
+        assert_eq!(data["source_index_status"], "not_queued", "{data}");
+        assert_eq!(data["source_jobs"], json!([]));
+        assert_eq!(data["source_jobs_rejected"], json!([]));
+    }
+
+    let data = search(json!({ "query": "q", "auto_source": true })).await;
+    assert_eq!(data["source_jobs_rejected"][0]["kind"], "invalid_url");
+
+    stop(shutdown, handle).await;
+}

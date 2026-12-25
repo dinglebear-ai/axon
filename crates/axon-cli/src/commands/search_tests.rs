@@ -80,3 +80,37 @@ fn summarize_snippet_collapses_whitespace_and_truncates() {
 fn summarize_snippet_keeps_short_text() {
     assert_eq!(summarize_snippet("short\nsnippet"), "short snippet");
 }
+
+/// The mock SearXNG's only result is a private address, which indexing always
+/// rejects, so `--auto-source` reports that failure and queues nothing.
+#[tokio::test]
+async fn run_search_indexes_results_only_with_auto_source() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let searxng = httpmock::MockServer::start_async().await;
+    searxng
+        .mock_async(|when, then| {
+            when.method(httpmock::Method::GET).path("/search");
+            then.status(200).json_body(serde_json::json!({
+                "results": [{"url": "http://10.0.0.1/page", "title": "t", "content": "c"}]
+            }));
+        })
+        .await;
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let mut cfg = make_search_cfg("", "rust async");
+    cfg.searxng_url = searxng.base_url();
+    cfg.sqlite_path = tmp.path().join("jobs.db");
+    let ctx = ServiceContext::new(std::sync::Arc::new(cfg.clone()))
+        .await
+        .unwrap();
+
+    run_search(&cfg, &ctx)
+        .await
+        .expect("a plain search must not depend on indexing");
+
+    cfg.search_auto_source = true;
+    let err = run_search(&cfg, &ctx).await.unwrap_err();
+    assert!(
+        err.to_string().contains("no result URLs were queued"),
+        "got: {err}"
+    );
+}
