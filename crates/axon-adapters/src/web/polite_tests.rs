@@ -414,6 +414,93 @@ async fn a_redirect_to_an_excluded_host_never_contacts_it() {
     }
 }
 
+/// Finds that every page is a PDF, so that each one is fetched directly.
+struct FindsPdf;
+
+#[async_trait]
+impl RenderProvider for FindsPdf {
+    async fn render(&self, request: RenderRequest) -> Result<RenderedResource> {
+        let mut page = FakeAdapterProviders::new().render(request).await?;
+        page.metadata
+            .insert("web_content_type".into(), json!("application/pdf"));
+        Ok(page)
+    }
+
+    async fn capabilities(&self) -> Result<ProviderCapability> {
+        RenderProvider::capabilities(&FakeAdapterProviders::new()).await
+    }
+}
+
+fn pdf_adapter() -> WebSourceAdapter {
+    WebSourceAdapter::new(
+        Arc::new(HttpFetchProvider::new(HttpFetchConfig::default())),
+        Arc::new(FindsPdf),
+    )
+}
+
+#[tokio::test]
+async fn pdf_fetches_wait_their_turn_and_stop_with_the_site() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    for (status, delay) in [(429, 1), (404, 100)] {
+        let server = MockServer::start_async().await;
+        let asked = server
+            .mock_async(|when, then| {
+                when.any_request();
+                then.status(status);
+            })
+            .await;
+        let options = [("render_mode", json!("chrome")), ("delay_ms", json!(delay))];
+        let plan = plan(&server.url("/"), &options);
+        // The first is found during a render; the second is known by its name.
+        let urls = ["/ViewFile/12", "/agenda.pdf"].map(|path| server.url(path));
+        let started = Instant::now();
+
+        let acquired = pdf_adapter()
+            .acquire(&plan, &pages(&plan, &urls))
+            .await
+            .unwrap();
+
+        if status == 429 {
+            assert_eq!(asked.calls_async().await, 1);
+            assert_eq!(
+                codes(&acquired),
+                ["web.fetch.error_status", "web.site.refused"]
+            );
+        } else {
+            // One render and two fetches, with a pause before each fetch.
+            assert_eq!(asked.calls_async().await, 2);
+            assert!(started.elapsed() >= Duration::from_millis(2 * delay));
+        }
+    }
+}
+
+#[tokio::test]
+async fn pdf_fetches_never_follow_a_redirect_to_an_excluded_host() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let target = MockServer::start_async().await;
+    let contacted = target
+        .mock_async(|when, then| {
+            when.any_request();
+            then.status(200);
+        })
+        .await;
+    let site = redirecting_site(target.url("/agenda")).await.unwrap();
+    let options = [
+        ("render_mode", json!("chrome")),
+        ("exclude_hosts", json!(["127.0.0.1"])),
+    ];
+    let plan = plan(&site, &options);
+    let urls = ["/start", "/agenda.pdf"].map(|path| format!("{site}{path}"));
+
+    let acquired = pdf_adapter()
+        .acquire(&plan, &pages(&plan, &urls))
+        .await
+        .unwrap();
+
+    assert_eq!(contacted.calls_async().await, 0);
+    assert_eq!(codes(&acquired), ["web.fetch.excluded_host"; 2]);
+}
+
 #[tokio::test]
 async fn a_redirect_to_a_host_that_is_not_excluded_is_followed() {
     let (acquired, contacted) = read_redirecting_site(&[
