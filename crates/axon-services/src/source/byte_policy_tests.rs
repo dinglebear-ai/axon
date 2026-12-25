@@ -144,6 +144,21 @@ fn check(document: SourceDocument, expected: &Expected, context: &str) {
     }
 }
 
+async fn assert_unreadable_web_pdf(web: &WebSourceAdapter, plan: &SourcePlan) {
+    let manifest = web.discover(plan).await.unwrap();
+    let diff = FakeLedgerStore::new()
+        .diff_manifest(manifest)
+        .await
+        .unwrap();
+    let acquired = web.acquire(plan, &diff).await.unwrap();
+    assert!(acquired.fetched_items.is_empty());
+    let warnings = &acquired.header.warnings;
+    assert!(
+        warnings.iter().any(|w| w.code.starts_with("web.pdf.")),
+        "{warnings:?}"
+    );
+}
+
 #[tokio::test]
 async fn real_git_local_and_http_bytes_share_decoding_and_skip_policy() {
     for (name, bytes, expected) in fixtures() {
@@ -191,6 +206,12 @@ async fn real_git_local_and_http_bytes_share_decoding_and_skip_policy() {
         let mut options = MetadataMap::new();
         options.insert("render_mode".into(), "http".into());
         let web_plan = plan("https://example.test/payload", options);
+        if name == "pdf" {
+            // The web adapter reads PDFs, so a broken one is a typed warning.
+            assert_unreadable_web_pdf(&web, &web_plan).await;
+            assert!(renderer.calls().await.is_empty());
+            continue;
+        }
         check(
             normalized(&web, &web_plan, &bytes).await,
             &expected,
