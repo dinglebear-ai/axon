@@ -232,3 +232,44 @@ fn normalize_map_candidate_url_still_rejects_foreign_hosts() {
     assert!(normalize_map_candidate_url("https://evil.com/x", &scope, true).is_none());
     assert!(normalize_map_candidate_url("https://www.evil.com/x", &scope, true).is_none());
 }
+
+#[test]
+fn redact_urls_keeps_the_message_and_drops_credentials() {
+    assert_eq!(
+        redact_urls(
+            "error sending request for url (https://user:pw@example.com/a(b)?token=s3cret): dns error, see wss://host/x?k=v#f."
+        ),
+        "error sending request for url (https://example.com/a(b)?redacted): dns error, see wss://host/x?redacted."
+    );
+    assert_eq!(redact_urls("plain  message\n"), "plain  message\n");
+    assert_eq!(
+        redact_urls("failed “https://example.com/a"),
+        "failed “https://example.com/a"
+    );
+}
+
+/// Resolves through the real address guard, so no connection is ever opened.
+#[tokio::test]
+async fn address_guard_refusals_are_not_retryable_but_connection_failures_are() {
+    let port = {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.local_addr().unwrap().port()
+    };
+    let send = async |allow_loopback| {
+        let _loopback = axon_core::http::LoopbackGuard::set(allow_loopback);
+        axon_core::http::build_ssrf_guarded_client_builder(None)
+            .build()
+            .unwrap()
+            .get(format!("http://localhost:{port}/"))
+            .send()
+            .await
+            .expect_err("nothing listens there")
+    };
+
+    let refused_by_guard = send(false).await;
+    assert!(describe_error(&refused_by_guard).contains("SSRF"));
+    assert!(!is_retryable_transport_error(&refused_by_guard));
+
+    let connection_refused = send(true).await;
+    assert!(is_retryable_transport_error(&connection_refused));
+}

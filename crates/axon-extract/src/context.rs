@@ -69,7 +69,7 @@ impl VerticalContext {
         ))
     }
 
-    /// Browser User-Agent for HTML scraping — clean Firefox UA, no bot tokens.
+    /// Browser User-Agent for HTML scraping — clean Chrome UA, no bot tokens.
     /// Use for verticals that scrape public HTML pages (Amazon, eBay, YouTube).
     pub fn ua(&self) -> &str {
         self.user_agent.as_deref().unwrap_or_else(|| axon_ua())

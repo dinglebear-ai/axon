@@ -17,6 +17,7 @@ fn accepts_every_documented_option_with_a_good_value() {
         ("max_depth", json!(10)),
         ("include_subdomains", json!(false)),
         ("respect_robots", json!(true)),
+        ("delay_ms", json!(1500)),
         ("render_mode", json!("http")),
         ("render_mode", json!("chrome")),
         ("render_mode", json!("auto_switch")),
@@ -29,6 +30,7 @@ fn accepts_every_documented_option_with_a_good_value() {
         ("url_whitelist", json!(["/docs", "/blog"])),
         ("url_whitelist", json!([])),
         ("url_blacklist", json!(["/private"])),
+        ("exclude_hosts", json!(["bonfirehub.com", "Example.ORG."])),
         ("etag_conditional", json!(true)),
         ("cache_policy", json!("bypass")),
         ("cache_policy", json!("use")),
@@ -86,6 +88,7 @@ fn rejects_negative_integer_options() {
         "max_llms_txt_urls",
         "sitemap_since_days",
         "min_markdown_chars",
+        "delay_ms",
     ] {
         let values = single(key, json!(-1));
         let err = validate(&values).expect_err(&format!("negative {key} must fail"));
@@ -244,4 +247,21 @@ fn accepts_full_documented_option_set_together() {
     );
 
     assert!(validate(&values).is_ok());
+}
+
+#[test]
+fn exclude_hosts_accepts_only_host_names() {
+    for bad in [
+        json!("bonfirehub.com"),
+        json!([1]),
+        json!([""]),
+        json!(["https://bonfirehub.com"]),
+        json!(["bonfirehub.com/path"]),
+        json!(["bonfirehub.com:443"]),
+        json!(["*.bonfirehub.com"]),
+        json!([".bonfirehub.com"]),
+    ] {
+        let values = single("exclude_hosts", bad.clone());
+        assert!(validate(&values).is_err(), "{bad}");
+    }
 }

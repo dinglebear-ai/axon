@@ -10,13 +10,16 @@
 //! on this path.
 
 mod acquire;
-mod binary;
+pub(crate) mod binary;
 mod fetch;
 mod manifest_items;
 mod metadata;
-mod options;
+pub(crate) mod options;
+pub(crate) mod pdf;
+mod polite;
 mod render;
 mod retained_policy;
+mod scrape;
 mod site_discovery;
 mod stage_header;
 use self::stage_header::stage_header;
@@ -29,7 +32,6 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use axon_api::source::*;
-use uuid::Uuid;
 
 use crate::adapter::{
     AcquisitionProgressSink, AcquisitionStreamSink, GeneratedArchive, Result, ReusePolicy,
@@ -56,11 +58,36 @@ const ADAPTER_NAME: &str = "web";
 pub struct WebSourceAdapter {
     fetch: Arc<dyn FetchProvider>,
     render: Arc<dyn RenderProvider>,
+    polite_hosts: polite::PoliteHosts,
 }
 
 impl WebSourceAdapter {
     pub fn new(fetch: Arc<dyn FetchProvider>, render: Arc<dyn RenderProvider>) -> Self {
-        Self { fetch, render }
+        Self {
+            fetch,
+            render,
+            polite_hosts: polite::PoliteHosts::default(),
+        }
+    }
+
+    /// The providers this plan must use for every request.
+    fn providers(
+        &self,
+        plan: &SourcePlan,
+        discovering: bool,
+    ) -> (Arc<dyn FetchProvider>, Arc<dyn RenderProvider>) {
+        let values = &plan.route.validated_options.values;
+        if !polite::needed(values) {
+            return (self.fetch.clone(), self.render.clone());
+        }
+        let provider = Arc::new(polite::PoliteProvider::new(
+            self.fetch.clone(),
+            self.render.clone(),
+            self.polite_hosts.clone(),
+            values,
+            discovering.then_some(plan.route.source.canonical_uri.as_str()),
+        ));
+        (provider.clone(), provider)
     }
 
     /// Construct the standalone read-only web adapter from runtime config.
@@ -78,59 +105,9 @@ impl WebSourceAdapter {
                 max_concurrent_pages: Some(cfg.render_provider_concurrency),
                 chrome_remote_url: cfg.chrome_remote_url.clone(),
                 default_timeout_ms: cfg.request_timeout_ms,
+                network_idle_timeout_secs: Some(cfg.chrome_network_idle_timeout_secs),
             }));
         Self::new(fetch, render)
-    }
-
-    /// Execute the canonical Page-scope acquisition prefix without publication.
-    /// This is the retained read-only `scrape` projection: no ledger, vectors,
-    /// graph, or artifacts are written by the adapter.
-    pub async fn scrape_document(&self, plan: &SourcePlan) -> Result<SourceDocument> {
-        if plan.route.scope != SourceScope::Page {
-            return Err(ApiError::new(
-                "adapter.web.scrape_scope",
-                ErrorStage::Planning,
-                "scrape projection requires web page scope",
-            ));
-        }
-        let manifest = self.discover(plan).await?;
-        let items = manifest.items;
-        let added = items.len() as u64;
-        let next_generation = SourceGenerationId::from(format!("gen_scrape_{}", Uuid::new_v4()));
-        let diff = SourceManifestDiff {
-            header: stage_header(
-                plan.job_id,
-                "web_scrape_diff",
-                PipelinePhase::Diffing,
-                items.len(),
-            ),
-            source_id: plan.route.source.source_id.clone(),
-            previous_generation: None,
-            next_generation,
-            added: items,
-            modified: Vec::new(),
-            removed: Vec::new(),
-            unchanged: Vec::new(),
-            skipped: Vec::new(),
-            failed: Vec::new(),
-            counts: DiffCounts {
-                added,
-                modified: 0,
-                removed: 0,
-                unchanged: 0,
-                skipped: 0,
-                failed: 0,
-            },
-        };
-        let acquisition = self.acquire(plan, &diff).await?;
-        let normalized = self.normalize(plan, acquisition).await?;
-        normalized.data.into_iter().next().ok_or_else(|| {
-            ApiError::new(
-                "adapter.web.scrape_empty",
-                ErrorStage::Normalizing,
-                "web page acquisition produced no document",
-            )
-        })
     }
 
     async fn acquire_internal(
@@ -159,14 +136,9 @@ impl WebSourceAdapter {
             .chain(diff.modified.iter())
             .cloned()
             .collect();
-        let outcome = acquire::acquire_changed_items(
-            plan,
-            &manifest_items,
-            self.fetch.clone(),
-            self.render.clone(),
-            progress,
-        )
-        .await?;
+        let (fetch, render) = self.providers(plan, false);
+        let outcome =
+            acquire::acquire_changed_items(plan, &manifest_items, fetch, render, progress).await?;
 
         let mut header = stage_header(
             plan.job_id,
@@ -216,33 +188,23 @@ impl SourceAdapter for WebSourceAdapter {
         } else {
             InventoryCompleteness::Partial
         };
+        let (fetch, render) = self.providers(plan, true);
         let (items, discovery_metadata) = match plan.route.scope {
             SourceScope::Map => {
                 if plan.route.validated_options.values.contains_key("map_urls") {
                     (map_urls_manifest_items(plan)?, MetadataMap::new())
                 } else {
-                    let discovery = site_discovery::manifest_items(
-                        plan,
-                        false,
-                        self.fetch.clone(),
-                        self.render.clone(),
-                    )
-                    .await?;
+                    let discovery =
+                        site_discovery::manifest_items(plan, false, fetch, render).await?;
                     (discovery.items, discovery.metadata)
                 }
             }
             SourceScope::Page => (
-                vec![page_manifest_item(plan, self.fetch.as_ref()).await?],
+                vec![page_manifest_item(plan, fetch.as_ref()).await?],
                 MetadataMap::new(),
             ),
             _ => {
-                let discovery = site_discovery::manifest_items(
-                    plan,
-                    true,
-                    self.fetch.clone(),
-                    self.render.clone(),
-                )
-                .await?;
+                let discovery = site_discovery::manifest_items(plan, true, fetch, render).await?;
                 (discovery.items, discovery.metadata)
             }
         };
@@ -346,11 +308,12 @@ impl SourceAdapter for WebSourceAdapter {
                     .await
             }
         }
+        let (fetch, render) = self.providers(plan, false);
         acquire::acquire_changed_items_streaming(
             plan,
             &manifest_items,
-            self.fetch.clone(),
-            self.render.clone(),
+            fetch,
+            render,
             progress,
             &Sink {
                 plan,

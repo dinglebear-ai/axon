@@ -323,13 +323,26 @@ fn outcome_from_result(result: SourceResult) -> Result<UnifiedJobOutcome, ApiErr
             Ok(UnifiedJobOutcome::completed_degraded(counts).with_result_json(result_json))
         }
         _ => {
-            let detail = result
+            let cause = result
                 .warnings
                 .first()
-                .map(|warning| warning.message.clone())
-                .or_else(|| result.errors.first().map(|error| error.message.clone()))
-                .unwrap_or_else(|| format!("source indexing ended in status {:?}", result.status));
-            Err(source_error(detail))
+                .map(|warning| (&warning.code, &warning.message, warning.retryable))
+                .or_else(|| {
+                    let error = result.errors.first()?;
+                    Some((&error.code, &error.message, error.retryable))
+                });
+            let Some((code, message, retryable)) = cause else {
+                return Err(source_error(format!(
+                    "source indexing ended in status {:?}",
+                    result.status
+                )));
+            };
+            let mut error = source_error(message);
+            // `cause` is the one detail the job store persists.
+            let cause = format!("{code}: {}", error.message);
+            error.details.insert("cause".into(), cause);
+            error.retryable = retryable;
+            Err(error)
         }
     }
 }
@@ -353,3 +366,7 @@ fn source_error(message: impl Into<String>) -> ApiError {
 #[cfg(test)]
 #[path = "source_runner_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "source_runner_limit_tests.rs"]
+mod limit_tests;

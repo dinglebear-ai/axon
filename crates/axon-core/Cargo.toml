@@ -45,7 +45,7 @@ tempfile = "3"
 thiserror = "2"
 # The members of spider's `basic` feature, without `disk_native_tls`: its SQLite
 # link cache pins sqlx 0.8, which cannot use a patched SQLite (RUSTSEC-2026-0459).
-spider = { version = "2", default-features = false, features = [
+spider = { version = "2.54.10", default-features = false, features = [
   "sync",
   "cookies",
   "encoding",

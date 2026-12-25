@@ -97,6 +97,26 @@ pub(super) fn cache_policy(values: &MetadataMap) -> CachePolicy {
         })
 }
 
+pub(super) fn respect_robots(values: &MetadataMap) -> bool {
+    bool_option(values, "respect_robots").unwrap_or(false)
+}
+
+/// `delay_ms`: the shortest pause between two requests to one host.
+pub(super) fn delay(values: &MetadataMap) -> std::time::Duration {
+    std::time::Duration::from_millis(
+        values
+            .get("delay_ms")
+            .and_then(Value::as_u64)
+            .unwrap_or_default(),
+    )
+}
+
+/// `exclude_hosts`: hosts, with their subdomains, that must never be contacted.
+/// Providers read the same key from their request metadata.
+pub(crate) fn exclude_hosts(values: &MetadataMap) -> Vec<String> {
+    string_array_option(values, "exclude_hosts")
+}
+
 fn vertical_cache_ttl_secs(values: &MetadataMap) -> Option<std::collections::HashMap<String, u64>> {
     values
         .get("vertical_cache_ttl_secs")
@@ -141,6 +161,7 @@ pub(super) fn render_metadata(values: &MetadataMap) -> MetadataMap {
         "chrome_screenshot",
         "format",
         "output_dir",
+        "user_agent",
     ];
     MetadataMap(
         KEYS.iter()

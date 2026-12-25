@@ -16,8 +16,10 @@
 //! - `Chrome` — a single [`RenderProvider::render`] call in Chrome mode.
 //! - `AutoSwitch` — render in `Http` mode first (this is the "fetch" step);
 //!   if the resulting markdown is thin (`< min_markdown_chars`), re-render in
-//!   `Chrome` mode and keep that result. A failed Chrome re-render falls back
-//!   to keeping the original HTTP render, logs a warning, and records a
+//!   `Chrome` mode and keep that result. A page that answers with an error
+//!   status fails at once and is never retried in Chrome. A Chrome re-render
+//!   that fails or returns less content falls back to the original HTTP
+//!   render, logs a warning, and records a
 //!   [`SourceWarning`] so the degradation is visible to the caller rather
 //!   than silently swallowed (mirrors the documented auto-switch gotcha:
 //!   "Chrome requires a running Chrome instance — if none is available, the
@@ -48,13 +50,14 @@ use std::time::{Duration, Instant};
 
 use crate::adapter::{AcquisitionProgress, AcquisitionProgressSink, Result};
 use crate::boundary::{FetchProvider, RenderProvider};
+use crate::web_engine::engine::url_utils::{redact_urls, sanitize_url_for_reporting};
 
 #[cfg(test)]
 use super::binary::reject_binary_rendered_payload;
-use super::binary::uri_has_pdf_path;
-use super::fetch::acquire_via_fetch;
+use super::binary::{BINARY_PAYLOAD, uri_has_pdf_path};
 #[cfg(test)]
 use super::fetch::build_fetch_request;
+use super::fetch::{acquire_via_fetch, page_error};
 use super::options::{
     auto_dispatch_skip, automation_script_ref, cache_policy, effective_render_mode, headers,
     min_markdown_chars, render_metadata, user_agent, verticals_enabled, warc_path,
@@ -63,8 +66,8 @@ use super::render::{acquire_via_auto_switch, acquired_from_rendered, build_rende
 use super::vertical::{VerticalAcquire, VerticalOptions};
 
 pub(super) fn sanitize_provider_error(mut error: ApiError, raw_uri: &str) -> ApiError {
-    let report_uri = crate::web_engine::engine::url_utils::sanitize_url_for_reporting(raw_uri);
-    error.message = format!("provider request failed for {report_uri}: {}", error.code);
+    let report_uri = sanitize_url_for_reporting(raw_uri);
+    error.message = redact_urls(&error.message);
     error.details.clear();
     error.details.insert("uri".to_string(), report_uri);
     error
@@ -393,16 +396,16 @@ fn resolve_item_outcome(
             item
         }
         Err(err) => {
-            let report_uri =
-                crate::web_engine::engine::url_utils::sanitize_url_for_reporting(canonical_uri);
+            let report_uri = sanitize_url_for_reporting(canonical_uri);
+            let cause = redact_urls(&err.message);
             log_warn(&format!(
-                "web acquire_item_failed uri={report_uri} code={}",
+                "web acquire_item_failed uri={report_uri} code={} error={cause}",
                 err.code
             ));
             warnings.push(SourceWarning {
                 code: err.code.to_string(),
                 severity: Severity::Warning,
-                message: format!("failed to acquire {report_uri}: {}", err.code),
+                message: format!("failed to acquire {report_uri}: {cause}"),
                 source_item_key: Some(source_item_key),
                 retryable: err.retryable,
             });
@@ -418,8 +421,7 @@ async fn acquire_item(
     opts: &AcquireOptions,
 ) -> Result<AcquiredItem> {
     axon_core::http::validate_url(&item.canonical_uri).map_err(|err| {
-        let report_uri =
-            crate::web_engine::engine::url_utils::sanitize_url_for_reporting(&item.canonical_uri);
+        let report_uri = sanitize_url_for_reporting(&item.canonical_uri);
         ApiError::new(
             "web.acquire.invalid_uri",
             ErrorStage::Resolving,
@@ -441,42 +443,33 @@ async fn acquire_item(
     }
 
     if uri_has_pdf_path(&item.canonical_uri) {
-        let fetched = acquire_via_fetch(fetch, item, opts.cache_policy, &opts.headers).await?;
-        let fetched = fetched.map(|mut acquired| {
-            acquired.metadata.insert(
-                "web_render_bypass_reason".to_string(),
-                serde_json::json!("pdf_uri"),
-            );
-            acquired
-        });
-        return Ok(AcquiredItem {
-            item: fetched,
-            warnings,
-        });
+        return acquire_unrendered(fetch, item, opts, Some("pdf_uri"), warnings).await;
     }
 
-    match opts.mode {
-        RenderMode::Http => {
-            let fetched = acquire_via_fetch(fetch, item, opts.cache_policy, &opts.headers).await?;
-            Ok(AcquiredItem {
-                item: fetched,
+    // A direct fetch does send the headers.
+    let unrendered_warnings = warnings.clone();
+    if opts.mode != RenderMode::Http && !opts.headers.is_empty() {
+        let warning = headers_not_sent_warning(item);
+        log_warn(&warning.message);
+        warnings.push(warning);
+    }
+
+    let rendered = match opts.mode {
+        RenderMode::Http => return acquire_unrendered(fetch, item, opts, None, warnings).await,
+        RenderMode::Chrome => render
+            .render(build_render_request(
+                item,
+                RenderMode::Chrome,
+                opts.automation_script.clone(),
+                opts.render_metadata.clone(),
+            ))
+            .await
+            .map_err(|error| page_error(item, error))
+            .and_then(|rendered| acquired_from_rendered(item, rendered, "chrome_render"))
+            .map(|acquired| AcquiredItem {
+                item: Some(acquired),
                 warnings,
-            })
-        }
-        RenderMode::Chrome => {
-            let rendered = render
-                .render(build_render_request(
-                    item,
-                    RenderMode::Chrome,
-                    opts.automation_script.clone(),
-                    opts.render_metadata.clone(),
-                ))
-                .await?;
-            Ok(AcquiredItem {
-                item: Some(acquired_from_rendered(item, rendered, "chrome_render")?),
-                warnings,
-            })
-        }
+            }),
         RenderMode::AutoSwitch => {
             acquire_via_auto_switch(
                 render,
@@ -488,7 +481,53 @@ async fn acquire_item(
             )
             .await
         }
+    };
+    match rendered {
+        // The URL did not look like a PDF, but the response was binary.
+        Err(error) if error.code.to_string() == BINARY_PAYLOAD => {
+            acquire_unrendered(
+                fetch,
+                item,
+                opts,
+                Some("binary_response"),
+                unrendered_warnings,
+            )
+            .await
+        }
+        rendered => rendered,
     }
+}
+
+/// A renderer would send the headers to every host a page touches, so renders
+/// go without them. The message never names a header or its value.
+fn headers_not_sent_warning(item: &ManifestItem) -> SourceWarning {
+    SourceWarning {
+        code: "web.render.headers_not_sent".to_string(),
+        severity: Severity::Warning,
+        message: "custom request headers were not sent, because a rendered page could pass them \
+                  to other sites; use the http render mode to send them"
+            .to_string(),
+        source_item_key: Some(item.source_item_key.clone()),
+        retryable: false,
+    }
+}
+
+async fn acquire_unrendered(
+    fetch: &dyn FetchProvider,
+    item: &ManifestItem,
+    opts: &AcquireOptions,
+    bypass_reason: Option<&str>,
+    mut warnings: Vec<SourceWarning>,
+) -> Result<AcquiredItem> {
+    let mut item =
+        acquire_via_fetch(fetch, item, opts.cache_policy, &opts.headers, &mut warnings).await?;
+    if let (Some(acquired), Some(reason)) = (item.as_mut(), bypass_reason) {
+        acquired.metadata.insert(
+            "web_render_bypass_reason".to_string(),
+            serde_json::json!(reason),
+        );
+    }
+    Ok(AcquiredItem { item, warnings })
 }
 
 /// `Http`-mode acquisition. A conditional `304 Not Modified` returns a

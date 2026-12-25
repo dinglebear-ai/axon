@@ -423,6 +423,18 @@ fn test_timeout_none_uses_spider_default() {
 // build_scrape_website — config-to-Spider mapping
 
 #[test]
+fn single_page_reads_use_the_spider_cache_only_when_asked() {
+    for cache_http_only in [false, true] {
+        let cfg = Config {
+            cache_http_only,
+            ..Config::default()
+        };
+        let website = build_scrape_website(&cfg, "https://example.com").expect("website config");
+        assert_eq!(website.configuration.cache, cache_http_only);
+    }
+}
+
+#[test]
 fn test_build_scrape_website_sets_limit_one() {
     let cfg = Config::default();
     let website = build_scrape_website(&cfg, "https://example.com")
@@ -718,4 +730,74 @@ async fn test_apply_automation_scripts_applies_valid_script_on_chrome_mode() {
         .await
         .expect("a valid automation script on chrome mode must apply cleanly");
     assert!(website.configuration.automation_scripts.is_some());
+}
+
+fn dead_chrome_cfg() -> Config {
+    Config {
+        render_mode: RenderMode::Chrome,
+        fetch_retries: 0,
+        ..Config::default()
+    }
+}
+
+/// Point the crawl at a refused socket, with Spider's ~40s of redials turned off.
+#[allow(unsafe_code)]
+fn use_dead_chrome(website: &mut Website) {
+    static NO_REDIALS: std::sync::Once = std::sync::Once::new();
+    // SAFETY: runs once, and only Spider reads this test-only variable.
+    NO_REDIALS.call_once(|| unsafe { std::env::set_var("SPIDER_CHROME_SINGLE_RETRIES", "0") });
+    website.with_chrome_connection(Some("ws://127.0.0.1:1/devtools/browser/dead".into()));
+}
+
+async fn plain_page(server: &MockServer) -> httpmock::Mock<'_> {
+    server
+        .mock_async(|when, then| {
+            when.method(GET).path("/page");
+            then.status(200)
+                .header("content-type", "text/html")
+                .body("<html><body>plain http</body></html>");
+        })
+        .await
+}
+
+#[tokio::test]
+async fn chrome_mode_never_replaces_a_missing_render_with_a_direct_get() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = MockServer::start_async().await;
+    let page = plain_page(&server).await;
+    let url = format!("{}/page", server.base_url());
+    let cfg = dead_chrome_cfg();
+    // The production blacklist blocks loopback, so the crawl yields no page.
+    let mut website = build_scrape_website(&cfg, &url).unwrap();
+    use_dead_chrome(&mut website);
+
+    let error = fetch_single_page(&cfg, &mut website, &url)
+        .await
+        .expect_err("no Chrome render must be an error");
+
+    assert!(
+        error.to_string().contains("Chrome did not render"),
+        "{error}"
+    );
+    page.assert_calls_async(0).await;
+}
+
+#[tokio::test]
+async fn chrome_mode_rejects_a_page_spider_fetched_over_http() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = MockServer::start_async().await;
+    let _page = plain_page(&server).await;
+    let url = format!("{}/page", server.base_url());
+    let mut website = Website::new(&url);
+    website.with_limit(1);
+    use_dead_chrome(&mut website);
+
+    let error = fetch_single_page(&dead_chrome_cfg(), &mut website, &url)
+        .await
+        .expect_err("Spider's HTTP fallback must not pass as a Chrome render");
+
+    assert!(
+        error.to_string().contains("Chrome did not render"),
+        "{error}"
+    );
 }

@@ -916,6 +916,9 @@ jobs:
         run: |
           mkdir -p apps/web/out
           echo "AXON_ALLOW_FALLBACK_WEB_ASSETS=1" >> "$GITHUB_ENV"
+      # pdftotext, which the web adapter's PDF tests run.
+      - name: install poppler-utils
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
       - name: cargo nextest
         run: cargo nextest run --workspace --locked --features test-helpers
 

@@ -376,6 +376,30 @@ async fn from_config_falls_back_to_default_embedding_identity_when_tei_unreachab
     );
 }
 
+/// Each running source holds one of these slots until it publishes, so fewer
+/// slots than `max-active-source-jobs` would cap the crawl below the setting.
+#[tokio::test]
+async fn generation_slots_follow_the_source_job_limit() {
+    for (limit, slots) in [(1, 4), (4, 4), (32, 32)] {
+        let mut cfg = Config::test_default();
+        cfg.tei_url = "http://127.0.0.1:1".to_string();
+        cfg.source_job_concurrency_limit = limit;
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .expect("pool");
+        axon_jobs::migrations::apply_all_migrations(&pool)
+            .await
+            .expect("shared runtime migrations");
+        let jobs: Arc<dyn JobStore> = Arc::new(FakeJobWatchStore::new());
+        let runtime = TargetLocalSourceRuntime::from_config(&cfg, jobs, pool)
+            .await
+            .expect("production runtime");
+        assert_eq!(runtime.generation_work_slots.available_permits(), slots);
+    }
+}
+
 #[tokio::test]
 async fn runtime_embedding_cache_respects_enabled_and_disabled_configuration() {
     for (cache_enabled, expected_embed_calls, expected_cache_rows) in

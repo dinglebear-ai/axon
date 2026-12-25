@@ -19,16 +19,16 @@ fn rejected_oversized_owner_does_not_consume_registry_admission() {
     oversized.source = SourceId::new("x".repeat(MAX_OWNER_BYTES as usize));
     assert!(register(root.path(), &oversized).is_err());
     assert!(entries(root.path()).unwrap().is_empty());
-    for index in 0..4 {
+    for index in 0..MAX_REGISTERED_ATTEMPTS as u32 {
         register(root.path(), &owner(index)).unwrap();
     }
-    assert_eq!(entries(root.path()).unwrap().len(), 4);
+    assert_eq!(entries(root.path()).unwrap().len(), MAX_REGISTERED_ATTEMPTS);
 }
 
 #[test]
 fn registration_is_scoped_private_bounded_and_never_reuses_an_attempt() {
     let root = tempfile::tempdir().unwrap();
-    for index in 0..4 {
+    for index in 0..MAX_REGISTERED_ATTEMPTS as u32 {
         let owner = owner(index);
         let path = register(root.path(), &owner).unwrap();
         assert_eq!(
@@ -37,8 +37,8 @@ fn registration_is_scoped_private_bounded_and_never_reuses_an_attempt() {
         );
         assert!(register(root.path(), &owner).is_err());
     }
-    assert!(register(root.path(), &owner(5)).is_err());
-    assert_eq!(entries(root.path()).unwrap().len(), 4);
+    assert!(register(root.path(), &owner(MAX_REGISTERED_ATTEMPTS as u32)).is_err());
+    assert_eq!(entries(root.path()).unwrap().len(), MAX_REGISTERED_ATTEMPTS);
 }
 
 fn source() -> SourceSummary {

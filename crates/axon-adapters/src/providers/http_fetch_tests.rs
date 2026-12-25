@@ -213,11 +213,58 @@ fn default_fetch_provider_has_a_finite_response_limit() {
     );
 }
 
+#[tokio::test]
+async fn pdfs_may_exceed_the_page_size_cap_but_not_an_explicit_request_cap() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = MockServer::start_async().await;
+    for (path, content_type, start) in [
+        ("/minutes.pdf", "application/octet-stream", ""),
+        ("/ViewFile/12", "application/pdf", ""),
+        ("/download/12", "application/octet-stream", "%PDF-1.7"),
+        ("/page", "text/html", ""),
+    ] {
+        let mut body = start.as_bytes().to_vec();
+        body.resize(2048, b'x');
+        server
+            .mock_async(|when, then| {
+                when.method(GET).path(path);
+                then.status(200)
+                    .header("content-type", content_type)
+                    .body(body);
+            })
+            .await;
+    }
+    server
+        .mock_async(|when, then| {
+            when.method(GET).path("/latest");
+            then.status(302).header("location", "/minutes.pdf");
+        })
+        .await;
+    let provider = HttpFetchProvider::new(HttpFetchConfig {
+        max_bytes: Some(1024),
+        ..HttpFetchConfig::default()
+    });
+    let url = |path: &str| format!("{}{path}", server.base_url());
+
+    for path in ["/minutes.pdf", "/ViewFile/12", "/download/12", "/latest"] {
+        let fetched = provider.fetch(request(url(path))).await.expect(path);
+        assert_eq!(fetched.bytes, Some(2048));
+    }
+    let capped = ["/minutes.pdf", "/download/12", "/latest"].map(|path| FetchRequest {
+        max_bytes: Some(1024),
+        ..request(url(path))
+    });
+    for request in capped.into_iter().chain([request(url("/page"))]) {
+        let error = provider.fetch(request).await.expect_err("over the cap");
+        assert_eq!(error.code.to_string(), "fetch.response_too_large");
+    }
+}
+
 #[test]
 fn explicit_unlimited_config_still_has_a_hard_transport_ceiling() {
     let provider = provider(Duration::from_secs(1));
     assert_eq!(
-        provider.effective_max_bytes(&request("https://example.com".into())),
+        provider.effective_max_bytes(&request("https://example.com".into()), false),
         DEFAULT_MAX_RESPONSE_BYTES
     );
 }
@@ -381,6 +428,7 @@ async fn fetch_timeout_marks_provider_degraded() {
         .await
         .expect_err("a client-side timeout must surface as an error");
     assert_eq!(err.code.to_string(), "fetch.timeout");
+    assert!(err.retryable);
 
     let capability = provider.capabilities().await.expect("capabilities");
     assert_eq!(capability.health, HealthStatus::Degraded);
@@ -479,4 +527,57 @@ async fn a_successful_fetch_recovers_a_previously_cooling_provider() {
     let recovered = provider.capabilities().await.expect("capabilities");
     assert_eq!(recovered.health, HealthStatus::Healthy);
     assert!(recovered.cooldown_until.is_none());
+}
+
+/// Bind and drop a listener so the returned loopback address refuses connections.
+fn closed_port_url() -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    format!("http://{}", listener.local_addr().unwrap())
+}
+
+#[tokio::test]
+async fn refused_connection_reports_the_cause_without_the_query_string() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let err = provider(Duration::from_secs(5))
+        .fetch(request(format!("{}/page?token=secret", closed_port_url())))
+        .await
+        .expect_err("a closed port must fail");
+
+    assert_eq!(err.code.to_string(), "fetch.transport");
+    assert!(
+        err.message.to_lowercase().contains("connection refused"),
+        "{}",
+        err.message
+    );
+    assert!(!err.message.contains("secret"), "{}", err.message);
+    assert!(err.retryable, "connection failures are transient");
+}
+
+#[tokio::test]
+async fn truncated_body_reports_the_cause_without_the_query_string() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut request = [0_u8; 2048];
+        let _ = stream.read(&mut request).await.unwrap();
+        stream
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nshort")
+            .await
+            .unwrap();
+    });
+
+    let err = provider(Duration::from_secs(5))
+        .fetch(request(format!("http://{address}/page?token=secret")))
+        .await
+        .expect_err("a truncated body must fail");
+    server.await.unwrap();
+
+    assert_eq!(err.code.to_string(), "fetch.body_read");
+    assert!(err.retryable);
+    assert!(err.message.contains("end of file"), "{}", err.message);
+    assert!(!err.message.contains("secret"), "{}", err.message);
 }

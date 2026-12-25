@@ -46,6 +46,9 @@ fn insert_discovery_options(
         "respect_robots".to_string(),
         serde_json::json!(cfg.respect_robots),
     );
+    if cfg.delay_ms > 0 {
+        options.insert("delay_ms".to_string(), serde_json::json!(cfg.delay_ms));
+    }
     options.insert(
         "discover_sitemaps".to_string(),
         serde_json::json!(cfg.discover_sitemaps),

@@ -2,7 +2,8 @@
 //!
 //! Mirrors the "Web Adapter" required-options table in
 //! `docs/pipeline-unification/sources/adapter-scopes.md` (lines 188-210):
-//! `max_pages`, `max_depth`, `include_subdomains`, `respect_robots`, `render_mode`, `headers`,
+//! `max_pages`, `max_depth`, `include_subdomains`, `respect_robots`, `delay_ms`,
+//! `render_mode`, `headers`,
 //! `discover_sitemaps`, `discover_llms_txt`, `max_llms_txt_urls`,
 //! `max_sitemaps`, `sitemap_since_days`,
 //! `url_whitelist`, `url_blacklist`, `etag_conditional`, `cache_policy`,
@@ -46,7 +47,7 @@ pub(crate) fn validate(values: &MetadataMap) -> Result<(), ApiError> {
 fn validate_option(key: &str, value: &Value) -> Result<(), ApiError> {
     match key {
         "max_pages" | "max_depth" | "max_sitemaps" | "max_llms_txt_urls" | "sitemap_since_days"
-        | "min_markdown_chars" => expect_non_negative_integer(key, value),
+        | "min_markdown_chars" | "delay_ms" => expect_non_negative_integer(key, value),
         "include_subdomains" | "respect_robots" | "discover_sitemaps" | "discover_llms_txt"
         | "etag_conditional" | "drop_thin_markdown" | "verticals_enabled" | "cache_http_only"
         | "normalize" | "block_assets" | "chrome_screenshot" | "sitemap_only" => {
@@ -58,6 +59,7 @@ fn validate_option(key: &str, value: &Value) -> Result<(), ApiError> {
         "vertical_cache_ttl_secs" => expect_non_negative_integer_map(key, value),
         "path_budgets" => expect_non_negative_integer_map(key, value),
         "url_whitelist" | "url_blacklist" | "auto_dispatch_skip" => expect_string_array(key, value),
+        "exclude_hosts" => expect_host_names(key, value),
         "warc_path"
         | "automation_script"
         | "user_agent"
@@ -145,8 +147,8 @@ fn expect_bool(key: &str, value: &Value) -> Result<(), ApiError> {
 }
 
 /// `max_pages`/`max_depth`/`max_sitemaps`/`max_llms_txt_urls`/
-/// `sitemap_since_days`/`min_markdown_chars` are all documented as plain
-/// (non-negative) integers
+/// `sitemap_since_days`/`min_markdown_chars`/`delay_ms` are all documented as
+/// plain (non-negative) integers
 /// with no fixed upper bound of their own — the doc calls them "hard caps",
 /// not range-limited fields — so this only rejects negative numbers,
 /// non-integers, and non-numbers.
@@ -194,6 +196,31 @@ fn expect_string_array(key: &str, value: &Value) -> Result<(), ApiError> {
         }
     }
     Ok(())
+}
+
+/// Bare host names only: a scheme, port, path or wildcard would never match, and
+/// the caller would believe the host is excluded.
+fn expect_host_names(key: &str, value: &Value) -> Result<(), ApiError> {
+    expect_string_array(key, value)?;
+    let is_host = |name: &str| {
+        name.strip_suffix('.')
+            .unwrap_or(name)
+            .split('.')
+            .all(|label| {
+                !label.is_empty()
+                    && label
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+            })
+    };
+    let names = value.as_array().into_iter().flatten();
+    match names.filter_map(Value::as_str).find(|name| !is_host(name)) {
+        Some(name) => Err(invalid_option(
+            key,
+            &format!("`{name}` must be a host name such as example.com"),
+        )),
+        None => Ok(()),
+    }
 }
 
 fn expect_nonempty_string(key: &str, value: &Value) -> Result<(), ApiError> {

@@ -56,12 +56,13 @@ fn manifest_limit_applies_to_map_items_after_sort_and_dedup() {
 
     let items = finalize_items(
         vec![
-            item("https://example.com/docs/z"),
+            item("https://example.com/zeta"),
             item("https://example.com/docs/a"),
             item("https://example.com/docs/a"),
             item("https://example.com/docs/m"),
         ],
         2,
+        None,
     );
 
     assert_eq!(items.len(), 2);
@@ -105,6 +106,7 @@ fn finalization_does_not_guess_that_independently_discovered_markdown_is_an_alte
             item("https://example.com/docs/other"),
         ],
         10,
+        None,
     );
 
     assert_eq!(items.len(), 3);
@@ -262,10 +264,16 @@ struct SlowRender {
 
 #[async_trait]
 impl RenderProvider for SlowRender {
-    async fn render(&self, _request: RenderRequest) -> crate::boundary::Result<RenderedResource> {
+    async fn render(&self, request: RenderRequest) -> crate::boundary::Result<RenderedResource> {
         self.calls.fetch_add(1, Ordering::SeqCst);
-        tokio::time::sleep(std::time::Duration::from_secs(30)).await;
-        unreachable!("map deadline must cancel a stalled renderer")
+        // Like the real provider, stop at the deadline in the request.
+        let deadline = request.timeout_ms.expect("the root render is bounded");
+        tokio::time::sleep(std::time::Duration::from_millis(deadline)).await;
+        Err(ApiError::new(
+            "render.timeout",
+            ErrorStage::Rendering,
+            format!("render timed out after {deadline}ms"),
+        ))
     }
 
     async fn capabilities(&self) -> crate::boundary::Result<ProviderCapability> {
@@ -310,7 +318,7 @@ async fn map_uses_one_root_browser_render_only_after_fast_discovery_is_empty() {
 }
 
 #[tokio::test]
-async fn map_root_browser_render_has_an_outer_deadline() {
+async fn map_root_browser_render_has_a_deadline() {
     let _loopback = axon_core::http::LoopbackGuard::allow();
     let server = httpmock::MockServer::start();
     let calls = Arc::new(AtomicUsize::new(0));
@@ -334,7 +342,7 @@ async fn map_root_browser_render_has_an_outer_deadline() {
         ),
     )
     .await
-    .expect("map discovery must enforce an outer render deadline")
+    .expect("map discovery must set a render deadline")
     .expect("a render timeout is represented in the map result");
 
     assert_eq!(calls.load(Ordering::SeqCst), 1);
@@ -402,4 +410,130 @@ async fn sitemap_only_successful_empty_sitemap_remains_empty_without_warning() {
 
     assert_eq!(result.outcome.as_str(), "empty");
     assert!(result.warning.is_none(), "{:?}", result.warning);
+}
+
+/// Serves one HTML page for the exact `ok` URL and refuses everything else.
+struct OnlyFetch {
+    ok: Option<&'static str>,
+    html: String,
+}
+
+#[async_trait]
+impl FetchProvider for OnlyFetch {
+    async fn fetch(&self, request: FetchRequest) -> crate::boundary::Result<FetchedResource> {
+        if self.ok != Some(request.uri.as_str()) {
+            return BlockedFetch.fetch(request).await;
+        }
+        crate::boundary::FakeAdapterProviders::new()
+            .with_fetch_text(self.html.clone())
+            .fetch(request)
+            .await
+    }
+
+    async fn capabilities(&self) -> crate::boundary::Result<ProviderCapability> {
+        unreachable!("capabilities are not needed by map discovery")
+    }
+}
+
+fn anchors_only_config(max_pages: u32) -> Config {
+    Config {
+        discover_sitemaps: false,
+        discover_llms_txt: false,
+        max_pages,
+        ..Config::default()
+    }
+}
+
+#[tokio::test]
+async fn failed_seed_is_reported_even_when_urls_were_found() {
+    let result = crate::web_engine::engine::discover_site_urls(
+        &anchors_only_config(0),
+        "https://example.com/?token=secret",
+        Arc::new(BlockedFetch),
+        Arc::new(RootNavigationRender {
+            calls: Arc::new(AtomicUsize::new(0)),
+        }),
+    )
+    .await
+    .expect("map result");
+
+    assert!(!result.urls.is_empty());
+    let warning = result.warning.expect("the failed seed must be reported");
+    assert!(warning.contains("HTTP 403"), "{warning}");
+    assert!(!warning.contains("secret"), "{warning}");
+}
+
+#[tokio::test]
+async fn page_cap_counts_only_in_scope_anchors() {
+    let mut html = (0..5)
+        .map(|index| format!("<a href=\"https://other.test/{index}\">x</a>"))
+        .collect::<String>();
+    html.push_str("<a href=\"/one\">1</a><a href=\"/two\">2</a><a href=\"/three\">3</a>");
+    let result = crate::web_engine::engine::discover_site_urls(
+        &anchors_only_config(2),
+        "https://example.com/",
+        Arc::new(OnlyFetch {
+            ok: Some("https://example.com/"),
+            html,
+        }),
+        Arc::new(RootNavigationRender {
+            calls: Arc::new(AtomicUsize::new(0)),
+        }),
+    )
+    .await
+    .expect("map result");
+
+    assert_eq!(
+        result.urls,
+        ["https://example.com/one", "https://example.com/two"]
+    );
+}
+
+#[tokio::test]
+async fn page_cap_keeps_the_requested_page() {
+    // The item limit truncates the list later, so the page must also come first.
+    for (max_pages, expected) in [
+        (1, vec!["https://example.com/zeta"]),
+        (
+            10,
+            vec![
+                "https://example.com/zeta",
+                "https://example.com/alpha",
+                "https://example.com/beta",
+            ],
+        ),
+    ] {
+        assert_eq!(discovered_from_zeta(max_pages).await, expected);
+    }
+}
+
+async fn discovered_from_zeta(max_pages: u32) -> Vec<String> {
+    let adapter = crate::web::WebSourceAdapter::new(
+        Arc::new(OnlyFetch {
+            ok: Some("https://example.com/zeta"),
+            html: "<a href=\"/alpha\">a</a><a href=\"/beta\">b</a>".to_string(),
+        }),
+        Arc::new(RootNavigationRender {
+            calls: Arc::new(AtomicUsize::new(0)),
+        }),
+    );
+    let mut plan = crate::web_tests::web_plan("https://example.com/zeta", SourceScope::Docs);
+    for (key, value) in [
+        ("discover_sitemaps", serde_json::json!(false)),
+        ("discover_llms_txt", serde_json::json!(false)),
+        ("max_pages", serde_json::json!(max_pages)),
+    ] {
+        plan.route
+            .validated_options
+            .values
+            .insert(key.to_string(), value);
+    }
+    let manifest = crate::SourceAdapter::discover(&adapter, &plan)
+        .await
+        .unwrap();
+    manifest
+        .items
+        .into_iter()
+        .map(|item| item.canonical_uri)
+        .collect()
 }

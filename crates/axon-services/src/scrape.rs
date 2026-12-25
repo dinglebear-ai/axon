@@ -114,12 +114,13 @@ fn scrape_result_from_document(
     cfg: &Config,
     document: SourceDocument,
 ) -> Result<ScrapeResult, Box<dyn Error>> {
+    // Vertical extractors report no HTTP status; `null` says so, 200 would not.
     let status_code = document
         .metadata
         .get("web_status")
         .and_then(serde_json::Value::as_u64)
-        .and_then(|value| u16::try_from(value).ok())
-        .unwrap_or(200);
+        .and_then(|value| u16::try_from(value).ok());
+    let warnings = document.metadata.get("web_warnings").cloned();
     let extractor_name = document
         .metadata
         .get("extractor_name")
@@ -167,7 +168,7 @@ fn scrape_result_from_document(
         (text.clone(), None, extract_markdown_links(&text))
     };
 
-    let payload = serde_json::json!({
+    let mut payload = serde_json::json!({
         "url": url,
         "status_code": status_code,
         "markdown": markdown,
@@ -175,6 +176,9 @@ fn scrape_result_from_document(
         "description": description.unwrap_or_default(),
         "links": links,
     });
+    if let Some(warnings) = warnings {
+        payload["warnings"] = warnings;
+    }
     let output = match cfg.format {
         ScrapeFormat::Markdown => markdown.clone(),
         ScrapeFormat::Html | ScrapeFormat::RawHtml => text,

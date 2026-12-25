@@ -386,7 +386,10 @@ async fn build_target_runtime(
         artifact_candidate_outbox: Some(artifact_candidate_outbox),
         generation_work_root: Some(cfg.output_dir.join("generation-work")),
         generation_work_gate: Arc::new(tokio::sync::Mutex::new(())),
-        generation_work_slots: Arc::new(Semaphore::new(crate::context::GENERATION_WORK_ADMISSION)),
+        generation_work_slots: Arc::new(Semaphore::new(
+            cfg.source_job_concurrency_limit
+                .max(crate::context::GENERATION_WORK_ADMISSION),
+        )),
         source_adapters: Arc::new(tokio::sync::OnceCell::new()),
         enricher: Arc::new(NoopSourceEnricher::new()),
     };
@@ -418,6 +421,7 @@ fn build_scheduled_web_boundaries(
             max_concurrent_pages: Some(cfg.render_provider_concurrency),
             chrome_remote_url: cfg.chrome_remote_url.clone(),
             default_timeout_ms: cfg.request_timeout_ms,
+            network_idle_timeout_secs: Some(cfg.chrome_network_idle_timeout_secs),
         }));
     let fetch_provider: Arc<dyn FetchProvider> = Arc::new(ScheduledFetchProvider::new(
         raw_fetch_provider,

@@ -129,6 +129,7 @@ fn warc_automation_and_headers_thread_into_validated_options() {
 fn robots_cache_and_vertical_ttls_thread_into_validated_options() {
     let cfg = Config {
         respect_robots: true,
+        delay_ms: 250,
         etag_conditional: true,
         vertical_cache_ttl_secs: [("github".to_string(), 60)].into_iter().collect(),
         ..Config::default()
@@ -138,6 +139,7 @@ fn robots_cache_and_vertical_ttls_thread_into_validated_options() {
         options.get("respect_robots"),
         Some(&serde_json::json!(true))
     );
+    assert_eq!(options.get("delay_ms"), Some(&serde_json::json!(250)));
     assert_eq!(
         options.get("cache_policy"),
         Some(&serde_json::json!("revalidate"))

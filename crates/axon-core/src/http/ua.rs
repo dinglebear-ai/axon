@@ -2,7 +2,7 @@
 //!
 //! Two UA flavours:
 //!
-//! - **Browser UA** ([`axon_ua()`] / [`DEFAULT_UA`]): looks like a real Firefox
+//! - **Browser UA** ([`axon_ua()`] / [`DEFAULT_UA`]): looks like a real Chrome
 //!   browser. Used by the HTTP client singleton, Spider crawl/scrape paths, and
 //!   verticals that scrape HTML pages (Amazon, eBay, YouTube). No axon identifier —
 //!   bot-detection filters on many retail sites check for unknown tokens.
@@ -16,11 +16,12 @@
 
 use std::sync::LazyLock;
 
-/// Default browser User-Agent — plain Firefox on Linux, no bot identifiers.
+/// Default browser User-Agent — plain desktop Chrome, no bot identifiers. Chrome
+/// renders and `impersonate` send Chrome's own fingerprint, so naming any other
+/// browser here would contradict it.
 /// Used by the HTTP client singleton and all web-scraping paths so bot-detection
 /// filters on retail/content sites don't trigger on unknown tokens.
-pub const DEFAULT_UA: &str =
-    "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0";
+pub const DEFAULT_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
 
 /// Bot-identifying User-Agent for structured API calls.
 /// Used by verticals that talk to package registry APIs (crates.io, npm, PyPI,
@@ -44,7 +45,7 @@ static RESOLVED_API_UA: LazyLock<String> = LazyLock::new(|| {
     std::env::var("AXON_USER_AGENT").unwrap_or_else(|_| AXON_API_UA.to_string())
 });
 
-/// Browser UA for web scraping — clean Firefox string, no bot tokens.
+/// Browser UA for web scraping — clean Chrome string, no bot tokens.
 ///
 /// Use for: HTTP client singleton, Spider crawl/scrape paths, HTML-scraping
 /// verticals (Amazon, eBay, YouTube). Override via `AXON_USER_AGENT`.

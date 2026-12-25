@@ -1,5 +1,7 @@
 use axon_api::ApiError;
-use axon_core::error::{ServiceTaxonomyError, diagnostics_from_error, taxonomy_from_error};
+use axon_core::error::{
+    ServiceTaxonomyError, diagnostics_from_error, error_chain, taxonomy_from_error,
+};
 use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
@@ -347,17 +349,6 @@ fn status_and_kind_from_message(err: &(dyn Error + 'static)) -> (StatusCode, &'s
 
 fn contains_any(message: &str, needles: &[&str]) -> bool {
     needles.iter().any(|needle| message.contains(needle))
-}
-
-fn error_chain(err: &(dyn Error + 'static)) -> String {
-    let mut chain = err.to_string();
-    let mut cursor = err.source();
-    while let Some(cause) = cursor {
-        chain.push_str(": ");
-        chain.push_str(&cause.to_string());
-        cursor = cause.source();
-    }
-    chain
 }
 
 fn log_handler_error(status: StatusCode, kind: &'static str, err: &(dyn Error + 'static)) {

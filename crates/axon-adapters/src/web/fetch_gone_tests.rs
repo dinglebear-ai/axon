@@ -74,10 +74,16 @@ impl FetchProvider for GoneFetch {
 async fn missing_http_page_cannot_index_the_error_response_body() {
     let item = missing_item();
     for status in [404, 410] {
-        let acquired = acquire_via_fetch(&GoneFetch(status), &item, CachePolicy::Bypass, &[])
-            .await
-            .unwrap()
-            .unwrap();
+        let acquired = acquire_via_fetch(
+            &GoneFetch(status),
+            &item,
+            CachePolicy::Bypass,
+            &[],
+            &mut Vec::new(),
+        )
+        .await
+        .unwrap()
+        .unwrap();
         assert!(
             matches!(acquired.content_ref, ContentRef::InlineText { ref text } if text.is_empty()),
             "confirmed missing pages must carry no body into normalization/preparation"
@@ -86,6 +92,50 @@ async fn missing_http_page_cannot_index_the_error_response_body() {
             acquired.metadata.get("web_status").and_then(Value::as_u64),
             Some(status.into())
         );
+    }
+}
+
+#[tokio::test]
+async fn blocked_http_page_is_an_error_not_a_document() {
+    let item = missing_item();
+    for status in [400, 401, 403] {
+        let error = acquire_via_fetch(
+            &GoneFetch(status),
+            &item,
+            CachePolicy::Bypass,
+            &[],
+            &mut Vec::new(),
+        )
+        .await
+        .expect_err("an error page must not become a document");
+        assert_eq!(error.code.to_string(), "web.fetch.error_status");
+        assert!(error.message.contains(&status.to_string()), "{error}");
+        assert!(!error.retryable);
+    }
+}
+
+/// The real provider fails these statuses itself, under its own codes.
+#[tokio::test]
+async fn provider_status_failures_share_the_error_status_code() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = httpmock::MockServer::start_async().await;
+    let provider = crate::providers::http_fetch::HttpFetchProvider::new(Default::default());
+    for status in [429, 503] {
+        let path = format!("/{status}");
+        server
+            .mock_async(|when, then| {
+                when.path(&path);
+                then.status(status);
+            })
+            .await;
+        let mut item = missing_item();
+        item.canonical_uri = server.url(&path);
+        let error = acquire_via_fetch(&provider, &item, CachePolicy::Bypass, &[], &mut Vec::new())
+            .await
+            .expect_err("the origin refused the page");
+        assert_eq!(error.code.to_string(), "web.fetch.error_status");
+        assert_eq!(error.details["status"], status.to_string());
+        assert!(error.retryable, "HTTP {status} can pass");
     }
 }
 

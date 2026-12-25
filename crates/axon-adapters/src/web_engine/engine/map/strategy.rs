@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::error::Error;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use url::Url;
 
@@ -15,7 +15,7 @@ use super::super::sitemap::{
     DISCOVERY_MAX_BODY_BYTES, SitemapDiscovery, discover_sitemap_urls_with_metadata,
     fetch_text_with_metadata, sitemap_url_limit,
 };
-use super::super::url_utils::MapScope;
+use super::super::url_utils::{MapScope, redact_urls};
 use super::super::{CrawlSummary, is_excluded_url_path};
 use super::{
     MapDiscoveryOutcome, MapResult, build_discovery_map_result, derive_map_scope,
@@ -71,11 +71,9 @@ const MAP_ROOT_RENDER_TIMEOUT_MS: u64 = 8_000;
 const MAP_ROOT_NETWORK_IDLE_SECS: u64 = 1;
 
 fn effective_root_anchor_limit(cfg: &Config) -> usize {
-    if cfg.max_pages == 0 {
-        500
-    } else {
-        cfg.max_pages as usize
-    }
+    // Out-of-scope anchors are dropped after extraction, so a small page cap
+    // must not shrink the candidate set; `filter_anchors` applies the cap.
+    (cfg.max_pages as usize).max(500)
 }
 
 async fn render_root_anchor_candidates(
@@ -98,9 +96,10 @@ async fn render_root_anchor_candidates(
         .request_timeout_ms
         .unwrap_or(MAP_ROOT_RENDER_TIMEOUT_MS)
         .min(MAP_ROOT_RENDER_TIMEOUT_MS);
-    let rendered = tokio::time::timeout(
-        Duration::from_millis(render_timeout_ms),
-        render.render(RenderRequest {
+    // The provider keeps this deadline. A timer here would also count the pause
+    // before a polite request.
+    let rendered = render
+        .render(RenderRequest {
             uri: scope_start_url.to_string(),
             mode,
             timeout_ms: Some(render_timeout_ms),
@@ -108,28 +107,20 @@ async fn render_root_anchor_candidates(
             automation_script: None,
             credential_refs: Vec::new(),
             metadata,
-        }),
-    )
-    .await;
+        })
+        .await;
 
     match rendered {
-        Ok(Ok(page)) => Ok(page.html.map_or_else(Vec::new, |html| {
+        Ok(page) => Ok(page.html.map_or_else(Vec::new, |html| {
             extract_anchor_hrefs(&page.final_uri, &html, root_anchor_limit)
         })),
-        Ok(Err(error)) => {
+        Err(error) => {
             log_info(&format!(
                 "bounded-structure: browser render failed for {scope_start_url}: {error}"
             ));
             Err(format!(
                 "browser root discovery failed for {scope_start_url}: {error}"
             ))
-        }
-        Err(_) => {
-            let warning = format!(
-                "browser root discovery timed out after {render_timeout_ms}ms for {scope_start_url}"
-            );
-            log_info(&format!("bounded-structure: {warning}"));
-            Err(warning)
         }
     }
 }
@@ -185,6 +176,7 @@ async fn discover_root_anchors(
             }
         }
     } else {
+        fast_warning = Some(format!("HTTP root fetch failed for {scope_start_url}"));
         Vec::new()
     };
 
@@ -193,6 +185,7 @@ async fn discover_root_anchors(
         let mut urls: Vec<String> = urls
             .into_iter()
             .filter(|url| !is_excluded_url_path(url, &cfg.exclude_path_prefix))
+            .take(sitemap_url_limit(cfg))
             .collect();
         urls.sort();
         urls
@@ -233,8 +226,7 @@ async fn discover_root_anchors(
         }
     }
 
-    let empty = urls.is_empty();
-    (urls, fast_warning.filter(|_| empty))
+    (urls, fast_warning)
 }
 
 /// Merge `candidates` into the map scope, then drop scope/locale-excluded URLs.
@@ -255,6 +247,8 @@ fn scope_and_filter_map_urls(
 /// Outcome of the three discovery probes run concurrently before scoping.
 struct DiscoveryProbes {
     resolved_start_url: String,
+    /// Why the requested URL could not be fetched, already redacted.
+    seed_error: Option<String>,
     sitemap: SitemapDiscovery,
     llms_urls: Vec<String>,
 }
@@ -314,7 +308,10 @@ async fn run_discovery_probes(
         }
     );
 
-    let resolved_start_url = seed_result.unwrap_or_else(|_| normalize_url(start_url).into_owned());
+    let (resolved_start_url, seed_error) = match seed_result {
+        Ok(url) => (url, None),
+        Err(e) => (normalize_url(start_url).into_owned(), Some(redact_urls(&e))),
+    };
 
     let sitemap: SitemapDiscovery = match sitemap_result {
         Ok(d) => d,
@@ -334,9 +331,22 @@ async fn run_discovery_probes(
 
     DiscoveryProbes {
         resolved_start_url,
+        seed_error,
         sitemap,
         llms_urls,
     }
+}
+
+fn sitemap_only_warning(
+    failed_fetches: usize,
+    parsed_documents: usize,
+    seed_error: Option<String>,
+) -> Option<String> {
+    if failed_fetches == 0 || parsed_documents > 0 {
+        return seed_error;
+    }
+    let warning = format!("sitemap discovery failed to fetch {failed_fetches} candidate(s)");
+    append_warning(seed_error, warning)
 }
 
 fn map_scope_base(start_url: &str, resolved_start_url: &str) -> String {
@@ -374,6 +384,7 @@ pub async fn discover_site_urls_with_metadata(
 
     let DiscoveryProbes {
         resolved_start_url,
+        seed_error,
         sitemap: sitemap_discovery,
         llms_urls,
     } = run_discovery_probes(cfg, start_url, fetch.clone(), execution_metadata).await;
@@ -407,14 +418,11 @@ pub async fn discover_site_urls_with_metadata(
     let discovery_urls = scope_and_filter_map_urls(cfg, combined, &scope);
 
     if cfg.sitemap_only {
-        let warning = (sitemap_discovery.failed_fetches > 0
-            && sitemap_discovery.parsed_sitemap_documents == 0)
-            .then(|| {
-                format!(
-                    "sitemap discovery failed to fetch {} candidate(s)",
-                    sitemap_discovery.failed_fetches
-                )
-            });
+        let warning = sitemap_only_warning(
+            sitemap_discovery.failed_fetches,
+            sitemap_discovery.parsed_sitemap_documents,
+            seed_error,
+        );
         return Ok(build_discovery_map_result(
             &scope,
             discovery_urls,
@@ -443,7 +451,7 @@ pub async fn discover_site_urls_with_metadata(
             raw_sitemap_count,
             source,
             start.elapsed().as_millis(),
-            None,
+            seed_error,
         ));
     }
 
@@ -469,6 +477,10 @@ pub async fn discover_site_urls_with_metadata(
         (None, _) => "bounded-structure".to_string(),
     };
 
+    let fetch_warning = fetch_warning
+        .map(|warning| redact_urls(&warning))
+        .into_iter()
+        .fold(seed_error, append_warning);
     let warning = fetch_warning.or_else(|| {
         (urls.len() < MIN_HEALTHY_MAP_URLS).then(|| {
             format!(

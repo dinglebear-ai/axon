@@ -54,9 +54,15 @@ async fn every_web_provider_reporting_sink_redacts_url_credentials() {
     let raw = "https://user:password@example.com/private?token=secret#reset-secret";
     let fatal = FakeAdapterProviders::new().with_mode(crate::boundary::FakeAdapterMode::Fatal);
 
-    let fetch_error = acquire_via_fetch(&fatal, &item(raw), CachePolicy::Bypass, &[])
-        .await
-        .expect_err("fetch provider failure");
+    let fetch_error = acquire_via_fetch(
+        &fatal,
+        &item(raw),
+        CachePolicy::Bypass,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .expect_err("fetch provider failure");
     let render_error = acquire_via_auto_switch(
         &fatal,
         &item(raw),
@@ -459,7 +465,7 @@ async fn auto_switch_re_renders_with_chrome_when_thin() {
 }
 
 #[tokio::test]
-async fn auto_switch_pdf_url_bypasses_renderer_and_preserves_binary_content() {
+async fn auto_switch_pdf_url_bypasses_renderer_and_never_yields_binary_content() {
     let _loopback = axon_core::http::LoopbackGuard::allow();
     let server = MockServer::start_async().await;
     server
@@ -474,29 +480,17 @@ async fn auto_switch_pdf_url_bypasses_renderer_and_preserves_binary_content() {
     let fetch = HttpFetchProvider::new(HttpFetchConfig::default());
     let render = FakeAdapterProviders::new();
     let url = format!("{}/agenda.PDF?download=1#page=1", server.base_url());
-    let acquired = require_item(
-        acquire_item(
-            &fetch,
-            &render,
-            &item(&url),
-            &opts(RenderMode::AutoSwitch, 5),
-        )
-        .await
-        .unwrap(),
-        "PDF fetch should not be skipped",
-    );
+    let error = acquire_item(
+        &fetch,
+        &render,
+        &item(&url),
+        &opts(RenderMode::AutoSwitch, 5),
+    )
+    .await
+    .expect_err("a broken PDF has no document");
 
     assert!(render.calls().await.is_empty());
-    assert_eq!(
-        acquired.manifest_item.content_kind,
-        Some(ContentKind::BinaryMetadata)
-    );
-    assert!(matches!(
-        acquired.content_ref,
-        ContentRef::InlineBytes { .. }
-    ));
-    assert_eq!(acquired.metadata["web_fetch_method"], "http_fetch");
-    assert_eq!(acquired.metadata["web_render_bypass_reason"], "pdf_uri");
+    assert!(error.code.to_string().starts_with("web.pdf."), "{error}");
 }
 
 #[test]
@@ -693,10 +687,16 @@ async fn etag_conditional_uses_prior_overlay_not_current_discovery_etag() {
     let url = format!("{}/page", server.base_url());
     let manifest_item = item_with_current_and_prior_etags(&url, "\"v2\"", "\"v1\"");
 
-    let acquired = acquire_via_fetch(&provider, &manifest_item, CachePolicy::Revalidate, &[])
-        .await
-        .unwrap()
-        .expect("conditional miss should still fetch content");
+    let acquired = acquire_via_fetch(
+        &provider,
+        &manifest_item,
+        CachePolicy::Revalidate,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap()
+    .expect("conditional miss should still fetch content");
     assert_eq!(acquired.metadata["web_status"], 200);
     assert_eq!(acquired.metadata["web_etag"], "\"v2\"");
     assert_eq!(acquired.metadata["web_title"], "Updated page");
@@ -720,9 +720,15 @@ async fn etag_conditional_304_marks_the_item_for_reuse() {
     let url = format!("{}/page", server.base_url());
     let manifest_item = item_with_current_and_prior_etags(&url, "\"v2\"", "\"v1\"");
 
-    let result = acquire_via_fetch(&provider, &manifest_item, CachePolicy::Revalidate, &[])
-        .await
-        .unwrap();
+    let result = acquire_via_fetch(
+        &provider,
+        &manifest_item,
+        CachePolicy::Revalidate,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap();
     let acquired = result.expect("304 should produce a reuse marker item");
     assert_eq!(acquired.metadata["web_status"], 304);
     assert_eq!(acquired.metadata["web_reuse_required"], true);
@@ -791,10 +797,16 @@ async fn etag_conditional_disabled_sends_no_conditional_header() {
     let url = format!("{}/page", server.base_url());
     let manifest_item = item_with_etag(&url, "\"v1\"");
 
-    let acquired = acquire_via_fetch(&provider, &manifest_item, CachePolicy::Bypass, &[])
-        .await
-        .unwrap()
-        .expect("etag_conditional=false must not skip the item");
+    let acquired = acquire_via_fetch(
+        &provider,
+        &manifest_item,
+        CachePolicy::Bypass,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap()
+    .expect("etag_conditional=false must not skip the item");
     assert_eq!(acquired.metadata["web_status"], 404);
 }
 
@@ -813,9 +825,15 @@ async fn rejects_304_without_sending_a_prior_validator() {
     let url = format!("{}/page", server.base_url());
     let manifest_item = item_with_etag(&url, "\"v1\"");
 
-    let err = acquire_via_fetch(&provider, &manifest_item, CachePolicy::Bypass, &[])
-        .await
-        .expect_err("304 without a sent validator must fail");
+    let err = acquire_via_fetch(
+        &provider,
+        &manifest_item,
+        CachePolicy::Bypass,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .expect_err("304 without a sent validator must fail");
     assert_eq!(
         err.code.to_string(),
         "web.fetch.invalid_304_without_validator"
@@ -841,10 +859,16 @@ async fn etag_conditional_200_updates_stored_etag() {
     let url = format!("{}/page", server.base_url());
     let manifest_item = item_with_etag(&url, "\"v1\"");
 
-    let acquired = acquire_via_fetch(&provider, &manifest_item, CachePolicy::Revalidate, &[])
-        .await
-        .unwrap()
-        .expect("200 must not be skipped");
+    let acquired = acquire_via_fetch(
+        &provider,
+        &manifest_item,
+        CachePolicy::Revalidate,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap()
+    .expect("200 must not be skipped");
     assert_eq!(acquired.metadata["web_etag"], "\"v2\"");
 }
 
@@ -865,9 +889,188 @@ async fn no_prior_etag_still_fetches_normally_when_conditional_enabled() {
     let provider = HttpFetchProvider::new(HttpFetchConfig::default());
     let url = format!("{}/page", server.base_url());
 
-    let acquired = acquire_via_fetch(&provider, &item(&url), CachePolicy::Revalidate, &[])
-        .await
-        .unwrap()
-        .expect("first fetch with no prior etag must not be skipped");
+    let acquired = acquire_via_fetch(
+        &provider,
+        &item(&url),
+        CachePolicy::Revalidate,
+        &[],
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap()
+    .expect("first fetch with no prior etag must not be skipped");
     assert_eq!(acquired.metadata["web_etag"], "\"first\"");
+}
+
+#[test]
+fn provider_message_survives_url_redaction() {
+    let raw = "https://user:password@example.com/private?token=secret";
+    let error = ApiError::new(
+        "fetch.transport",
+        ErrorStage::Fetching,
+        format!("error sending request for url ({raw}): dns error"),
+    );
+    let sanitized = sanitize_provider_error(error.clone(), raw);
+    assert!(sanitized.message.ends_with("dns error"), "{sanitized}");
+
+    let mut warnings = Vec::new();
+    resolve_item_outcome(Err(error), SourceItemKey::new("item"), raw, &mut warnings);
+    assert!(
+        warnings[0].message.ends_with("dns error"),
+        "{}",
+        warnings[0].message
+    );
+    assert!(
+        !warnings[0].message.contains("secret"),
+        "{}",
+        warnings[0].message
+    );
+}
+
+/// Records what each provider was asked for.
+#[derive(Default)]
+struct RecordingProviders(std::sync::Mutex<Vec<String>>);
+
+#[async_trait::async_trait]
+impl RenderProvider for RecordingProviders {
+    async fn render(&self, request: RenderRequest) -> Result<RenderedResource> {
+        let seen = serde_json::to_string(&request).unwrap();
+        self.0.lock().unwrap().push(seen);
+        RenderProvider::render(&FakeAdapterProviders::new(), request).await
+    }
+    async fn capabilities(&self) -> Result<ProviderCapability> {
+        RenderProvider::capabilities(&FakeAdapterProviders::new()).await
+    }
+}
+
+#[async_trait::async_trait]
+impl FetchProvider for RecordingProviders {
+    async fn fetch(&self, request: FetchRequest) -> Result<FetchedResource> {
+        let seen = serde_json::to_string(&request).unwrap();
+        self.0.lock().unwrap().push(seen);
+        FetchProvider::fetch(&FakeAdapterProviders::new(), request).await
+    }
+    async fn capabilities(&self) -> Result<ProviderCapability> {
+        FetchProvider::capabilities(&FakeAdapterProviders::new()).await
+    }
+}
+
+#[tokio::test]
+async fn request_headers_reach_only_plain_fetches_and_renders_say_so() {
+    for (mode, uri, sent) in [
+        (RenderMode::Http, "https://example.com/docs", true),
+        (RenderMode::Chrome, "https://example.com/docs", false),
+        (RenderMode::AutoSwitch, "https://example.com/docs", false),
+        (RenderMode::Chrome, "https://example.com/manual.pdf", true),
+    ] {
+        let mut plan = crate::web_tests::web_plan(uri, SourceScope::Page);
+        let values = &mut plan.route.validated_options.values;
+        values.insert("render_mode".into(), serde_json::json!(mode));
+        values.insert("verticals_enabled".into(), serde_json::json!(false));
+        values.insert(
+            "headers".into(),
+            serde_json::json!({ "X-Api-Key": "header-secret" }),
+        );
+        let providers = RecordingProviders::default();
+        let acquired = acquire_item(
+            &providers,
+            &providers,
+            &item(uri),
+            &streaming::acquire_options(&plan),
+        )
+        .await
+        .expect("page");
+
+        let requests = providers.0.into_inner().unwrap();
+        assert!(!requests.is_empty());
+        for request in requests {
+            assert_eq!(request.contains("header-secret"), sent, "{mode:?} {uri}");
+        }
+        let codes: Vec<_> = acquired.warnings.iter().map(|w| w.code.as_str()).collect();
+        let expected: &[&str] = if sent {
+            &[]
+        } else {
+            &["web.render.headers_not_sent"]
+        };
+        assert_eq!(codes, expected, "{mode:?} {uri}");
+        assert!(!format!("{:?}", acquired.warnings).contains("header-secret"));
+    }
+}
+
+/// The real render provider, with Chrome renders served over HTTP so that no
+/// browser is needed. Records the requested modes.
+struct RealRender {
+    provider: crate::providers::chrome_render::ChromeRenderProvider,
+    modes: std::sync::Mutex<Vec<RenderMode>>,
+}
+
+#[async_trait::async_trait]
+impl RenderProvider for RealRender {
+    async fn render(&self, mut request: RenderRequest) -> Result<RenderedResource> {
+        self.modes.lock().unwrap().push(request.mode);
+        request.mode = RenderMode::Http;
+        self.provider.render(request).await
+    }
+
+    async fn capabilities(&self) -> Result<ProviderCapability> {
+        self.provider.capabilities().await
+    }
+}
+
+#[tokio::test]
+async fn blocked_pages_fail_with_their_status_and_are_not_retried_in_chrome() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = MockServer::start_async().await;
+    for (status, retryable) in [(401, false), (403, false), (429, true), (503, true)] {
+        let path = format!("/{status}");
+        server
+            .mock_async(|when, then| {
+                when.path(&path);
+                then.status(status)
+                    .body("<p>an error page over the minimum length</p>");
+            })
+            .await;
+        let item = item(&server.url(format!("{path}?token=secret")));
+        for mode in [RenderMode::AutoSwitch, RenderMode::Chrome] {
+            let render = RealRender {
+                provider: crate::providers::chrome_render::ChromeRenderProvider::new(
+                    Default::default(),
+                ),
+                modes: Default::default(),
+            };
+            let error = acquire_item(
+                &FakeAdapterProviders::new(),
+                &render,
+                &item,
+                &opts(mode, 20),
+            )
+            .await
+            .expect_err("a blocked page is not a document");
+            assert_eq!(error.code.to_string(), "web.fetch.error_status");
+            assert_eq!(error.details["status"], status.to_string());
+            assert_eq!(error.retryable, retryable, "HTTP {status}");
+            assert!(error.message.contains(&status.to_string()), "{error}");
+            assert!(!error.message.contains("secret"), "{error}");
+            assert_eq!(render.modes.into_inner().unwrap().len(), 1, "no retry");
+        }
+    }
+}
+
+/// Extractors use their own HTTP client, so the polite and excluded-host rules
+/// cannot reach them.
+#[test]
+fn guarded_crawls_skip_vertical_extractors() {
+    let plan = crate::web_tests::web_plan("https://example.test/", SourceScope::Site);
+    assert!(streaming::acquire_options(&plan).vertical.enabled);
+    for (key, value) in [
+        ("respect_robots", serde_json::json!(true)),
+        ("exclude_hosts", serde_json::json!(["example.org"])),
+    ] {
+        let mut plan = plan.clone();
+        plan.route
+            .validated_options
+            .values
+            .insert(key.into(), value);
+        assert!(!streaming::acquire_options(&plan).vertical.enabled, "{key}");
+    }
 }

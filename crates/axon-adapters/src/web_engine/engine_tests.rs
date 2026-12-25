@@ -891,6 +891,24 @@ fn chrome_remote_local_policy_defaults_disabled() {
     assert_chrome_intercept_has_loopback_blacklist(&intercept);
 }
 
+/// Chrome applies these patterns to page redirects as well.
+#[test]
+fn chrome_blocks_excluded_hosts_but_not_lookalikes() {
+    let mut cfg = default_cfg();
+    cfg.exclude_hosts = vec!["BonfireHub.com".to_string()];
+    let patterns = crate::web_engine::browser::chrome_intercept_config(&cfg)
+        .blacklist_patterns
+        .unwrap();
+    let blocked = |url: &str| patterns.iter().any(|pattern| url.contains(pattern));
+
+    assert!(blocked("https://bonfirehub.com/"));
+    assert!(blocked("https://county.bonfirehub.com:8443/a"));
+    assert!(blocked("https://bonfirehub.com./a"));
+    assert!(blocked("https://county.bonfirehub.com.:8443/a"));
+    assert!(!blocked("https://notbonfirehub.com/a"));
+    assert!(!blocked("https://bonfirehub.com.example.test/a"));
+}
+
 #[test]
 fn chrome_remote_local_policy_can_be_enabled() {
     let mut cfg = default_cfg();

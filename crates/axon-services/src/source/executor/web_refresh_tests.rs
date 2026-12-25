@@ -194,6 +194,30 @@ impl axon_adapters::boundary::FetchProvider for GoneFetch {
 }
 
 #[tokio::test]
+async fn saved_web_request_can_run_again_in_a_worker() {
+    let fixture = Fixture::new();
+    let counts = fixture
+        .run(SourceRefreshPolicy::IfStale, None)
+        .await
+        .unwrap();
+    let saved = fixture
+        .runtime
+        .jobs
+        .request_json(counts.job_id)
+        .await
+        .unwrap()
+        .unwrap();
+    let request: SourceRequest = serde_json::from_value(saved["source_request"].clone()).unwrap();
+    assert!(request.options.values.0.contains_key("render_mode"));
+    crate::source::dispatch::web_options::merge_caller_web_options(
+        &mut MetadataMap::new(),
+        &request.options.values,
+        None,
+    )
+    .expect("a worker accepts the request the inline run saved");
+}
+
+#[tokio::test]
 async fn web_inventory_rebuild_retires_confirmed_missing_pages() {
     for mode in [
         axon_core::config::RenderMode::Http,
@@ -325,8 +349,8 @@ async fn web_inventory_rebuild_fetch_failure_preserves_committed_generation() {
         .unwrap_err();
     let api = error
         .downcast_ref::<ApiError>()
-        .expect("actionable incomplete refresh error");
-    assert_eq!(api.code.to_string(), "source.refresh.inventory_incomplete");
+        .expect("actionable failed refresh error");
+    assert_eq!(api.code.to_string(), "source.acquire.all_items_failed");
     assert_eq!(
         fixture
             .ledger

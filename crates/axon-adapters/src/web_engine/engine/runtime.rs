@@ -2,13 +2,8 @@ use super::url_utils::{
     build_exclude_blacklist_patterns, derive_auto_whitelist_pattern, extract_link_host,
     is_junk_discovered_url,
 };
-use axon_core::config::parse::docker::running_in_container;
-use axon_core::config::parse::is_docker_service_host;
 use axon_core::config::{Config, RenderMode};
-use axon_core::http::{
-    axon_ua, cdp_discovery_url, internal_service_no_redirect_http_client,
-    ssrf_blacklist_compact_strings,
-};
+use axon_core::http::{axon_ua, ssrf_blacklist_compact_strings};
 use spider::CaseInsensitiveString;
 use spider::configuration::RedirectPolicy;
 use spider::url::Url;
@@ -16,73 +11,6 @@ use spider::utils::hedge::HedgeConfig;
 use spider::website::Website;
 use std::error::Error;
 use std::time::Duration;
-
-/// Pre-resolve the Chrome DevTools WebSocket URL from the CDP discovery endpoint.
-///
-/// If `remote_url` is already a `ws://` / `wss://` URL (pre-resolved by the
-/// bootstrap probe), return it directly without a second fetch — eliminating
-/// the redundant `/json/version` round-trip when bootstrap succeeded.
-///
-/// Otherwise, fetch `/json/version`, extract `webSocketDebuggerUrl`, and rewrite
-/// any known Docker service hostname (from the explicit allowlist) to `127.0.0.1`
-/// so the host CLI can reach the Chrome proxy.
-///
-/// Without bearer authentication, returns `None` inside a container because
-/// service hostnames resolve directly on its bridge network. Authenticated
-/// endpoints are always resolved here so the caller can attach credentials to
-/// the resulting WebSocket handshake. Other fetch or parse failures also
-/// return `None`.
-pub async fn resolve_cdp_ws_url(remote_url: &str) -> Option<String> {
-    // ws:// shortcut: bootstrap already resolved the URL — use it directly.
-    if remote_url.starts_with("ws://") || remote_url.starts_with("wss://") {
-        return Some(remote_url.to_string());
-    }
-
-    let chrome_bearer = std::env::var("AXON_CHROME_BEARER_TOKEN")
-        .ok()
-        .filter(|token| !token.is_empty());
-    let in_container = cdp_probe_skipped_in_docker();
-    if in_container && chrome_bearer.is_none() {
-        return None;
-    }
-
-    // Build the discovery URL (appends /json/version, converts ws→http).
-    let discovery_url = cdp_discovery_url(remote_url)?;
-
-    // Chrome is an operator-configured internal provider. The public-fetch
-    // client intentionally rejects private, loopback, and Tailscale addresses,
-    // so use the no-redirect internal client for discovery.
-    let client = internal_service_no_redirect_http_client().ok()?;
-
-    let mut request = client.get(&discovery_url);
-    if let Some(token) = chrome_bearer {
-        request = request.bearer_auth(token);
-    }
-    let response = request.send().await.ok()?.error_for_status().ok()?;
-    let body: serde_json::Value =
-        axon_core::http::read_response_json_bounded(response, 1024 * 1024)
-            .await
-            .ok()?;
-
-    let ws_url = body.get("webSocketDebuggerUrl")?.as_str()?;
-
-    // Rewrite known Docker service hostnames to 127.0.0.1, preserving the port.
-    let mut parsed = Url::parse(ws_url).ok()?;
-    if let Some(host) = parsed.host_str() {
-        let host = host.to_string();
-        if !in_container && is_docker_service_host(&host) {
-            let _ = parsed.set_host(Some("127.0.0.1"));
-        }
-    }
-
-    Some(parsed.to_string())
-}
-
-/// Whether this process runs inside a container where the remote Chrome
-/// hostname resolves on the bridge network.
-pub fn cdp_probe_skipped_in_docker() -> bool {
-    running_in_container()
-}
 
 pub(super) fn apply_limit_and_behavior_settings(
     cfg: &Config,
@@ -227,12 +155,10 @@ pub(super) async fn configure_website_with_crawl_id(
     // separate scheduler concern; see `web_engine/engine/memory_guard.rs`.
     website.with_no_control_thread(false);
 
-    if cfg.cache {
-        website.with_caching(true);
-        if cfg.cache_http_only {
-            website.with_cache_skip_browser(true);
-        }
-    }
+    // Spider answers from its cache without starting Chrome, so a Chrome crawl
+    // may only use it when asked to.
+    website.with_caching(cfg.cache && (mode != RenderMode::Chrome || cfg.cache_http_only));
+    website.with_cache_skip_browser(cfg.cache_http_only);
 
     // Spider's visited set does not distinguish an explicit HTTP 304 from a
     // failed request that emitted no page. Until the transport exposes that

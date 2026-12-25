@@ -10,6 +10,8 @@ fn typed_acquisition_error_keeps_code_stage_identity_and_explicit_retry_policy()
         )
         .with_context("source_item_key", "src/file.rs")
         .with_context("io_kind", "PermissionDenied")
+        .with_context("required_items", "12")
+        .with_context("max_items", "5")
         .with_context("body", "untrusted body must not be projected");
         cause.retryable = retryable;
         cause.provider_id = Some("file-provider".into());
@@ -25,6 +27,8 @@ fn typed_acquisition_error_keeps_code_stage_identity_and_explicit_retry_policy()
         assert_eq!(projected.provider_id.as_deref(), Some("file-provider"));
         assert_eq!(projected.source_item_key.as_deref(), Some("src/file.rs"));
         assert_eq!(projected.details["io_kind"], "PermissionDenied");
+        assert_eq!(projected.details["required_items"], "12");
+        assert_eq!(projected.details["max_items"], "5");
         assert!(!projected.details.contains_key("body"));
         assert_eq!(terminal.code, projected.code.to_string());
         assert_eq!(terminal.message, projected.message);

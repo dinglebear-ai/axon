@@ -154,6 +154,7 @@ async fn search_timeout_marks_provider_degraded() {
         .await
         .expect_err("a client-side timeout must surface as an error");
     assert_eq!(err.code.to_string(), "search.timeout");
+    assert!(err.retryable);
 
     let capability = provider.capabilities().await.expect("capabilities");
     assert_eq!(capability.health, HealthStatus::Degraded);
@@ -257,4 +258,26 @@ async fn a_successful_search_recovers_a_previously_cooling_provider() {
     let recovered = provider.capabilities().await.expect("capabilities");
     assert_eq!(recovered.health, HealthStatus::Healthy);
     assert!(recovered.cooldown_until.is_none());
+}
+
+#[tokio::test]
+async fn refused_connection_reports_the_cause_without_the_query() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base_url = format!("http://{}", listener.local_addr().unwrap());
+    drop(listener);
+
+    let err = provider(base_url, Duration::from_secs(5))
+        .search(request("private-query", 1))
+        .await
+        .expect_err("a closed port must fail");
+
+    assert_eq!(err.code.to_string(), "search.transport");
+    assert!(
+        err.message.to_lowercase().contains("connection refused"),
+        "{}",
+        err.message
+    );
+    assert!(!err.message.contains("private-query"), "{}", err.message);
+    assert!(err.retryable, "connection failures are transient");
 }

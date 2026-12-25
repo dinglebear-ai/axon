@@ -27,17 +27,17 @@
         {
           "path": "crates/axon-adapters/src/web.rs",
           "kind": "rust_module",
-          "checksum": "sha256:20c0860e02fce65f5b93952f1953ad789865d994ae4d7aceba54e4fa49a26576"
+          "checksum": "sha256:f5d0d7257b3572745e7fa6a680a41e113dc2fee10f80ccc8653fe321f4e558a0"
         },
         {
           "path": "crates/axon-route/src/capability.rs",
           "kind": "rust_module",
-          "checksum": "sha256:74a1c053a337b96c5e77003e8a0bd8b7c2e31a49e6f7055046ee393fcf0a5445"
+          "checksum": "sha256:5c465498b40cfcdd06a6d05ab32ba598b49364a82f405e5c2b16462420d80a72"
         },
         {
           "path": "docs/pipeline-unification/sources/adapter-scopes.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:0023d1c7dcf7ef10535e8993af3edabd1333bf856185854c9e36fda1451e9150"
+          "checksum": "sha256:1b5ec23fb9bbec4c13d96770c145abf59bc3453002cdf66935bbf7595a2d701b"
         },
         {
           "path": "docs/pipeline-unification/sources/new-source-contract.md",
@@ -45,7 +45,7 @@
           "checksum": "sha256:0468d29d96b581762ceee6f32adb7b3b091d1fa0af4b6d71c33b7c4e2819ac7f"
         }
       ],
-      "manifest_checksum": "sha256:3b46ef580cd2fe9f688a28694fdef8c8e8d3af6a6a5ff356a4b66229e5804e04"
+      "manifest_checksum": "sha256:67c97d556217f5c68c71578a520d42b221712682ca18fb2af9a0545d8ea2b996"
     },
     {
       "family": "api",

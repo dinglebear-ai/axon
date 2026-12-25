@@ -41,6 +41,57 @@ pub(crate) fn sanitize_url_for_reporting(raw: &str) -> String {
     url.to_string()
 }
 
+/// Remove URL credentials and query values, plus known secret shapes, from a
+/// provider message before it is reported.
+pub(crate) fn redact_urls(text: &str) -> String {
+    let redacted: String = text
+        .split_inclusive(char::is_whitespace)
+        .map(|token| {
+            let Some(separator) = token.find("://") else {
+                return token.to_string();
+            };
+            let start = token[..separator]
+                .char_indices()
+                .rfind(|(_, c)| !(c.is_ascii_alphanumeric() || matches!(c, '+' | '.' | '-')))
+                .map_or(0, |(index, c)| index + c.len_utf8());
+            // Trailing prose punctuation belongs to the message, not the URL.
+            let url = token[start..].trim_end_matches(|c: char| {
+                c.is_whitespace()
+                    || matches!(c, ')' | ']' | '>' | '"' | '\'' | ',' | ';' | ':' | '.')
+            });
+            format!(
+                "{}{}{}",
+                &token[..start],
+                sanitize_url_for_reporting(url),
+                &token[start + url.len()..]
+            )
+        })
+        .collect();
+    axon_core::redact::redact_secrets(&redacted)
+}
+
+/// Describe an error with its full cause chain (DNS, refused, TLS), with
+/// credentials and query values removed from any URL it mentions.
+pub(crate) fn describe_error(error: &(dyn std::error::Error + 'static)) -> String {
+    redact_urls(&axon_core::error::error_chain(error))
+}
+
+/// Whether sending a request failed in a way that can pass: a timeout, or a
+/// refused or dropped connection. A refusal by the SSRF address guard is final;
+/// the guard raises its own `PermissionDenied`, without an OS error code.
+pub(crate) fn is_retryable_transport_error(error: &reqwest::Error) -> bool {
+    let mut cause = std::error::Error::source(error);
+    while let Some(current) = cause {
+        if current.downcast_ref::<std::io::Error>().is_some_and(|io| {
+            io.kind() == std::io::ErrorKind::PermissionDenied && io.raw_os_error().is_none()
+        }) {
+            return false;
+        }
+        cause = current.source();
+    }
+    error.is_timeout() || error.is_request()
+}
+
 /// Strip a leading `www.` label, case-insensitively.
 ///
 /// `www.example.com` and `example.com` are the same site in practice: hosts

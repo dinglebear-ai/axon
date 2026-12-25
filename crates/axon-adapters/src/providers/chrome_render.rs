@@ -31,7 +31,7 @@ use std::time::Duration as StdDuration;
 use async_trait::async_trait;
 use axon_api::source::*;
 use axon_core::config::{Config, RenderMode as CoreRenderMode, ScrapeFormat};
-use axon_core::http::validate_url_with_dns;
+use axon_core::http::{HttpError, validate_url_with_dns};
 use axon_core::logging::log_warn;
 use axon_error::ErrorStage;
 
@@ -73,6 +73,9 @@ pub struct ChromeRenderConfig {
     /// Fallback request timeout applied when a [`RenderRequest`] does not set
     /// its own `timeout_ms`.
     pub default_timeout_ms: Option<u64>,
+    /// Seconds to wait for a quiet network when a [`RenderRequest`] does not
+    /// say. `None` uses the built-in default.
+    pub network_idle_timeout_secs: Option<u64>,
 }
 
 #[derive(Debug, Clone)]
@@ -180,11 +183,16 @@ impl ChromeRenderProvider {
             exclude_selector: string_value("exclude_selector"),
             chrome_screenshot: bool_value("chrome_screenshot").unwrap_or(false),
             chrome_network_idle_timeout_secs: u64_value("chrome_network_idle_timeout_secs")
+                .or(self.config.network_idle_timeout_secs)
                 .unwrap_or_else(|| Config::default().chrome_network_idle_timeout_secs),
             automation_script: request
                 .automation_script
                 .as_ref()
                 .map(|artifact| automation_script_path(&artifact.uri)),
+            chrome_user_agent: string_value("user_agent"),
+            exclude_hosts: crate::web::options::exclude_hosts(&request.metadata),
+            fetch_retries: u64_value("fetch_retries")
+                .map_or_else(|| Config::default().fetch_retries, |value| value as usize),
             ..Config::default()
         };
         if let Some(remote_url) = &self.config.chrome_remote_url {
@@ -275,6 +283,7 @@ impl ChromeRenderProvider {
         mut cfg: Config,
         timeout_policy: crate::web_engine::browser::BrowserTimeoutPolicy,
     ) -> std::result::Result<RenderedResource, String> {
+        let mut browser_warnings = String::new();
         if crate::web_engine::chrome_bootstrap::chrome_runtime_requested(&cfg) {
             let bootstrap =
                 crate::web_engine::chrome_bootstrap::bootstrap_chrome_runtime(&cfg).await;
@@ -282,6 +291,7 @@ impl ChromeRenderProvider {
                 log_warn(&format!("[chrome_render] {warning}"));
             }
             crate::web_engine::chrome_bootstrap::apply_bootstrap_outcome(&mut cfg, &bootstrap);
+            browser_warnings = bootstrap.warnings.join("; ");
         }
         let render_mode = cfg.render_mode;
         crate::web_engine::scrape::scrape_to_result_with_http_outcomes(
@@ -290,17 +300,30 @@ impl ChromeRenderProvider {
             timeout_policy,
         )
         .await
-        .map_err(|err| err.to_string())
+        .map_err(|err| {
+            let message = err.to_string();
+            match classify_render_error(&message) {
+                // Say why no browser was available, not only that none was.
+                RenderFailureClass::BrowserUnavailable if !browser_warnings.is_empty() => {
+                    format!("{message}; {browser_warnings}")
+                }
+                _ => message,
+            }
+        })
         .map(|result| {
             let mut metadata = request.metadata;
             metadata.remove("web_title");
             metadata.remove("web_status");
+            metadata.remove("web_content_type");
             if let Some(status) = result
                 .payload
                 .get("status_code")
                 .and_then(serde_json::Value::as_u64)
             {
                 metadata.insert("web_status".into(), serde_json::json!(status));
+            }
+            if let Some(content_type) = result.payload["content_type"].as_str() {
+                metadata.insert("web_content_type".into(), content_type.into());
             }
             if let Some(title) = result
                 .payload
@@ -351,10 +374,7 @@ impl RenderProvider for ChromeRenderProvider {
             crate::web_engine::browser::BrowserTimeoutPolicy::FloorForBrowserWork
         };
 
-        let browser_timeout_ms = cfg
-            .chrome_network_idle_timeout_secs
-            .saturating_add(30)
-            .saturating_mul(1_000);
+        let browser_timeout_ms = crate::web_engine::browser::default_browser_timeout_ms(&cfg);
         let request_timeout_ms = match (cfg.request_timeout_ms, timeout_policy) {
             (Some(timeout_ms), crate::web_engine::browser::BrowserTimeoutPolicy::Exact) => {
                 timeout_ms
@@ -376,11 +396,17 @@ impl RenderProvider for ChromeRenderProvider {
                 )
                 .with_retry_policy(RetryPolicy::retryable(RetryScope::Item))
             })?
-            .map_err(|err| {
-                self.error(
+            .map_err(|err| match err {
+                HttpError::DnsResolution { .. } => self
+                    .error(
+                        "render.dns",
+                        format!("render target did not resolve: {err}"),
+                    )
+                    .with_retry_policy(RetryPolicy::retryable(RetryScope::Item)),
+                _ => self.error(
                     "render.invalid_uri",
                     format!("render target rejected by SSRF policy: {err}"),
-                )
+                ),
             })?;
         let page_permit = self
             .acquire_page_slot_for(cfg.render_mode, absolute_deadline)
@@ -398,34 +424,7 @@ impl RenderProvider for ChromeRenderProvider {
                 self.health.record_success().await;
                 Ok(result)
             }
-            Err(message) => match classify_render_error(&message) {
-                RenderFailureClass::Timeout => {
-                    self.health.record_failure("render.timeout", true).await;
-                    Err(self
-                        .error("render.timeout", message)
-                        .with_retry_policy(RetryPolicy::retryable(RetryScope::Item)))
-                }
-                RenderFailureClass::RateLimited => {
-                    for _ in 0..HEALTH_TRACKER_COOLDOWN_AFTER_FAILURES {
-                        self.health
-                            .record_failure("render.rate_limited", true)
-                            .await;
-                    }
-                    Err(self
-                        .error("render.rate_limited", message)
-                        .with_retry_policy(RetryPolicy::retryable(RetryScope::Provider)))
-                }
-                RenderFailureClass::Transient => {
-                    self.health.record_failure("render.transient", true).await;
-                    Err(self
-                        .error("render.transient", message)
-                        .with_retry_policy(RetryPolicy::retryable(RetryScope::Item)))
-                }
-                RenderFailureClass::Fatal => {
-                    self.health.record_failure("render.fatal", false).await;
-                    Err(self.error("render.fatal", message))
-                }
-            },
+            Err(message) => Err(self.record_render_failure(message).await),
         }
     }
 

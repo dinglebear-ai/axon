@@ -1,9 +1,8 @@
-use crate::web_engine::engine::resolve_cdp_ws_url;
 use axon_core::config::Config;
 use axon_core::http::parse_custom_headers;
 use axon_core::http::{
-    axon_ua, cdp_discovery_url, cdp_spider_connection_url, cdp_websocket_bearer_header,
-    cdp_websocket_origin_is_authorized, ssrf_blacklist_compact_strings, validate_url_with_dns,
+    axon_ua, cdp_spider_connection_url, connect_cdp_websocket, resolve_cdp_ws_url,
+    ssrf_blacklist_compact_strings, validate_url_with_dns,
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64_STANDARD};
 use futures_util::{SinkExt, StreamExt};
@@ -13,8 +12,6 @@ use spider::features::chrome_common::{ScreenShotConfig, ScreenshotParams};
 use spider::website::Website;
 use std::error::Error;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tokio_tungstenite::tungstenite::client::IntoClientRequest;
-use tokio_tungstenite::tungstenite::http::header::AUTHORIZATION;
 
 static SCREENSHOT_CDP_ID: AtomicU64 = AtomicU64::new(2_000_000);
 
@@ -45,24 +42,18 @@ pub async fn spider_screenshot_with_options(
         .as_deref()
         .ok_or("screenshot requires Chrome — set AXON_CHROME_REMOTE_URL")?;
 
-    // Resolve the Chrome connection URL using the same logic as the crawl
-    // engine: try the CDP WS discovery first, fall back to the discovery
-    // URL or the raw remote URL.
-    let chrome_url = match resolve_cdp_ws_url(remote_url).await {
-        Some(ws_url) => ws_url,
-        None => cdp_discovery_url(remote_url).unwrap_or_else(|| remote_url.to_string()),
-    };
-
-    match capture_screenshot_via_cdp(cfg, remote_url, url, &chrome_url, width, height, full_page)
-        .await
-    {
-        Ok(bytes) => return Ok(bytes),
-        Err(err) => {
-            axon_core::logging::log_warn(&format!(
-                "screenshot CDP capture failed for {url}: {err}; falling back to Spider screenshot"
-            ));
-        }
-    }
+    // Spider dials the same socket, so its fallback cannot help when discovery,
+    // the origin check, or the connection fails. Return those errors at once.
+    let chrome_url = resolve_cdp_ws_url(remote_url).await?;
+    let stream = connect_cdp_websocket(remote_url, &chrome_url).await?;
+    let cdp_error =
+        match capture_screenshot_via_cdp(cfg, stream, url, width, height, full_page).await {
+            Ok(bytes) => return Ok(bytes),
+            Err(err) => err.to_string(),
+        };
+    axon_core::logging::log_warn(&format!(
+        "screenshot CDP capture failed for {url}: {cdp_error}; falling back to Spider screenshot"
+    ));
 
     let bearer = std::env::var("AXON_CHROME_BEARER_TOKEN")
         .ok()
@@ -85,6 +76,11 @@ pub async fn spider_screenshot_with_options(
         .with_chrome_connection(Some(spider_chrome_url))
         .with_chrome_intercept(RequestInterceptConfiguration::new(true))
         .with_stealth(true)
+        .with_modify_headers(false)
+        .with_enhancement(
+            spider::configuration::CrawlEnhancement::PointerAssist,
+            false,
+        )
         .with_fingerprint(true)
         .with_screenshot(Some(screenshot_config))
         .with_viewport(Some(Viewport::new(width, height)))
@@ -155,12 +151,13 @@ pub async fn spider_screenshot_with_options(
             website
                 .get_pages()
                 .and_then(|pages| pages.first().and_then(|page| page.screenshot_bytes.clone()))
-                .ok_or_else(|| format!("no pages returned from screenshot crawl of {url}"))?,
+                .ok_or_else(|| format!("no pages returned from screenshot crawl of {url}; CDP capture failed first: {cdp_error}"))?,
         ),
     };
 
     screenshot_bytes.ok_or_else(|| {
-        format!("screenshot bytes not captured for {url} — Chrome may not be reachable").into()
+        format!("screenshot bytes not captured for {url}; CDP capture failed first: {cdp_error}")
+            .into()
     })
 }
 
@@ -183,38 +180,19 @@ async fn spider_fallback_url(
     }
 }
 
-async fn capture_screenshot_via_cdp(
+async fn capture_screenshot_via_cdp<S>(
     cfg: &Config,
-    remote_url: &str,
+    stream: tokio_tungstenite::WebSocketStream<S>,
     url: &str,
-    browser_ws_url: &str,
     width: u32,
     height: u32,
     full_page: bool,
-) -> Result<Vec<u8>, Box<dyn Error>> {
+) -> Result<Vec<u8>, Box<dyn Error>>
+where
+    S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
+{
     use tokio_tungstenite::tungstenite::Message;
 
-    if !cdp_websocket_origin_is_authorized(remote_url, browser_ws_url) {
-        return Err(format!(
-            "Chrome discovery returned an unauthorized WebSocket origin: {browser_ws_url}"
-        )
-        .into());
-    }
-    let mut request = browser_ws_url.into_client_request()?;
-    if let Ok(token) = std::env::var("AXON_CHROME_BEARER_TOKEN")
-        && !token.is_empty()
-    {
-        let header = cdp_websocket_bearer_header(remote_url, browser_ws_url, &token)
-            .ok_or("authenticated Chrome WebSocket origin or bearer token is invalid")?;
-        request.headers_mut().insert(AUTHORIZATION, header);
-    }
-    let (stream, _) = tokio::time::timeout(
-        std::time::Duration::from_secs(8),
-        tokio_tungstenite::connect_async(request),
-    )
-    .await
-    .map_err(|_| format!("timeout connecting to Chrome at {browser_ws_url}"))?
-    .map_err(|err| format!("failed to connect to Chrome at {browser_ws_url}: {err}"))?;
     let (mut tx, mut rx) = stream.split();
     let timeout = cdp_command_timeout(cfg);
 

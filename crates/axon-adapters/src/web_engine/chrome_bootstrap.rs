@@ -3,8 +3,10 @@
 //!
 //! Shared by both CLI sync-crawl and the services crawl_sync layer.
 
-use crate::web_engine::engine::{cdp_probe_skipped_in_docker, resolve_cdp_ws_url};
 use axon_core::config::{Config, RenderMode};
+use axon_core::http::{
+    cdp_websocket_bearer_header, check_cdp_websocket_origin, resolve_cdp_ws_url,
+};
 use std::time::Duration;
 
 #[derive(Debug, Clone)]
@@ -12,10 +14,9 @@ pub struct ChromeBootstrapOutcome {
     pub remote_ready: bool,
     /// Pre-resolved CDP WebSocket URL (`ws://host:port/devtools/browser/UUID`).
     pub resolved_ws_url: Option<String>,
-    /// The probe actually ran (non-Docker host with a configured remote) and
-    /// exhausted its retries — the remote endpoint is unreachable. Distinct
-    /// from `remote_ready == false` alone, which also covers "no remote
-    /// configured" and "probe skipped inside Docker".
+    /// The probe exhausted its retries — the remote endpoint is unreachable.
+    /// Distinct from `remote_ready == false` alone, which also covers "no
+    /// remote configured" and "advertised socket is on another host".
     pub remote_unreachable: bool,
     pub warnings: Vec<String>,
 }
@@ -42,27 +43,39 @@ pub async fn bootstrap_chrome_runtime(cfg: &Config) -> ChromeBootstrapOutcome {
         return outcome;
     };
 
-    // A pre-resolved ws:// URL needs no liveness probe — honor it everywhere,
-    // including inside Docker (matches resolve_cdp_ws_url's own shortcut).
+    // A pre-resolved ws:// URL needs no discovery (matches
+    // resolve_cdp_ws_url's own shortcut).
     if remote_url.starts_with("ws://") || remote_url.starts_with("wss://") {
         outcome.remote_ready = true;
         outcome.resolved_ws_url = Some(remote_url.to_string());
         return outcome;
     }
 
-    // Inside Docker the probe cannot run (the remote hostname resolves on the
-    // bridge network, not from here); spider gets the discovery URL as-is.
-    if cdp_probe_skipped_in_docker() {
-        return outcome;
-    }
-
     let bootstrap_timeout = Duration::from_millis(cfg.chrome_bootstrap_timeout_ms);
+    let mut last_error = String::new();
     for attempt in 0..=cfg.chrome_bootstrap_retries {
         let probe = tokio::time::timeout(bootstrap_timeout, resolve_cdp_ws_url(remote_url));
-        if let Ok(Some(ws_url)) = probe.await {
-            outcome.remote_ready = true;
-            outcome.resolved_ws_url = Some(ws_url);
-            return outcome;
+        match probe.await {
+            Ok(Ok(ws_url)) => {
+                // Keep the configured URL on a rejected socket: replacing it
+                // would make later origin checks compare the socket to itself.
+                let bearer = std::env::var("AXON_CHROME_BEARER_TOKEN").ok();
+                match accept_socket(remote_url, &ws_url, bearer.as_deref()) {
+                    Ok(()) => {
+                        outcome.remote_ready = true;
+                        outcome.resolved_ws_url = Some(ws_url);
+                    }
+                    Err(error) => outcome.warnings.push(error),
+                }
+                return outcome;
+            }
+            Ok(Err(error)) => last_error = error,
+            Err(_) => {
+                last_error = format!(
+                    "Chrome discovery at AXON_CHROME_REMOTE_URL timed out after {}ms",
+                    cfg.chrome_bootstrap_timeout_ms
+                );
+            }
         }
         if attempt < cfg.chrome_bootstrap_retries {
             tokio::time::sleep(Duration::from_millis(200 * (attempt as u64 + 1))).await;
@@ -71,12 +84,24 @@ pub async fn bootstrap_chrome_runtime(cfg: &Config) -> ChromeBootstrapOutcome {
 
     outcome.remote_unreachable = true;
     outcome.warnings.push(format!(
-        "remote chrome at {remote_url} is unreachable after {} probe attempt(s); \
-         falling back to local Chrome launcher",
+        "remote chrome is unreachable after {} probe attempt(s); \
+         falling back to local Chrome launcher: {last_error}",
         cfg.chrome_bootstrap_retries + 1
     ));
 
     outcome
+}
+
+/// Accept a discovered socket, holding it to the exact configured origin when a
+/// bearer token would be sent to it.
+fn accept_socket(remote_url: &str, ws_url: &str, bearer: Option<&str>) -> Result<(), String> {
+    check_cdp_websocket_origin(remote_url, ws_url)?;
+    match bearer.filter(|token| !token.is_empty()) {
+        Some(token) if cdp_websocket_bearer_header(remote_url, ws_url, token).is_none() => {
+            Err("authenticated Chrome discovery returned a different origin".to_string())
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Fold a bootstrap outcome back into the render `Config`.
@@ -86,7 +111,7 @@ pub async fn bootstrap_chrome_runtime(cfg: &Config) -> ChromeBootstrapOutcome {
 /// remote the URL is **cleared** — leaving it set would make spider redial the
 /// dead endpoint (~11 attempts) and then silently degrade to a browserless
 /// HTTP crawl instead of launching a local Chrome (bead axon_rust-nkh6y).
-/// A skipped probe (Docker, or no remote configured) leaves the config as-is.
+/// A rejected socket, or no remote configured, leaves the config as-is.
 pub fn apply_bootstrap_outcome(cfg: &mut Config, outcome: &ChromeBootstrapOutcome) {
     if let Some(ws_url) = &outcome.resolved_ws_url {
         cfg.chrome_remote_url = Some(ws_url.clone());

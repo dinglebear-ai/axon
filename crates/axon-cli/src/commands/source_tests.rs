@@ -151,3 +151,21 @@ fn source_request_rejects_unknown_scheduler_priority() {
     let error = build_source_request(&cfg, "https://example.com".to_string()).unwrap_err();
     assert!(error.to_string().contains("unknown --priority value"));
 }
+
+#[test]
+fn source_request_carries_page_and_depth_flags_for_the_worker() {
+    let mut cfg = Config {
+        command: CommandKind::Source,
+        max_pages: 7,
+        max_depth: 2,
+        ..Config::default()
+    };
+    let request = build_source_request(&cfg, "https://example.test".to_string()).unwrap();
+    assert_eq!(request.limits.max_pages, Some(7));
+    assert_eq!(request.limits.max_depth, Some(2));
+
+    // 0 is the parsed form of "flag not given": leave the server default.
+    cfg.max_pages = 0;
+    let request = build_source_request(&cfg, "https://example.test".to_string()).unwrap();
+    assert_eq!(request.limits.max_pages, None);
+}

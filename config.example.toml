@@ -410,7 +410,10 @@
 # research-full-content = true
 
 [providers.fetch]
-# Delay between requests in milliseconds.
+# Shortest pause between requests to one host, in milliseconds. Above 0, web
+# sources read one page at a time per host, stop when the host refuses, and skip
+# vertical extractors. Earlier versions ignored this setting for web sources, so
+# a value that is already set takes effect now.
 # delay-ms = 0
 # Per-request HTTP timeout. Unset to use performance-profile default.
 # request-timeout-ms = 20000
@@ -497,7 +500,10 @@ remote-local-policy = false
 # fulldoc-skip-score-delta = 0.15
 
 [crawl]
-# Respect robots.txt directives.
+# Obey robots.txt and its Crawl-delay, read one page at a time per host, and
+# stop when the host refuses. This skips vertical extractors. Earlier versions
+# ignored this setting for web sources, so a value that is already set takes
+# effect now.
 # respect-robots = false
 # Discover and backfill URLs from sitemap.xml after crawl.
 # discover-sitemaps = true
@@ -525,7 +531,8 @@ remote-local-policy = false
 # Allow explicitly uncapped broad-domain crawls without a path budget/whitelist.
 # Env: AXON_ALLOW_UNBOUNDED_BROAD_CRAWL
 # allow-unbounded-broad-crawl = false
-# Maximum response size per page in bytes. 0 = unlimited.
+# Maximum response size per page in bytes. 0 = unlimited. PDFs may always reach 25 MiB.
+# The 120 s PDF download timeout applies only to addresses ending in .pdf.
 # max-page-bytes = 4194304
 # Only follow same-origin redirects.
 # redirect-policy-strict = false

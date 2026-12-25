@@ -319,7 +319,7 @@ dependencies = [
 
 [[package]]
 name = "axon"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -346,7 +346,7 @@ dependencies = [
 
 [[package]]
 name = "axon-adapters"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -378,6 +378,7 @@ dependencies = [
  "spider_agent",
  "spider_transformations",
  "tempfile",
+ "texting_robots",
  "tokio",
  "tokio-tungstenite",
  "tokio-util",
@@ -388,7 +389,7 @@ dependencies = [
 
 [[package]]
 name = "axon-api"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-error",
@@ -405,7 +406,7 @@ dependencies = [
 
 [[package]]
 name = "axon-authz"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -419,7 +420,7 @@ dependencies = [
 
 [[package]]
 name = "axon-cli"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "anyhow",
  "axon-api",
@@ -456,7 +457,7 @@ dependencies = [
 
 [[package]]
 name = "axon-codex"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "fs2",
  "nix 0.30.1",
@@ -473,7 +474,7 @@ dependencies = [
 
 [[package]]
 name = "axon-core"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -522,7 +523,7 @@ dependencies = [
 
 [[package]]
 name = "axon-document"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -537,7 +538,7 @@ dependencies = [
 
 [[package]]
 name = "axon-embedding"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -560,7 +561,7 @@ dependencies = [
 
 [[package]]
 name = "axon-error"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "chrono",
  "schemars",
@@ -571,7 +572,7 @@ dependencies = [
 
 [[package]]
 name = "axon-extract"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "axon-core",
  "axon-graph",
@@ -592,7 +593,7 @@ dependencies = [
 
 [[package]]
 name = "axon-graph"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -614,7 +615,7 @@ dependencies = [
 
 [[package]]
 name = "axon-jobs"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -648,7 +649,7 @@ dependencies = [
 
 [[package]]
 name = "axon-ledger"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -664,7 +665,7 @@ dependencies = [
 
 [[package]]
 name = "axon-llm"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -685,7 +686,7 @@ dependencies = [
 
 [[package]]
 name = "axon-mcp"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "axon-api",
  "axon-authz",
@@ -716,7 +717,7 @@ dependencies = [
 
 [[package]]
 name = "axon-memory"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-adapters",
@@ -737,7 +738,7 @@ dependencies = [
 
 [[package]]
 name = "axon-observe"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -758,7 +759,7 @@ dependencies = [
 
 [[package]]
 name = "axon-parse"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "axon-api",
  "axon-core",
@@ -781,7 +782,7 @@ dependencies = [
 
 [[package]]
 name = "axon-prune"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -792,7 +793,7 @@ dependencies = [
 
 [[package]]
 name = "axon-retrieval"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -807,7 +808,7 @@ dependencies = [
 
 [[package]]
 name = "axon-route"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -822,7 +823,7 @@ dependencies = [
 
 [[package]]
 name = "axon-services"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -885,7 +886,7 @@ dependencies = [
 
 [[package]]
 name = "axon-vectors"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -912,7 +913,7 @@ dependencies = [
 
 [[package]]
 name = "axon-web"
-version = "7.5.4"
+version = "7.5.5"
 dependencies = [
  "async-trait",
  "axon-api",
@@ -1048,7 +1049,7 @@ dependencies = [
  "bitflags",
  "cexpr",
  "clang-sys",
- "itertools 0.13.0",
+ "itertools 0.10.5",
  "proc-macro2",
  "quote",
  "regex",
@@ -1160,6 +1161,17 @@ checksum = "5962523e1b92ce1b5e793d9169b9943eece10d39f62550bc04bb605d75b94924"
 dependencies = [
  "alloc-no-stdlib",
  "alloc-stdlib",
+]
+
+[[package]]
+name = "bstr"
+version = "0.2.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ba3569f383e8f1598449f1a423e72e99569137b47740b1da11ef19af3d5c3223"
+dependencies = [
+ "lazy_static",
+ "memchr",
+ "regex-automata 0.1.10",
 ]
 
 [[package]]
@@ -1307,14 +1319,16 @@ dependencies = [
 
 [[package]]
 name = "chromey"
-version = "2.58.2"
+version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "81c967b80cb61038057b2731abc0b0f264ec37592e83006212526ccede90cb46"
+checksum = "f5ed0f87e6ddc7743ec89cad4e9ae2b84019bae0023ee2e7528d09acc1e276ed"
 dependencies = [
  "adblock",
  "aho-corasick",
  "base64 0.22.1",
  "case_insensitive_string",
+ "chromey_cdp",
+ "chromey_types",
  "dashmap",
  "dunce",
  "fnv",
@@ -1330,8 +1344,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sonic-rs",
- "spider_chromiumoxide_cdp",
- "spider_chromiumoxide_types",
  "spider_fingerprint",
  "spider_network_blocker",
  "thiserror 2.0.18",
@@ -1340,6 +1352,45 @@ dependencies = [
  "tracing",
  "url",
  "winreg",
+]
+
+[[package]]
+name = "chromey_cdp"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "28fe21165db4e7ace4bfaee89cb8a3a94d9835fa42f26067b62069f1a926dbdb"
+dependencies = [
+ "chromey_pdl",
+ "chromey_types",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "chromey_pdl"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e49247e51f9b2e1c0409b7b369376d2cedd60acda067a891b5bb779f78885b44"
+dependencies = [
+ "chromey_types",
+ "either",
+ "heck",
+ "once_cell",
+ "proc-macro2",
+ "quote",
+ "regex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "chromey_types"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b74129a0fe18d55de3e1036303c646d20f5de56edd1608a40e8b31e3c9664c0a"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1450,7 +1501,7 @@ version = "4.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2ce8604710f6733aa641a2b3731eaa1e8b3d9973d5e3565da11800813f997a9"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "syn 2.0.117",
@@ -1866,7 +1917,7 @@ dependencies = [
  "cssparser-macros",
  "dtoa-short",
  "itoa",
- "phf 0.11.3",
+ "phf 0.10.1",
  "smallvec",
 ]
 
@@ -2318,7 +2369,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "998b056554fbe42e03ae0e152895cd1a7e1002aec800fdc6635d20270260c46f"
 dependencies = [
  "bit-set",
- "regex-automata",
+ "regex-automata 0.4.14",
  "regex-syntax",
 ]
 
@@ -2328,7 +2379,7 @@ version = "0.0.62"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "88587bc3328375d9866f0f71ffcfe5768fe0df79dde79c79216239711868f77f"
 dependencies = [
- "auto_encoder 0.2.4",
+ "auto_encoder 0.1.10",
  "futures-util",
  "lazy_static",
  "lol_html",
@@ -2760,9 +2811,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "52dfc19153a48bde0cbd630453615c8151bce3a5adfac7a0aebfbf0a1e1f57e3"
 dependencies = [
  "aho-corasick",
- "bstr",
+ "bstr 1.12.1",
  "log",
- "regex-automata",
+ "regex-automata 0.4.14",
  "regex-syntax",
 ]
 
@@ -2884,12 +2935,6 @@ checksum = "54b4a22553d4242c49fddb9ba998a99962b5cc6f22cb5a3482bec22522403ce4"
 dependencies = [
  "http",
 ]
-
-[[package]]
-name = "heck"
-version = "0.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95505c38b4572b2d910cecb0281560f54b440a19336cbbcb27bf6ce6adc6f5a8"
 
 [[package]]
 name = "heck"
@@ -3443,7 +3488,7 @@ dependencies = [
  "globset",
  "log",
  "memchr",
- "regex-automata",
+ "regex-automata 0.4.14",
  "same-file",
  "walkdir",
  "winapi-util",
@@ -3927,7 +3972,7 @@ version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d1525a2a28c7f4fa0fc98bb91ae755d1e2d1505079e05539e35bc876b5d65ae9"
 dependencies = [
- "regex-automata",
+ "regex-automata 0.4.14",
 ]
 
 [[package]]
@@ -4480,7 +4525,9 @@ version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fabbf1ead8a5bcbc20f5f8b939ee3f5b0f6f281b6ad3468b84656b658b455259"
 dependencies = [
+ "phf_macros 0.10.0",
  "phf_shared 0.10.0",
+ "proc-macro-hack",
 ]
 
 [[package]]
@@ -4562,6 +4609,20 @@ checksum = "135ace3a761e564ec88c03a77317a7c6b80bb7f7135ef2544dbe054243b89737"
 dependencies = [
  "fastrand",
  "phf_shared 0.13.1",
+]
+
+[[package]]
+name = "phf_macros"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "58fdf3184dd560f160dd73922bea2d5cd6e8f064bf4b13110abd81b03697b4e0"
+dependencies = [
+ "phf_generator 0.10.0",
+ "phf_shared 0.10.0",
+ "proc-macro-hack",
+ "proc-macro2",
+ "quote",
+ "syn 1.0.109",
 ]
 
 [[package]]
@@ -4773,6 +4834,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "proc-macro-hack"
+version = "0.5.20+deprecated"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc375e1527247fe1a97d8b7156678dfe7c1af2fc075c9a4db3690ecd2a148068"
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.106"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4817,7 +4884,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b570b25f7617e43d59005d0990ccb79e950a423952cea19671b7a876da390adf"
 dependencies = [
  "anyhow",
- "itertools 0.13.0",
+ "itertools 0.10.5",
  "proc-macro2",
  "quote",
  "syn 2.0.117",
@@ -5269,9 +5336,15 @@ checksum = "f1292b7759ae1cb9ec195452d1390a074f0cd8541ab7a5a8c31cd6db45d4a6ba"
 dependencies = [
  "aho-corasick",
  "memchr",
- "regex-automata",
+ "regex-automata 0.4.14",
  "regex-syntax",
 ]
+
+[[package]]
+name = "regex-automata"
+version = "0.1.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c230d73fb8d8c1b9c0b3135c5142a8acee3a0558fb8db5cf1cb65f8d7862132"
 
 [[package]]
 name = "regex-automata"
@@ -6303,9 +6376,9 @@ dependencies = [
 
 [[package]]
 name = "spider"
-version = "2.53.9"
+version = "2.54.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd745f8618f4081c53e38ca89adb5ff02f19a9e1ef3dbc87095b8e5824354775"
+checksum = "ce9a655f9fdc2e2817b5195f42daa1c183c1e650c880fb212e0f99fb1d604084"
 dependencies = [
  "ahash",
  "aho-corasick",
@@ -6337,6 +6410,7 @@ dependencies = [
  "percent-encoding",
  "phf 0.13.1",
  "pin-project-lite",
+ "psl",
  "quick-xml",
  "rand 0.9.4",
  "regex",
@@ -6418,9 +6492,9 @@ dependencies = [
 
 [[package]]
 name = "spider_agent"
-version = "2.53.9"
+version = "2.54.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f011a130f31ed149bb7a0cd708621d4c4db5e8c6d28030e4823bb4a2282aff80"
+checksum = "73be64036f25f47cf214a26f43e3093e7e65a8542d3dcfe314fa5e2efa3dfb4f"
 dependencies = [
  "aho-corasick",
  "async-trait",
@@ -6440,9 +6514,9 @@ dependencies = [
 
 [[package]]
 name = "spider_agent_html"
-version = "2.53.9"
+version = "2.54.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a1f73297221270afb31681c9a455bde7d33651fa76b7d0680184b26595c233e7"
+checksum = "467a8e4f8d16a8a94a05dcb6e26ca953a068160820be29e7e091e6a0cc8d1869"
 dependencies = [
  "aho-corasick",
  "lol_html",
@@ -6453,52 +6527,13 @@ dependencies = [
 
 [[package]]
 name = "spider_agent_types"
-version = "2.53.9"
+version = "2.54.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d540684645870a4f61295d2dea1a9976d3a0e5563038ffe286ecb61c5f98bd1c"
+checksum = "151c5c0062f180e1c99f065a72d6862fe18a053ec2a801c7ba50c2ba16600470"
 dependencies = [
  "aho-corasick",
  "llm_models_spider",
  "memchr",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "spider_chromiumoxide_cdp"
-version = "0.7.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "425d07927c18fd157c4680cee8c7868e4a9bf4723bda1a4951c3316e3abdea4b"
-dependencies = [
- "serde",
- "serde_json",
- "spider_chromiumoxide_pdl",
- "spider_chromiumoxide_types",
-]
-
-[[package]]
-name = "spider_chromiumoxide_pdl"
-version = "0.7.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4090793264cfc7533186505f7cc2198ef03325dfcbfe32d0e6814c6ca759051f"
-dependencies = [
- "either",
- "heck 0.4.1",
- "once_cell",
- "proc-macro2",
- "quote",
- "regex",
- "serde",
- "serde_json",
- "spider_chromiumoxide_types",
-]
-
-[[package]]
-name = "spider_chromiumoxide_types"
-version = "0.7.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7be30fbd75f45897bedcecde72e67ccad7cb4e8d11b92f34b7301c0f62592bf3"
-dependencies = [
  "serde",
  "serde_json",
 ]
@@ -6685,7 +6720,7 @@ dependencies = [
  "cfg-if",
  "dotenvy",
  "either",
- "heck 0.5.0",
+ "heck",
  "hex",
  "proc-macro2",
  "quote",
@@ -6953,7 +6988,7 @@ version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ab85eea0270ee17587ed4156089e10b9e6880ee688791d45a905f5b1ca36f664"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "syn 2.0.117",
@@ -7123,6 +7158,22 @@ checksum = "c4790fc369d5a530f4b544b094e31388b9b3a37c0f4652ade4505945f5660d24"
 dependencies = [
  "new_debug_unreachable",
  "utf-8",
+]
+
+[[package]]
+name = "texting_robots"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5b82a718a28dda2e67ad6e0464597b58eae39e2e4d0451e03d1028d71e81bb4a"
+dependencies = [
+ "anyhow",
+ "bstr 0.2.17",
+ "lazy_static",
+ "nom",
+ "percent-encoding",
+ "regex",
+ "thiserror 1.0.69",
+ "url",
 ]
 
 [[package]]
@@ -7577,7 +7628,7 @@ dependencies = [
  "matchers",
  "nu-ansi-term",
  "once_cell",
- "regex-automata",
+ "regex-automata 0.4.14",
  "serde",
  "serde_json",
  "sharded-slab",
@@ -8275,7 +8326,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -8608,7 +8659,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea61de684c3ea68cb082b7a88508a8b27fcc8b797d738bfc99a82facf1d752dc"
 dependencies = [
  "anyhow",
- "heck 0.5.0",
+ "heck",
  "wit-parser",
 ]
 
@@ -8619,7 +8670,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b7c566e0f4b284dd6561c786d9cb0142da491f46a9fbed79ea69cdad5db17f21"
 dependencies = [
  "anyhow",
- "heck 0.5.0",
+ "heck",
  "indexmap",
  "prettyplease",
  "syn 2.0.117",

@@ -81,6 +81,27 @@ async fn http_render_does_not_consume_a_chrome_page_slot() {
     assert!(permit.is_none());
 }
 
+#[test]
+fn configured_network_idle_wait_applies_unless_the_request_sets_one() {
+    let provider = ChromeRenderProvider::new(ChromeRenderConfig {
+        network_idle_timeout_secs: Some(5),
+        ..ChromeRenderConfig::default()
+    });
+    let mut request = request("https://example.com/".to_string(), RenderMode::Chrome);
+    let wait = |request: &RenderRequest| {
+        provider
+            .build_config(request)
+            .chrome_network_idle_timeout_secs
+    };
+
+    assert_eq!(wait(&request), 5);
+    request.metadata.insert(
+        "chrome_network_idle_timeout_secs".to_string(),
+        serde_json::json!(1),
+    );
+    assert_eq!(wait(&request), 1);
+}
+
 #[tokio::test]
 async fn chrome_page_capacity_wait_is_bounded_by_deadline() {
     let provider = ChromeRenderProvider::new(ChromeRenderConfig {
@@ -324,6 +345,27 @@ fn classify_render_error_recognizes_retryable_server_errors() {
     );
 }
 
+/// A final failure can remove an indexed page, so an outage must not be one.
+#[test]
+fn classify_render_error_keeps_outages_retryable() {
+    for (message, class) in [
+        (
+            "fetch failed for scrape of https://x/: direct fetch fallback failed for https://x/: connection refused",
+            RenderFailureClass::Transient,
+        ),
+        (
+            "fetch failed for scrape of https://x/: direct fetch fallback failed for https://x/: SSRF: blocked",
+            RenderFailureClass::Fatal,
+        ),
+        (
+            "failed to configure browser for https://x/: authenticated Chrome discovery failed: refused",
+            RenderFailureClass::BrowserUnavailable,
+        ),
+    ] {
+        assert_eq!(classify_render_error(message), class, "{message}");
+    }
+}
+
 #[test]
 fn classify_render_error_defaults_unmatched_errors_to_fatal() {
     assert_eq!(
@@ -484,6 +526,7 @@ async fn render_chrome_mode_against_a_live_browser() {
         max_concurrent_pages: None,
         chrome_remote_url: std::env::var("AXON_CHROME_REMOTE_URL").ok(),
         default_timeout_ms: Some(10_000),
+        network_idle_timeout_secs: None,
     });
     let rendered = provider
         .render(request(
@@ -502,6 +545,7 @@ async fn concurrent_chrome_renders_all_reach_a_terminal_outcome() {
         max_concurrent_pages: Some(8),
         chrome_remote_url: std::env::var("AXON_CHROME_REMOTE_URL").ok(),
         default_timeout_ms: Some(10_000),
+        network_idle_timeout_secs: None,
     });
     let urls = [
         "https://nextjs.org/blog/composable-caching",
@@ -550,6 +594,7 @@ async fn render_chrome_mode_runs_automation_script_against_a_live_browser() {
         max_concurrent_pages: None,
         chrome_remote_url: std::env::var("AXON_CHROME_REMOTE_URL").ok(),
         default_timeout_ms: Some(10_000),
+        network_idle_timeout_secs: None,
     });
     let mut req = request("https://example.com/".to_string(), RenderMode::Chrome);
     req.automation_script = Some(automation_script_ref(&script_path.to_string_lossy()));
@@ -559,4 +604,107 @@ async fn render_chrome_mode_runs_automation_script_against_a_live_browser() {
         .await
         .expect("render with automation_script should succeed against a live Chrome instance");
     assert!(!rendered.markdown.is_empty());
+}
+
+#[tokio::test]
+async fn render_sends_the_user_agent_but_never_request_headers() {
+    let server = MockServer::start_async().await;
+    let page = server
+        .mock_async(|when, then| {
+            when.method(GET)
+                .path("/page")
+                .header_missing("x-api-key")
+                .header("user-agent", "Custom/1.0");
+            then.status(200)
+                .header("content-type", "text/html")
+                .body("<html><body><p>public page</p></body></html>");
+        })
+        .await;
+    let mut request = request(format!("{}/page", server.base_url()), RenderMode::Http);
+    request.metadata.insert(
+        "headers".to_string(),
+        serde_json::json!({ "X-Api-Key": "render-secret" }),
+    );
+    request
+        .metadata
+        .insert("user_agent".to_string(), serde_json::json!("Custom/1.0"));
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+
+    let rendered = provider()
+        .render(request)
+        .await
+        .expect("the page must be asked for without the custom header");
+
+    assert!(page.calls_async().await > 0);
+    assert!(rendered.markdown.contains("public page"));
+}
+
+#[tokio::test]
+async fn dead_chrome_is_a_retryable_error_not_an_http_result() {
+    let server = MockServer::start_async().await;
+    let page = server
+        .mock_async(|when, then| {
+            when.method(GET).path("/page");
+            then.status(200)
+                .header("content-type", "text/html")
+                .body("<html><body>plain http</body></html>");
+        })
+        .await;
+    let provider = ChromeRenderProvider::new(ChromeRenderConfig {
+        chrome_remote_url: Some("ws://127.0.0.1:1/devtools/browser/dead".to_string()),
+        ..ChromeRenderConfig::default()
+    });
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+
+    let error = provider
+        .render(request(
+            format!("{}/page", server.base_url()),
+            RenderMode::Chrome,
+        ))
+        .await
+        .expect_err("an explicit Chrome render must not return HTTP content");
+
+    assert_eq!(error.code.to_string(), "render.browser_unavailable");
+    assert!(error.retryable);
+    page.assert_calls_async(0).await;
+}
+
+#[tokio::test]
+async fn unresolvable_host_is_a_retryable_dns_error() {
+    let error = provider()
+        .render(request(
+            "https://axon-render-test.invalid/".to_string(),
+            RenderMode::Http,
+        ))
+        .await
+        .expect_err("a reserved .invalid host cannot resolve");
+
+    assert_eq!(error.code.to_string(), "render.dns");
+    assert!(error.retryable);
+    assert!(!error.to_string().contains("SSRF"), "{error}");
+}
+
+/// A polite crawl sends `fetch_retries: 0`: Spider must not ask again after a
+/// site refused, and the caller must learn the status.
+#[tokio::test]
+async fn render_request_can_turn_off_retries_and_reports_the_refusal() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = MockServer::start_async().await;
+    for status in [403, 429] {
+        let refused = server
+            .mock_async(|when, then| {
+                when.path(format!("/{status}"));
+                then.status(status).body("go away");
+            })
+            .await;
+        let mut request = request(server.url(format!("/{status}")), RenderMode::Http);
+        request
+            .metadata
+            .insert("fetch_retries".to_string(), serde_json::json!(0));
+
+        let error = provider().render(request).await.expect_err("refused");
+
+        assert_eq!(error.details.get("status"), Some(&status.to_string()));
+        assert_eq!(refused.calls_async().await, 1, "HTTP {status}");
+    }
 }

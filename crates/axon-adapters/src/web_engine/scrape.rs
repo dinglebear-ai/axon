@@ -1,3 +1,4 @@
+use crate::providers::http_fetch::redirects::excluded_host;
 use axon_core::config::{Config, RenderMode};
 use axon_core::content::{
     build_selector_config, extract_meta_description, find_between, to_markdown,
@@ -43,6 +44,14 @@ pub fn build_scrape_website(cfg: &Config, url: &str) -> Result<Website, Box<dyn 
     // Wire SSRF blacklist patterns so Spider's internal redirect-following
     // cannot reach private ranges even if the seed URL resolves to one.
     website.with_blacklist_url(Some(ssrf_patterns));
+    // A single page is checked before Spider compiles the list on its own.
+    website.configuration.configure_allowlist();
+
+    // Without a browser Spider falls back to its own HTTP client, which cannot
+    // check a redirect against the excluded hosts.
+    if !cfg.exclude_hosts.is_empty() {
+        website.with_redirect_policy(spider::configuration::RedirectPolicy::None);
+    }
 
     if let Some(timeout_ms) = cfg.request_timeout_ms {
         website.with_request_timeout(Some(Duration::from_millis(timeout_ms)));
@@ -66,6 +75,9 @@ pub fn build_scrape_website(cfg: &Config, url: &str) -> Result<Website, Box<dyn 
             website.with_headers(Some(map));
         }
     }
+    // Spider caches by default, and a cached HTTP copy would replace the Chrome
+    // render or the fresh page that was asked for.
+    website.with_caching(cfg.cache_http_only);
     // Apply the same safe defaults as configure_website().
     website.with_no_control_thread(true);
     if cfg.accept_invalid_certs {
@@ -115,6 +127,7 @@ pub struct ScrapedPage {
     pub url: String,
     pub html: String,
     pub status_code: u16,
+    pub content_type: Option<String>,
 }
 
 fn canonical_url_for_match(input: &str) -> String {
@@ -207,11 +220,15 @@ fn build_scrape_fallback_client(cfg: &Config) -> Result<reqwest::Client, Box<dyn
             builder = builder.default_headers(map);
         }
     }
-    builder = builder.redirect(reqwest::redirect::Policy::custom(|attempt| {
+    let excluded = cfg.exclude_hosts.clone();
+    builder = builder.redirect(reqwest::redirect::Policy::custom(move |attempt| {
         if attempt.previous().len() >= 10 {
             return attempt.error("too many redirects");
         }
         let url = attempt.url().as_str().to_string();
+        if let Some(reason) = excluded_host(&url, &excluded) {
+            return attempt.error(reason);
+        }
         if validate_url(&url).is_err() {
             attempt.error(format!("SSRF: redirect to blocked URL {url}"))
         } else {
@@ -233,6 +250,7 @@ pub(crate) async fn direct_fetch_requested_page(
             Ok(resp) => {
                 let status_code = resp.status().as_u16();
                 let final_url = resp.url().to_string();
+                let content_type = content_type_of(resp.headers());
                 validate_url_with_dns(&final_url)
                     .await
                     .map_err(|e| format!("redirect target blocked for {requested_url}: {e}"))?;
@@ -245,10 +263,15 @@ pub(crate) async fn direct_fetch_requested_page(
                     url: final_url,
                     html,
                     status_code,
+                    content_type,
                 });
             }
             Err(err) => {
-                last_err = Some(err.to_string());
+                last_err = Some(super::engine::url_utils::describe_error(&err));
+                // A refused redirect is refused again on every attempt.
+                if err.is_redirect() {
+                    break;
+                }
                 if attempt < attempts {
                     sleep(Duration::from_millis(cfg.retry_backoff_ms)).await;
                 }
@@ -274,15 +297,28 @@ pub async fn fetch_single_page(
     website: &mut Website,
     requested_url: &str,
 ) -> Result<ScrapedPage, Box<dyn Error>> {
+    let render_mode = cfg.render_mode;
+    if render_mode != RenderMode::Chrome && !cfg.exclude_hosts.is_empty() {
+        return direct_fetch_requested_page(cfg, requested_url).await;
+    }
+    // Spider crawls over plain HTTP when it cannot reach a browser. Only pages
+    // that carry a browser tab may satisfy an explicit Chrome render.
+    let rendered_as_requested = move |page: &spider::page::Page| {
+        render_mode != RenderMode::Chrome || page.get_chrome_page().is_some()
+    };
     let mut rx = website.subscribe(16);
     // Spawn the collector BEFORE the crawl so it is ready to receive the broadcast.
     let collect: tokio::task::JoinHandle<Vec<ScrapedPage>> = tokio::spawn(async move {
         let mut pages = Vec::new();
         while let Ok(page) = rx.recv().await {
+            if !rendered_as_requested(&page) {
+                continue;
+            }
             pages.push(ScrapedPage {
                 url: page.get_url().to_string(),
                 html: page.get_html(),
                 status_code: page.status_code.as_u16(),
+                content_type: page.headers.as_ref().and_then(content_type_of),
             });
         }
         pages
@@ -290,7 +326,6 @@ pub async fn fetch_single_page(
     // The crawl polls on its own task stack (see `fresh_stack`); the website
     // moves in and back out so the retained-page inspection below still sees
     // the crawl's results.
-    let render_mode = cfg.render_mode;
     let mut crawl_site = std::mem::take(website);
     *website = super::fresh_stack::crawl_on_fresh_stack(async move {
         match render_mode {
@@ -308,20 +343,20 @@ pub async fn fetch_single_page(
     // Include any pages retained by Spider internals and prefer a URL that
     // matches the requested target over whichever page arrived first.
     if let Some(pages) = website.get_pages() {
-        candidates.extend(pages.iter().map(|page| ScrapedPage {
+        let rendered = pages.iter().filter(|page| rendered_as_requested(page));
+        candidates.extend(rendered.map(|page| ScrapedPage {
             url: page.get_url().to_string(),
             html: page.get_html(),
             status_code: page.status_code.as_u16(),
+            content_type: page.headers.as_ref().and_then(content_type_of),
         }));
     }
-    let Some(selected) = pick_best_page_for_url(requested_url, candidates) else {
-        return direct_fetch_requested_page(cfg, requested_url).await;
-    };
-
-    if page_matches_requested_url(requested_url, &selected.url) {
-        Ok(selected)
-    } else {
-        direct_fetch_requested_page(cfg, requested_url).await
+    match pick_best_page_for_url(requested_url, candidates) {
+        Some(selected) if page_matches_requested_url(requested_url, &selected.url) => Ok(selected),
+        _ if render_mode == RenderMode::Chrome => {
+            Err(format!("Chrome did not render {requested_url}").into())
+        }
+        _ => direct_fetch_requested_page(cfg, requested_url).await,
     }
 }
 
@@ -481,6 +516,7 @@ pub fn map_scrape_payload(
 
 #[path = "scrape/result.rs"]
 mod result;
+use result::content_type_of;
 pub use result::scrape_to_result;
 pub(crate) use result::scrape_to_result_with_http_outcomes;
 

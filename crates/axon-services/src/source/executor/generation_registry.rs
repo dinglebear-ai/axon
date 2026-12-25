@@ -5,7 +5,8 @@ use fs2::FileExt as _;
 use sha2::{Digest as _, Sha256};
 use std::path::{Path, PathBuf};
 
-const MAX_REGISTERED_ATTEMPTS: usize = crate::context::GENERATION_WORK_ADMISSION;
+/// The highest value `max-active-source-jobs` accepts.
+const MAX_REGISTERED_ATTEMPTS: usize = 64;
 const MAX_OWNER_BYTES: u64 = 4096;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -78,7 +79,7 @@ pub(super) fn entries(root: &Path) -> anyhow::Result<Vec<PathBuf>> {
         }
         ensure!(
             entries.len() < MAX_REGISTERED_ATTEMPTS,
-            "generation work registry exceeds its four-attempt admission"
+            "generation work registry exceeds its {MAX_REGISTERED_ATTEMPTS}-attempt admission"
         );
         let name = entry.file_name();
         let name = name.to_string_lossy();
@@ -118,7 +119,7 @@ pub(super) fn register_locked(
     let entries = entries(root)?;
     ensure!(
         entries.len() < MAX_REGISTERED_ATTEMPTS,
-        "generation work admission exhausted: four attempts retained; reconcile receipts before retry"
+        "generation work admission exhausted: {MAX_REGISTERED_ATTEMPTS} attempts retained; reconcile receipts before retry"
     );
     let directory = root.join(owner.file_key()?);
     std::fs::create_dir(&directory)

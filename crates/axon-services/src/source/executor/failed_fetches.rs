@@ -3,9 +3,11 @@ use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A failed page fetch leaves a warning but no document status. Keep the
-/// committed copy of a known page, and leave a never-indexed page out of the
-/// inventory so the next crawl adds it. `attempted` counts the changed items
-/// this run tried to acquire.
+/// committed copy of a known page while the processing configuration still
+/// matches, and leave a never-indexed page out of the inventory so the next
+/// crawl adds it. A known page whose old copy cannot be kept is removed when
+/// its failure is final; a failure that may pass stops the run instead.
+/// `attempted` counts the changed items this run tried to acquire.
 pub(super) async fn settle(
     runtime: &TargetLocalSourceRuntime,
     input: &SourcePipelineInput<'_>,
@@ -30,6 +32,12 @@ pub(super) async fn settle(
     )
     .await?;
     let kept = item_keys(manifest);
+    let removed: BTreeSet<_> = finalized
+        .diff
+        .removed
+        .iter()
+        .map(|item| item.source_item_key.clone())
+        .collect();
     for warning in &mut finalized.vectorized.warnings {
         let Some(key) = &warning.source_item_key else {
             continue;
@@ -38,6 +46,10 @@ pub(super) async fn settle(
             warning
                 .message
                 .push_str("; kept the previously indexed copy, which may be out of date");
+        } else if removed.contains(key) {
+            warning
+                .message
+                .push_str("; its indexed copy was removed, because it cannot be reprocessed");
         } else if listed.contains(key) && !kept.contains(key) {
             warning
                 .message
@@ -129,7 +141,11 @@ async fn carry_or_drop(
                 })
             });
         if !intact {
-            return Err(refresh_inventory::inventory_incomplete(manifest, key));
+            if warned[key].retryable {
+                return Err(refresh_inventory::inventory_incomplete(manifest, key));
+            }
+            dropped.insert(key.clone());
+            continue;
         }
         carried.insert(key.clone(), item.clone());
     }
@@ -154,6 +170,10 @@ async fn carry_or_drop(
     for items in [&mut diff.added, &mut diff.modified, &mut manifest.items] {
         items.retain(|item| !dropped.contains(&item.source_item_key));
     }
+    // A dropped page that was never indexed has nothing to remove.
+    let removed = dropped.iter().filter_map(|key| committed.get(key).cloned());
+    diff.removed.extend(removed);
+    diff.counts.removed = diff.removed.len() as u64;
     diff.counts.added = diff.added.len() as u64;
     diff.counts.modified = diff.modified.len() as u64;
     // The committed entry still describes the carried output; the entry from

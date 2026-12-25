@@ -28,8 +28,10 @@ use futures_util::StreamExt;
 use reqwest::Method;
 
 use crate::boundary::{FetchProvider, Result};
+use crate::web::{binary::uri_has_pdf_path, pdf::is_pdf_type};
+use crate::web_engine::engine::url_utils::{describe_error, is_retryable_transport_error};
 
-mod redirects;
+pub(crate) mod redirects;
 
 pub const HTTP_FETCH_PROVIDER_ID: &str = "http_fetch";
 const PROVIDER_ID: &str = HTTP_FETCH_PROVIDER_ID;
@@ -46,7 +48,7 @@ const SENSITIVE_RESPONSE_HEADERS: &[&str] = &[
 
 /// Total redirect hops the provider will follow before giving up — matches
 /// `web_engine::scrape`'s `build_scrape_fallback_client` limit.
-const MAX_REDIRECTS: usize = 10;
+pub(crate) const MAX_REDIRECTS: usize = 10;
 
 /// Self-tracked health/cooldown capacity — sized generously, purely to fold
 /// live outcomes into `capabilities()`, not to gate concurrency.
@@ -61,6 +63,12 @@ const HEALTH_TRACKER_CAPACITY: u32 = 1_000_000;
 const HEALTH_TRACKER_COOLDOWN_AFTER_FAILURES: u32 = 2;
 const HEALTH_TRACKER_COOLDOWN_SECS: u64 = 30;
 const DEFAULT_MAX_RESPONSE_BYTES: u64 = 64 * 1024 * 1024;
+const PDF_MAGIC: &[u8] = b"%PDF-";
+/// PDFs are often far larger than web pages, so the configured page size cap
+/// is raised to at least this value for them.
+const MIN_PDF_LIMIT_BYTES: u64 = 25 * 1024 * 1024;
+/// Only for `.pdf` addresses: the timeout starts before the response is known.
+const MIN_PDF_TIMEOUT: Duration = Duration::from_secs(120);
 
 fn redirect_can_forward_credentials(original: &reqwest::Url, next: &reqwest::Url) -> bool {
     original.scheme() == next.scheme()
@@ -134,16 +142,38 @@ impl HttpFetchProvider {
         &self.config
     }
 
-    fn effective_max_bytes(&self, request: &FetchRequest) -> u64 {
+    fn effective_max_bytes(&self, request: &FetchRequest, is_pdf: bool) -> u64 {
+        let configured = self.config.max_bytes.unwrap_or(DEFAULT_MAX_RESPONSE_BYTES);
+        let default = if is_pdf {
+            configured.max(MIN_PDF_LIMIT_BYTES)
+        } else {
+            configured
+        };
         request
             .max_bytes
-            .or(self.config.max_bytes)
-            .unwrap_or(DEFAULT_MAX_RESPONSE_BYTES)
+            .unwrap_or(default)
             .min(DEFAULT_MAX_RESPONSE_BYTES)
+    }
+
+    fn check_size(&self, request: &FetchRequest, is_pdf: bool, length: u64) -> Result<()> {
+        let max_bytes = self.effective_max_bytes(request, is_pdf);
+        if length <= max_bytes {
+            return Ok(());
+        }
+        Err(self.error(
+            "fetch.response_too_large",
+            format!("response body of at least {length} bytes exceeds max_bytes {max_bytes}"),
+        ))
     }
 
     fn error(&self, code: &str, message: impl Into<String>) -> ApiError {
         ApiError::new(code, ErrorStage::Fetching, message.into()).with_provider_id(PROVIDER_ID)
+    }
+
+    fn retryable_error(&self, code: &str, message: impl Into<String>) -> ApiError {
+        let mut error = self.error(code, message);
+        error.retryable = true;
+        error
     }
 
     /// Share connections and the guarded connect-time DNS resolver. Redirect
@@ -254,6 +284,17 @@ impl HttpFetchProvider {
         self.health.record_failure("provider.fatal", false).await;
     }
 
+    async fn transport_error(&self, error: reqwest::Error) -> ApiError {
+        if error.is_timeout() {
+            self.record_timeout().await;
+            return self.retryable_error("fetch.timeout", describe_error(&error));
+        }
+        self.record_fatal().await;
+        let mut failure = self.error("fetch.transport", describe_error(&error));
+        failure.retryable = is_retryable_transport_error(&error);
+        failure
+    }
+
     /// Finalizes a non-error (not 429/5xx) HTTP response into a
     /// [`FetchedResource`]: extracts headers/etag, reads and size-caps the
     /// body, then records success. Split out of `fetch()` to keep that
@@ -278,30 +319,26 @@ impl HttpFetchProvider {
             .map(str::to_string);
         let headers = self.redact_headers(response.headers());
 
-        let effective_max_bytes = self.effective_max_bytes(&request);
-        if let Some(length) = response.content_length()
-            && length > effective_max_bytes
-        {
-            return Err(self.error(
-                "fetch.response_too_large",
-                format!("response body {length} bytes exceeds max_bytes {effective_max_bytes}"),
-            ));
-        }
-        let initial_capacity = response
-            .content_length()
-            .unwrap_or(0)
-            .min(effective_max_bytes.min(1024 * 1024)) as usize;
+        let mut is_pdf = uri_has_pdf_path(&request.uri)
+            || uri_has_pdf_path(&final_uri)
+            || content_type.as_deref().is_some_and(is_pdf_type);
+        let declared_length = response.content_length().unwrap_or(0);
+        self.check_size(&request, true, declared_length)?;
+        let initial_capacity = declared_length.min(1024 * 1024) as usize;
         let mut bytes = Vec::with_capacity(initial_capacity);
         let mut body = response.bytes_stream();
         while let Some(chunk) = body.next().await {
-            let chunk = chunk.map_err(|err| self.error("fetch.body_read", err.to_string()))?;
-            if bytes.len() as u64 + chunk.len() as u64 > effective_max_bytes {
-                return Err(self.error(
-                    "fetch.response_too_large",
-                    format!("response body exceeds max_bytes {}", effective_max_bytes),
-                ));
-            }
+            let chunk = chunk
+                .map_err(|err| self.retryable_error("fetch.body_read", describe_error(&err)))?;
             bytes.extend_from_slice(&chunk);
+            is_pdf = is_pdf || bytes.starts_with(PDF_MAGIC);
+            // Until the first bytes show the type, only what arrived counts.
+            let length = if bytes.len() < PDF_MAGIC.len() {
+                bytes.len() as u64
+            } else {
+                declared_length.max(bytes.len() as u64)
+            };
+            self.check_size(&request, is_pdf, length)?;
         }
 
         self.health.record_success().await;
@@ -326,15 +363,16 @@ impl FetchProvider for HttpFetchProvider {
         validate_url(&request.uri)
             .map_err(|err| self.error("fetch.invalid_uri", err.to_string()))?;
 
-        let timeout = request
-            .timeout_ms
-            .map(Duration::from_millis)
-            .unwrap_or(self.config.timeout);
+        let timeout = match request.timeout_ms {
+            Some(millis) => Duration::from_millis(millis),
+            None if uri_has_pdf_path(&request.uri) => self.config.timeout.max(MIN_PDF_TIMEOUT),
+            None => self.config.timeout,
+        };
         match tokio::time::timeout(timeout, self.fetch_redirected(request)).await {
             Ok(result) => result,
             Err(_) => {
                 self.record_timeout().await;
-                Err(self.error("fetch.timeout", "request timed out"))
+                Err(self.retryable_error("fetch.timeout", "request timed out"))
             }
         }
     }

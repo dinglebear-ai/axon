@@ -350,6 +350,59 @@ fn cdp_websocket_origin_rejects_remote_redirects_but_allows_local_rewrites() {
 }
 
 #[test]
+fn cdp_websocket_origin_allows_another_port_only_on_the_same_plaintext_host() {
+    // The bundled container answers discovery on 6000 and serves CDP on 9222.
+    assert!(cdp_websocket_origin_is_authorized(
+        "http://axon-chrome:6000",
+        "ws://axon-chrome:9222/devtools/browser/opaque"
+    ));
+    for websocket_url in [
+        "ws://127.0.0.1:9222/devtools/browser/opaque",
+        "ws://attacker.example:9222/devtools/browser/opaque",
+        "wss://axon-chrome:9222/devtools/browser/opaque",
+        "ws://user:pass@axon-chrome:9222/devtools/browser/opaque",
+    ] {
+        assert!(
+            !cdp_websocket_origin_is_authorized("http://axon-chrome:6000", websocket_url),
+            "accepted {websocket_url}"
+        );
+    }
+    assert!(!cdp_websocket_origin_is_authorized(
+        "https://chrome.example:8443",
+        "wss://chrome.example:9443/devtools/browser/opaque"
+    ));
+    assert_eq!(
+        cdp_websocket_bearer_header(
+            "http://axon-chrome:6000",
+            "ws://axon-chrome:9222/devtools/browser/opaque",
+            "secret"
+        ),
+        None,
+        "the bearer token must stay on the exact configured origin"
+    );
+}
+
+#[tokio::test]
+async fn cross_host_discovery_error_names_both_addresses_and_the_override() {
+    let error = cdp_spider_connection_url(
+        "http://user:hunter2@axon-chrome:6000", // gitleaks:allow - synthetic redaction fixture
+        "ws://127.0.0.1:9222/devtools/browser/opaque",
+        None,
+    )
+    .await
+    .unwrap_err();
+    for expected in [
+        "unauthorized WebSocket origin",
+        "http://axon-chrome:6000",
+        "ws://127.0.0.1:9222",
+        "HOSTNAME_OVERRIDE",
+    ] {
+        assert!(error.contains(expected), "missing {expected}: {error}");
+    }
+    assert!(!error.contains("hunter2"), "{error}");
+}
+
+#[test]
 fn cdp_websocket_bearer_compares_effective_ports_and_rejects_bad_tokens() {
     assert!(
         cdp_websocket_bearer_header(
@@ -561,6 +614,40 @@ fn validate_url_allows_ipv4_mapped_ipv6_public() {
     );
 }
 
+/// Chrome 153 answers 500 to a CDP handshake whose Host header is a name other
+/// than `localhost`, so a container name has to be dialed by its address.
+#[tokio::test]
+async fn cdp_connection_dials_a_named_host_by_address() {
+    use super::cdp::cdp_url_by_address;
+
+    // Only IPv4 answers here, so a name that resolves to IPv6 first falls through.
+    let chrome = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = chrome.local_addr().unwrap().port();
+    let dialed = cdp_url_by_address(&format!("ws://localhost.:{port}/devtools/browser/id"))
+        .await
+        .unwrap();
+    let dialed = url::Url::parse(&dialed).unwrap();
+    assert!(
+        dialed
+            .host_str()
+            .unwrap()
+            .trim_matches(['[', ']'])
+            .parse::<IpAddr>()
+            .is_ok(),
+        "{dialed}"
+    );
+    assert_eq!(dialed.port(), Some(port));
+    assert_eq!(dialed.path(), "/devtools/browser/id");
+
+    for unchanged in [
+        "ws://localhost:9222/devtools/browser/id",
+        "ws://172.19.0.3:9222/devtools/browser/id",
+        "wss://chrome.example.com/devtools/browser/id",
+    ] {
+        assert_eq!(cdp_url_by_address(unchanged).await.unwrap(), unchanged);
+    }
+}
+
 #[tokio::test]
 #[allow(clippy::result_large_err)] // tungstenite's handshake callback fixes this Result error type.
 async fn spider_cdp_relay_injects_bearer_and_forwards_messages() {
@@ -638,4 +725,17 @@ async fn spider_cdp_connection_rejects_cross_origin_discovery() {
     .await
     .unwrap_err();
     assert!(error.contains("unauthorized WebSocket origin"));
+}
+
+#[test]
+fn empty_dns_answer_is_a_lookup_failure_not_a_policy_denial() {
+    let error =
+        crate::http::ssrf::screen_resolved_addrs("empty.example", Vec::new(), false).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+    assert!(!error.to_string().contains("SSRF"), "{error}");
+
+    let blocked = vec!["10.0.0.1:0".parse().unwrap()];
+    let error =
+        crate::http::ssrf::screen_resolved_addrs("private.example", blocked, false).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
 }

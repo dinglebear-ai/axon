@@ -17,7 +17,7 @@ use provider_probes::{collect_service_probes, probe_collection_info_if_reachable
 #[cfg(test)]
 use provider_probes::{
     ProbeAuth, authenticated_probe_request, probe_authenticated_tei_info, probe_collection_info,
-    probe_internal_http, same_origin,
+    probe_internal_chrome, probe_internal_http, same_origin,
 };
 
 /// SQLite-runtime doctor: skip PG/Redis/AMQP probes, check SQLite file and HTTP services.

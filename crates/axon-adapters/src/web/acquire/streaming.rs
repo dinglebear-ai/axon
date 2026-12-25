@@ -115,7 +115,8 @@ pub(super) fn acquire_options(plan: &SourcePlan) -> AcquireOptions {
         cache_policy: cache_policy(values),
         render_metadata: render_metadata(values),
         vertical: VerticalOptions {
-            enabled: verticals_enabled(values),
+            // Extractors use their own HTTP client, past the polite provider.
+            enabled: verticals_enabled(values) && !crate::web::polite::needed(values),
             auto_dispatch_skip: auto_dispatch_skip(values),
             user_agent: user_agent(values),
             cache_ttl_secs: values

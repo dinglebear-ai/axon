@@ -945,3 +945,146 @@ fn prune_resume_accepts_bounded_remainder_after_failed_chunk() {
 
 #[path = "prune_tests/vector_debt_tests.rs"]
 mod vector_debt_tests;
+
+async fn publish_ledger_source(
+    ctx: &ServiceContext,
+    source_id: &str,
+    recorded_collection: Option<&str>,
+) {
+    let ledger = ledger_for_context(ctx).expect("shared ledger");
+    ledger
+        .upsert_source(ledger_source_summary(source_id))
+        .await
+        .unwrap();
+    let mut generation = ledger
+        .create_generation(SourceId::new(source_id))
+        .await
+        .unwrap();
+    let mut manifest = ledger_manifest(source_id, &generation.generation);
+    if let Some(collection) = recorded_collection {
+        manifest.metadata.insert(
+            axon_ledger::GENERATION_VECTOR_COLLECTION_METADATA_KEY.into(),
+            json!(collection),
+        );
+    }
+    ledger.put_manifest(manifest).await.unwrap();
+    generation.status = LifecycleStatus::Completed;
+    generation.publish_state = PublishState::Writing;
+    let generation = ledger.complete_generation(generation).await.unwrap();
+    ledger
+        .publish_generation(PublishGenerationRequest {
+            job_id: JobId::new(Uuid::from_u128(1)),
+            attempt: 1,
+            source_id: SourceId::new(source_id),
+            generation: generation.generation,
+            expected_previous_generation: None,
+            retained_statuses: Vec::new(),
+        })
+        .await
+        .unwrap();
+}
+
+/// Enqueue-only context against a Qdrant that holds only `collection`, where
+/// every selector count returns `points`.
+async fn prune_context(
+    collection: &str,
+    points: u64,
+) -> (tempfile::TempDir, httpmock::MockServer, ServiceContext) {
+    let qdrant = httpmock::MockServer::start_async().await;
+    qdrant
+        .mock_async(|when, then| {
+            when.method(httpmock::Method::GET)
+                .path(format!("/collections/{collection}"));
+            then.status(200)
+                .json_body(json!({"result":{"config":{"params":{
+                    "vectors":{"dense":{"size":1024,"distance":"Cosine"}},
+                    "sparse_vectors":{"bm42":{"modifier":"idf"}}
+                }}}}));
+        })
+        .await;
+    qdrant
+        .mock_async(|when, then| {
+            when.method(httpmock::Method::POST)
+                .path(format!("/collections/{collection}/points/count"));
+            then.status(200)
+                .json_body(json!({"result": {"count": points}, "status": "ok"}));
+        })
+        .await;
+    let temp = tempfile::tempdir().unwrap();
+    let cfg = Config {
+        sqlite_path: temp.path().join("jobs.db"),
+        qdrant_url: qdrant.base_url(),
+        collection: "configured".to_string(),
+        ..Config::default()
+    };
+    let ctx = ServiceContext::new(Arc::new(cfg)).await.unwrap();
+    (temp, qdrant, ctx)
+}
+
+async fn plan_source(ctx: &ServiceContext, source_id: &str) -> PrunePlan {
+    let selector = PruneSelector::Source {
+        source_id: SourceId::new(source_id),
+    };
+    prune_plan_estimated(ctx, &PruneRequest::dry_run(selector, "why empty")).await
+}
+
+fn assert_empty_plan_explains(plan: &PrunePlan, code: &str, looked_up: &str) {
+    assert!(plan.steps.is_empty());
+    assert_eq!(plan.warnings.len(), 1, "{:?}", plan.warnings);
+    assert_eq!(plan.warnings[0].code, code);
+    assert!(
+        plan.warnings[0].message.contains(looked_up),
+        "{}",
+        plan.warnings[0].message
+    );
+}
+
+#[tokio::test]
+async fn empty_prune_plans_name_what_was_looked_up() {
+    let (_temp, _qdrant, ctx) = prune_context("configured", 0).await;
+
+    // A URL is not a source id; say which id was searched for.
+    let plan = plan_source(&ctx, "https://docs.example.test/").await;
+    assert_empty_plan_explains(
+        &plan,
+        "prune.source_not_found",
+        "https://docs.example.test/",
+    );
+
+    ledger_for_context(&ctx)
+        .unwrap()
+        .upsert_source(ledger_source_summary("never-published"))
+        .await
+        .unwrap();
+    let plan = plan_source(&ctx, "never-published").await;
+    assert_empty_plan_explains(&plan, "prune.no_committed_generation", "never-published");
+
+    publish_ledger_source(&ctx, "no-points", None).await;
+    let plan = plan_source(&ctx, "no-points").await;
+    assert_empty_plan_explains(&plan, "prune.no_matching_points", "'configured'");
+
+    publish_ledger_source(&ctx, "lost-collection", Some("deleted")).await;
+    let plan = plan_source(&ctx, "lost-collection").await;
+    assert_empty_plan_explains(&plan, "prune.estimate_failed", "'deleted'");
+
+    let selector = PruneSelector::Collection {
+        collection: "absent".to_string(),
+    };
+    let plan = prune_plan_estimated(&ctx, &PruneRequest::dry_run(selector, "why empty")).await;
+    assert_empty_plan_explains(&plan, "prune.estimate_failed", "'absent'");
+}
+
+#[tokio::test]
+async fn source_prune_targets_the_collection_its_generation_was_written_to() {
+    let (_temp, _qdrant, ctx) = prune_context("recorded", 4).await;
+    publish_ledger_source(&ctx, "moved", Some("recorded")).await;
+
+    let plan = plan_source(&ctx, "moved").await;
+
+    assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
+    assert_eq!(plan.estimated.vector_points, 4);
+    assert!(matches!(
+        plan.steps[0].vector_selector.as_ref().unwrap(),
+        VectorDeleteSelector::Source { collection, .. } if collection == "recorded"
+    ));
+}

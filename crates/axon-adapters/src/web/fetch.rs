@@ -20,10 +20,11 @@ pub(crate) async fn acquire_via_fetch(
     item: &ManifestItem,
     cache_policy: CachePolicy,
     headers: &[RedactedHeader],
+    warnings: &mut Vec<SourceWarning>,
 ) -> Result<Option<AcquiredSourceItem>> {
     let (prior_etag, prior_last_modified) = prior_validators(item, cache_policy);
     let sent_prior_validator = prior_etag.is_some() || prior_last_modified.is_some();
-    let fetched = fetch
+    let mut fetched = fetch
         .fetch(build_fetch_request(
             item,
             prior_etag,
@@ -31,7 +32,7 @@ pub(crate) async fn acquire_via_fetch(
             headers,
         ))
         .await
-        .map_err(|error| sanitize_provider_error(error, &item.canonical_uri))?;
+        .map_err(|error| page_error(item, error))?;
     if fetched.status == 304 {
         return not_modified_item(
             item,
@@ -42,12 +43,51 @@ pub(crate) async fn acquire_via_fetch(
             fetched,
         );
     }
-    Ok(Some(acquired_from_fetched(
-        item,
-        fetched,
-        prior_etag,
-        prior_last_modified,
-    )))
+    reject_error_status(item, u64::from(fetched.status))?;
+    let is_pdf = !matches!(fetched.status, 404 | 410) && super::pdf::is_pdf(&fetched);
+    if is_pdf {
+        fetched.content = super::pdf::text_content(item, &fetched.content, warnings).await?;
+    }
+    let mut acquired = acquired_from_fetched(item, fetched, prior_etag, prior_last_modified);
+    if is_pdf {
+        acquired.manifest_item.content_kind = Some(ContentKind::PlainText);
+    }
+    Ok(Some(acquired))
+}
+
+/// Statuses whose body is an error page. A 404/410 is a confirmed removal,
+/// which acquisition records as an empty document instead.
+fn is_error_status(status: u64) -> bool {
+    status >= 400 && !matches!(status, 404 | 410)
+}
+
+pub(super) fn reject_error_status(item: &ManifestItem, status: u64) -> Result<()> {
+    if !is_error_status(status) {
+        return Ok(());
+    }
+    let report_uri =
+        crate::web_engine::engine::url_utils::sanitize_url_for_reporting(&item.canonical_uri);
+    let mut error = ApiError::new(
+        "web.fetch.error_status",
+        ErrorStage::Fetching,
+        format!("origin returned HTTP {status} for {report_uri}; its error page was not indexed"),
+    )
+    .with_source_id(item.source_id.0.clone())
+    .with_context("uri", report_uri)
+    .with_context("status", status.to_string());
+    error.retryable = matches!(status, 408 | 429 | 500..);
+    Err(error)
+}
+
+/// The error for a page a provider could not deliver. Providers name status
+/// failures differently, so one that carries a status gets the shared code.
+pub(super) fn page_error(item: &ManifestItem, error: ApiError) -> ApiError {
+    error
+        .details
+        .get("status")
+        .and_then(|status| status.parse().ok())
+        .and_then(|status| reject_error_status(item, status).err())
+        .unwrap_or_else(|| sanitize_provider_error(error, &item.canonical_uri))
 }
 
 fn prior_validators(
@@ -236,7 +276,7 @@ pub(super) fn build_fetch_request(
     }
 }
 
-fn header_value(headers: &RedactedHeaders, name: &str) -> Option<String> {
+pub(super) fn header_value(headers: &RedactedHeaders, name: &str) -> Option<String> {
     headers
         .headers
         .iter()

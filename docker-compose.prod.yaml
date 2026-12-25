@@ -230,7 +230,8 @@ services:
     environment:
       HOSTNAME_OVERRIDE: axon-chrome
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsSL --max-time 4 http://127.0.0.1:9222/json/version > /dev/null"]
+      # Axon asks 6000 and dials the socket it advertises, so check that host.
+      test: ["CMD-SHELL", "curl -fsSL --max-time 4 http://127.0.0.1:6000/json/version | grep -q ws://axon-chrome:"]
       interval: 10s
       timeout: 5s
       retries: 6

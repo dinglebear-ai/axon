@@ -181,10 +181,24 @@ pub(crate) fn build_source_request(
         if cfg.output_path.is_some() {
             request.output.artifact_mode = ArtifactMode::Always;
         }
-    } else if let Some(scope) = cfg.source_scope.as_deref() {
-        request.scope = Some(parse_scope(scope)?);
+    } else {
+        request.limits = crawl_limits(cfg);
+        if let Some(scope) = cfg.source_scope.as_deref() {
+            request.scope = Some(parse_scope(scope)?);
+        }
     }
     Ok(request)
+}
+
+/// `--max-pages`/`--max-depth` as request limits. A detached worker runs with
+/// its own config, so flags that stay in this process's `Config` are lost.
+/// `max_pages == 0` means the flag was not given.
+pub(crate) fn crawl_limits(cfg: &Config) -> SourceLimits {
+    SourceLimits {
+        max_pages: (cfg.max_pages > 0).then_some(u64::from(cfg.max_pages)),
+        max_depth: Some(cfg.max_depth as u32),
+        ..SourceLimits::default()
+    }
 }
 
 /// Resolve positional, `--urls`, or `--url-glob` source inputs.

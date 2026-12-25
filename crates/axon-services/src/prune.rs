@@ -54,6 +54,7 @@ use axon_vectors::store::VectorStore;
 
 use crate::context::ServiceContext;
 
+mod estimate;
 mod plan_store;
 mod saved_execution;
 pub use saved_execution::prune_execute_saved;
@@ -86,77 +87,44 @@ pub fn prune_plan(request: &PruneRequest) -> PrunePlan {
 /// estimate before resolving the plan.
 ///
 /// `Source`/`Generation` selectors are sized by an exact Qdrant selector count;
-/// `ledger_generations`
-/// reflects whether a committed generation/manifest was actually found.
-/// `Collection` selectors are sizeable from the live vector store instead (see
-/// [`estimate_collection_points`]) — the ledger has nothing to say about a
-/// whole collection. The internal `CleanupDebt` selector resolves to zero in
+/// `ledger_generations` reflects whether that count succeeded. Points are
+/// counted, and the plan deletes, in the collection the generation recorded;
+/// anything that leaves the plan empty is explained in its warnings.
+/// `Collection` selectors are sizeable from the live vector store instead — the
+/// ledger has nothing to say about a whole collection. The internal `CleanupDebt` selector resolves to zero in
 /// this facade because it is executed by the source pipeline's debt executor.
 pub async fn prune_plan_estimated(ctx: &ServiceContext, request: &PruneRequest) -> PrunePlan {
-    let mut source_fence = None;
-    let estimate = match &request.selector {
-        PruneSelector::Collection { collection } => {
-            estimate_collection_points(ctx, collection).await
-        }
-        PruneSelector::Source { source_id } => match ledger_for_context(ctx) {
-            Some(ledger) => match ledger.committed_generation(source_id.clone()).await {
-                Ok(Some(generation)) => {
-                    source_fence = Some(generation.clone());
-                    estimate_vector_selector(ctx, request, false, Some(generation)).await
-                }
-                _ => PruneEstimate::default(),
-            },
-            None => PruneEstimate::default(),
-        },
-        _ => match ledger_for_context(ctx) {
-            Some(_ledger) => estimate_vector_selector(ctx, request, true, None).await,
-            // No target-local ledger wired for this `ServiceContext` (e.g. a
-            // pure-vector `ServiceContext::new`) — honest zero, same
-            // rationale as `NullScopeSource`.
-            None => PruneEstimate::default(),
-        },
-    };
-    let planner = PrunePlanner::new(PrefetchedScopeSource(estimate, source_fence.clone()))
-        .with_collection(ctx.cfg().collection.clone());
+    let scope = estimate::estimate_scope(ctx, &request.selector).await;
+    let planner = PrunePlanner::new(PrefetchedScopeSource(scope.estimate, scope.source_fence))
+        .with_collection(scope.collection);
     let mut plan = planner.resolve(&request.selector);
+    plan.warnings.extend(scope.warnings);
     warn_if_unsupported(&mut plan);
     plan
 }
 
-async fn estimate_vector_selector(
+/// Exact number of points a source or generation delete would match.
+async fn count_matching(
     ctx: &ServiceContext,
-    request: &PruneRequest,
-    include_ledger_generation: bool,
-    source_generation: Option<SourceGenerationId>,
-) -> PruneEstimate {
-    let selector = match &request.selector {
-        PruneSelector::Source { source_id } => VectorDeleteSelector::Source {
-            collection: ctx.cfg().collection.clone(),
-            source_id: source_id.clone(),
-            generation: source_generation,
-        },
-        PruneSelector::Generation {
-            source_id,
-            generation,
-        } => VectorDeleteSelector::Generation {
-            collection: ctx.cfg().collection.clone(),
-            source_id: source_id.clone(),
-            generation: generation.clone(),
-        },
-        _ => return PruneEstimate::default(),
-    };
-    let store = QdrantVectorStore::new(ctx.cfg().qdrant_url.clone(), "qdrant");
-    match store
-        .count_selector_points(&selector, axon_error::ErrorStage::Planning)
+    selector: &VectorDeleteSelector,
+) -> axon_vectors::store::Result<u64> {
+    QdrantVectorStore::new(ctx.cfg().qdrant_url.clone(), "qdrant")
+        .count_selector_points(selector, axon_error::ErrorStage::Planning)
         .await
-    {
-        Ok(vector_points) => PruneEstimate {
-            vector_points,
-            ledger_generations: u64::from(include_ledger_generation),
-            ..Default::default()
-        },
-        Err(_) => PruneEstimate::default(),
-    }
+}
+
+/// Every point stored in `collection`, counted in the same store that
+/// `prune_execute` deletes against.
+async fn count_collection(
+    ctx: &ServiceContext,
+    collection: &str,
+) -> axon_vectors::store::Result<u64> {
+    let mut vector_store =
+        QdrantVectorStore::new(ctx.cfg().qdrant_url.clone(), "qdrant".to_string());
+    axon_vectors::qdrant::configure_point_buffer(&mut vector_store, ctx.cfg().qdrant_point_buffer);
+    vector_store
+        .count_collection_points(collection, axon_error::ErrorStage::Planning)
+        .await
 }
 
 /// Resolve the unified ledger without requiring a worker-bearing context.
@@ -173,28 +141,6 @@ fn ledger_for_context(ctx: &ServiceContext) -> Option<Arc<dyn LedgerStore>> {
     ctx.jobs
         .sqlite_pool()
         .map(|pool| Arc::new(SqliteLedgerStore::from_pool((*pool).clone())) as Arc<dyn LedgerStore>)
-}
-
-/// Real point-count estimate for a `Collection` selector: counts every point
-/// currently stored in `collection` via the live vector store (the same
-/// store `prune_execute` deletes against). Best-effort — an unreachable
-/// Qdrant or an absent collection degrades to the same honest zero
-/// `NullScopeSource`/`estimate_from_ledger` report elsewhere in this module,
-/// rather than erroring a dry-run plan.
-async fn estimate_collection_points(ctx: &ServiceContext, collection: &str) -> PruneEstimate {
-    let mut vector_store =
-        QdrantVectorStore::new(ctx.cfg().qdrant_url.clone(), "qdrant".to_string());
-    axon_vectors::qdrant::configure_point_buffer(&mut vector_store, ctx.cfg().qdrant_point_buffer);
-    match vector_store
-        .count_collection_points(collection, axon_error::ErrorStage::Planning)
-        .await
-    {
-        Ok(count) => PruneEstimate {
-            vector_points: count,
-            ..Default::default()
-        },
-        Err(_) => PruneEstimate::default(),
-    }
 }
 
 /// Keep the source-pipeline-only cleanup-debt selector out of the

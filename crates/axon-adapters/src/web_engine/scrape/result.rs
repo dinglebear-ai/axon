@@ -1,6 +1,11 @@
 //! Typed single-page scrape results and renderer HTTP outcomes.
 use super::*;
 
+pub(super) fn content_type_of(headers: &reqwest::header::HeaderMap) -> Option<String> {
+    let value = headers.get(reqwest::header::CONTENT_TYPE)?;
+    value.to_str().ok().map(str::to_string)
+}
+
 pub(crate) async fn scrape_to_result_with_timeout_policy(
     cfg: &Config,
     url: &str,
@@ -66,14 +71,16 @@ async fn scrape_to_result_inner(
     let final_url = page.url;
     let html = page.html;
     let status_code = page.status_code;
+    let content_type = page.content_type;
     if !usable_render_response(cfg.render_mode, status_code, &html)
         && !(allow_missing && matches!(status_code, 404 | 410))
     {
-        return Err(format!("scrape failed: HTTP {} for {}", status_code, normalized).into());
+        return Err(format!("scrape failed: HTTP {} for {}", status_code, final_url).into());
     }
 
     let sel_cfg = build_selector_config(cfg);
-    let payload = build_scrape_json(&final_url, &html, status_code, sel_cfg.as_ref());
+    let mut payload = build_scrape_json(&final_url, &html, status_code, sel_cfg.as_ref());
+    payload["content_type"] = serde_json::json!(content_type);
     let output = select_output(cfg.format, &final_url, &html, status_code, sel_cfg.as_ref())?;
     let mut result = map_scrape_payload(payload)?;
     result.output = output;

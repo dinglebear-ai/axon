@@ -238,3 +238,84 @@ async fn renewal_storage_error_cancels_guarded_graph_work() {
     .await
     .expect("renewal error must cancel before lease expiry");
 }
+
+#[tokio::test]
+async fn refresh_rejected_by_an_active_lease_is_retryable_and_leaves_the_summary_alone() {
+    let ledger = Arc::new(SqliteLedgerStore::in_memory().await.unwrap());
+    let runtime = TargetLocalSourceRuntime::new(
+        Arc::new(axon_jobs::boundary::FakeJobWatchStore::new()),
+        ledger.clone(),
+        Arc::new(axon_embedding::fake::FakeEmbeddingProvider::new(
+            "fake-embedding",
+            3,
+        )),
+        Arc::new(axon_vectors::store::FakeVectorStore::new("fake-vector")),
+        ProviderId::new("fake-embedding"),
+        "fake-embedding",
+        3,
+    );
+    let request = SourceRequest::new("https://example.com/busy".to_string());
+    let route = crate::source::routing::resolve_source_route(&request)
+        .unwrap()
+        .route;
+    let source_id = route.source.source_id.clone();
+    let plan = crate::source::dispatch::family_source_plan(
+        &route.source.canonical_uri,
+        &route,
+        true,
+        None,
+        None,
+    );
+    let execution = SourceExecutionContext::inline(plan.request.clone(), None);
+    let adapter = axon_adapters::FakeSourceAdapter::new(route.adapter.clone());
+    let emitter = SourceEventEmitter::new(None, Some(plan.job_id));
+    let mut input = SourcePipelineInput {
+        graph_stage: None,
+        adapter: &adapter,
+        plan,
+        collection: "lease-test",
+        owner_id: "second-worker",
+        auth_snapshot: None,
+        execution: &execution,
+    };
+    input.plan.job_id = runtime
+        .jobs
+        .create(job_create_request(&input))
+        .await
+        .unwrap()
+        .job_id;
+    ledger
+        .upsert_source(metadata::source_summary(
+            &input,
+            LifecycleStatus::Completed,
+            empty_source_counts(),
+            None,
+        ))
+        .await
+        .unwrap();
+    let before = ledger.get_source(source_id.clone()).await.unwrap();
+    let mut holder = request_for(&source_id);
+    holder.ttl_seconds = 30;
+    ledger.acquire_lease(holder).await.unwrap().unwrap();
+
+    let error = run_with_lease(&runtime, &mut input, &emitter, |_| async {
+        panic!("a rejected refresh must not materialize the source")
+    })
+    .await
+    .unwrap_err();
+
+    let api = crate::source::diagnostics::api_error(&error);
+    assert_eq!(api.code.0, "source.refresh.already_running");
+    assert_eq!(api.stage, axon_error::ErrorStage::Leasing);
+    assert!(api.retryable);
+    assert_eq!(api.source_id.as_deref(), Some(source_id.0.as_str()));
+    assert!(api.message.contains("retry after"), "{}", api.message);
+    assert_eq!(ledger.get_source(source_id).await.unwrap(), before);
+}
+
+fn request_for(source_id: &SourceId) -> LeaseRequest {
+    LeaseRequest {
+        lease_key: format!("source:{}", source_id.0),
+        ..request("first-worker")
+    }
+}

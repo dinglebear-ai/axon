@@ -334,6 +334,10 @@ async fn retire_imported_generations(
 }
 
 fn job_create_request(input: &SourcePipelineInput<'_>) -> JobCreateRequest {
+    let mut request = input.plan.request.clone();
+    // A worker that recovers this job takes this from its own config and
+    // refuses it from a request.
+    request.options.values.remove("output_dir");
     JobCreateRequest {
         request_id: None,
         job_kind: JobKind::Source,
@@ -353,7 +357,7 @@ fn job_create_request(input: &SourcePipelineInput<'_>) -> JobCreateRequest {
         // an interrupted git/feed/youtube/reddit/session/registry index) it
         // failed with "source job request is missing `source_request`".
         request: Some(serde_json::json!({
-            "source_request": input.plan.request,
+            "source_request": request,
             "source_kind": input.plan.route.source.source_kind,
             "adapter": input.plan.route.adapter.name,
         })),

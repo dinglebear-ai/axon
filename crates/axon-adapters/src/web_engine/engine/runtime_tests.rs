@@ -1,4 +1,4 @@
-use super::*;
+use axon_core::http::resolve_cdp_ws_url;
 use httpmock::{Method::GET, MockServer};
 
 #[tokio::test]
@@ -18,6 +18,6 @@ async fn chrome_discovery_allows_a_trusted_loopback_provider() {
 
     let resolved = resolve_cdp_ws_url(&server.base_url()).await;
 
-    assert_eq!(resolved.as_deref(), Some(websocket_url.as_str()));
+    assert_eq!(resolved, Ok(websocket_url));
     discovery.assert_async().await;
 }

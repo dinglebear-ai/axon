@@ -105,3 +105,47 @@ async fn a_success_recovers_a_previously_cooling_provider() {
     assert_eq!(recovered.health, HealthStatus::Healthy);
     assert!(recovered.cooldown_until.is_none());
 }
+
+#[tokio::test]
+async fn http_transport_errors_report_the_cause() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!(
+        "http://{}/search?token=secret",
+        listener.local_addr().unwrap()
+    );
+    drop(listener);
+    let transport = reqwest::get(url)
+        .await
+        .expect_err("a closed port must fail");
+
+    let provider = TavilySearchProvider::new("test-key").expect("agent build should not fail");
+    let err = provider
+        .record_search_error(&AgentError::Http(transport))
+        .await;
+
+    assert_eq!(err.code.to_string(), "search.transport");
+    assert!(
+        err.message.to_lowercase().contains("connection refused"),
+        "{}",
+        err.message
+    );
+    assert!(!err.message.contains("secret"), "{}", err.message);
+    assert!(err.retryable, "connection failures are transient");
+}
+
+#[tokio::test]
+async fn upstream_flattened_transport_errors_are_retryable() {
+    let provider = TavilySearchProvider::new("test-key").expect("agent build should not fail");
+    let err = provider
+        .record_search_error(&AgentError::Search(SearchError::RequestFailed(
+            "error sending request for url (https://api.tavily.com/search)".to_string(),
+        )))
+        .await;
+
+    assert_eq!(err.code.to_string(), "search.transport");
+    assert!(
+        err.retryable,
+        "the health tracker already treats this as transient"
+    );
+    assert!(err.message.contains("api.tavily.com"), "{}", err.message);
+}
