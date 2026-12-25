@@ -2,6 +2,7 @@
 
 pub(super) mod artifact_candidates;
 mod created_generation;
+mod failed_fetches;
 mod generation_registry;
 mod generation_reservation;
 mod generation_spool;
@@ -111,6 +112,7 @@ async fn discover_and_diff(
     input: &SourcePipelineInput<'_>,
     emitter: &SourceEventEmitter,
     coordinator: &progress::ProgressCoordinator,
+    warnings: &mut Vec<SourceWarning>,
 ) -> anyhow::Result<(
     SourceManifest,
     SourceManifestDiff,
@@ -125,7 +127,10 @@ async fn discover_and_diff(
         )
         .await;
     let mut manifest = input.adapter.discover(&input.plan).await?;
-    apply_max_items(&mut manifest, input.plan.limits.effective.max_items);
+    warnings.extend(apply_max_items(
+        &mut manifest,
+        input.plan.limits.effective.max_items,
+    ));
     let item_count = manifest.items.len() as u64;
     coordinator
         .checkpoint(
@@ -161,21 +166,29 @@ async fn discover_and_diff(
     Ok((manifest, diff, unvisited))
 }
 
-async fn run_generation(
+async fn run_generation_inner(
     runtime: &TargetLocalSourceRuntime,
     input: &SourcePipelineInput<'_>,
     emitter: &SourceEventEmitter,
     lease: &LeaseGuard,
     previous: Option<SourceSummary>,
+    warnings: &mut Vec<SourceWarning>,
 ) -> anyhow::Result<IndexCounts> {
     let coordinator = progress::ProgressCoordinator::new(runtime, input);
     let (mut manifest, mut diff, unvisited) = lease_heartbeat::until_cancelled(
         input.execution,
-        discover_and_diff(runtime, input, emitter, &coordinator),
+        discover_and_diff(runtime, input, emitter, &coordinator, warnings),
     )
     .await?;
-    let publication_config_unchanged =
-        refresh_inventory::prepare(runtime, input, &mut manifest, &mut diff, &unvisited).await?;
+    let publication_config_unchanged = refresh_inventory::prepare(
+        runtime,
+        input,
+        &mut manifest,
+        &mut diff,
+        &unvisited,
+        warnings,
+    )
+    .await?;
     if !manifest_has_changes(&diff)
         && publication_config_unchanged
         && input.plan.request.refresh != SourceRefreshPolicy::Force
@@ -188,9 +201,6 @@ async fn run_generation(
             previous.as_ref(),
         )
         .await;
-    }
-    if !publication_config_unchanged || input.plan.request.refresh == SourceRefreshPolicy::Force {
-        force_publication_refresh(&mut diff);
     }
     diff = lease_heartbeat::until_cancelled(
         input.execution,

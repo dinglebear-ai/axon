@@ -207,10 +207,10 @@ impl SourceAdapter for WebSourceAdapter {
         web_capability(self.version()).validate_scope(plan.route.scope)?;
         validate_adapter(plan)?;
         // Site enumeration is bounded upstream (sitemaps, llms.txt and anchors).
-        // A page or explicit URL list is the complete requested inventory.
-        let completeness = if plan.route.scope == SourceScope::Page
-            || (plan.route.scope == SourceScope::Map
-                && plan.route.validated_options.values.contains_key("map_urls"))
+        // One page is part of the site inventory its source may already hold.
+        // Only an explicit URL list is a complete inventory.
+        let completeness = if plan.route.scope == SourceScope::Map
+            && plan.route.validated_options.values.contains_key("map_urls")
         {
             InventoryCompleteness::Complete
         } else {
