@@ -135,6 +135,7 @@ async fn a_pdf_that_needs_too_much_memory_is_stopped() {
         .unwrap_err();
     assert_eq!(error.code.to_string(), "web.pdf.extraction_failed");
     assert!(error.message.contains("memory"), "{error}");
+    assert!(!error.retryable, "the same PDF would fail again");
 }
 
 #[tokio::test]
@@ -144,6 +145,7 @@ async fn missing_program_error_says_what_to_install() {
         .unwrap_err();
     assert_eq!(error.code.to_string(), "web.pdf.extractor_missing");
     assert!(error.message.contains("poppler-utils"), "{error}");
+    assert!(error.retryable, "a saved copy of the PDF must survive this");
 }
 
 #[test]

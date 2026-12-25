@@ -78,7 +78,7 @@ async fn extract_text(
     max_text_bytes: usize,
 ) -> Result<(String, Option<String>)> {
     let temp_error = |error: std::io::Error| {
-        failure(
+        host_failure(
             "web.pdf.extraction_failed",
             format!("could not write a temporary file: {error}"),
         )
@@ -109,7 +109,7 @@ async fn extract_text(
         if error.code == "tool.spawn_failed" {
             extractor_missing(program, &error.message)
         } else {
-            failure("web.pdf.extraction_failed", error.to_string())
+            host_failure("web.pdf.extraction_failed", error.to_string())
         }
     })?;
     if output.exit_code.is_none() {
@@ -189,13 +189,21 @@ fn usable_text(raw: &str) -> Result<String> {
 }
 
 fn extractor_missing(program: &str, cause: &str) -> ApiError {
-    failure(
+    host_failure(
         "web.pdf.extractor_missing",
         format!(
             "could not start {program}; install poppler-utils (Debian, Ubuntu, Fedora) or poppler (Homebrew): {}",
             cause.trim()
         ),
     )
+}
+
+/// A failure of this host, not of the PDF. It is retryable, because a final
+/// failure can remove the page's indexed copy.
+fn host_failure(code: &str, message: impl Into<String>) -> ApiError {
+    let mut error = failure(code, message);
+    error.retryable = true;
+    error
 }
 
 fn failure(code: &str, message: impl Into<String>) -> ApiError {
