@@ -271,10 +271,18 @@ async fn a_429_stops_the_site_and_keeps_pages_already_read() {
 
     assert_eq!((refused, after), (1, 0));
     assert_eq!(acquired.fetched_items.len(), 1);
-    assert_eq!(codes(&acquired), ["web.site.refused"; 3]);
-    let warning = &acquired.header.warnings[0];
-    assert!(warning.message.contains("HTTP 429"), "{}", warning.message);
-    assert!(!warning.retryable);
+    assert_eq!(
+        codes(&acquired),
+        [
+            "web.fetch.error_status",
+            "web.site.refused",
+            "web.site.refused"
+        ]
+    );
+    for warning in &acquired.header.warnings {
+        assert!(warning.message.contains("HTTP 429"), "{}", warning.message);
+        assert!(warning.retryable, "a final failure drops the indexed copy");
+    }
 }
 
 #[tokio::test]
@@ -288,45 +296,49 @@ async fn a_second_403_stops_the_site_but_the_first_does_not() {
         codes(&acquired),
         [
             "web.fetch.error_status",
-            "web.site.refused",
+            "web.fetch.error_status",
             "web.site.refused"
         ]
     );
 }
 
 #[tokio::test]
-async fn auto_switch_does_not_send_chrome_to_a_page_that_refused_http() {
-    struct Refusing(u64, std::sync::atomic::AtomicUsize);
-    #[async_trait]
-    impl RenderProvider for Refusing {
-        async fn render(&self, request: RenderRequest) -> Result<RenderedResource> {
-            self.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            assert_eq!(request.metadata.get("fetch_retries"), Some(&json!(0)));
-            let mut page = FakeAdapterProviders::new().render(request).await?;
-            page.metadata.insert("web_status".into(), json!(self.0));
-            Ok(page)
-        }
-        async fn capabilities(&self) -> Result<ProviderCapability> {
-            RenderProvider::capabilities(&FakeAdapterProviders::new()).await
-        }
-    }
-    for (status, code) in [(429, "web.site.refused"), (403, "web.fetch.error_status")] {
-        let render = Arc::new(Refusing(status, Default::default()));
-        let adapter = WebSourceAdapter::new(Arc::new(Site::default()), render.clone());
+async fn refused_renders_stop_the_site_too() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    for (status, asked) in [(429, 1), (403, 2)] {
+        let server = MockServer::start_async().await;
+        server
+            .mock_async(|when, then| {
+                when.path("/robots.txt");
+                then.status(404);
+            })
+            .await;
+        let refused = server
+            .mock_async(|when, then| {
+                when.path_includes("/refused");
+                then.status(status).body("go away");
+            })
+            .await;
+        // `auto_switch` stops after its plain HTTP attempt, so no browser starts.
+        let adapter = WebSourceAdapter::new(
+            Arc::new(HttpFetchProvider::new(HttpFetchConfig::default())),
+            Arc::new(ChromeRenderProvider::new(ChromeRenderConfig::default())),
+        );
         let plan = plan(
-            "https://example.test/",
+            &server.url("/"),
             &[
                 ("respect_robots", json!(true)),
                 ("render_mode", json!("auto_switch")),
             ],
         );
-        let acquired = adapter
-            .acquire(&plan, &pages(&plan, &example(&["/a"])))
-            .await
-            .unwrap();
-        assert_eq!(render.1.load(std::sync::atomic::Ordering::Relaxed), 1);
-        assert!(acquired.fetched_items.is_empty());
-        assert!(codes(&acquired).contains(&code.to_string()), "{status}");
+        let urls = [1, 2, 3].map(|page| server.url(format!("/refused/{page}")));
+
+        let acquired = adapter.acquire(&plan, &pages(&plan, &urls)).await.unwrap();
+
+        assert_eq!(refused.calls_async().await, asked, "HTTP {status}");
+        let mut expected = vec!["web.fetch.error_status"; asked];
+        expected.resize(3, "web.site.refused");
+        assert_eq!(codes(&acquired), expected, "HTTP {status}");
     }
 }
 

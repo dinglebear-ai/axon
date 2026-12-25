@@ -137,7 +137,8 @@ impl PoliteProvider {
             return Err(polite_error(
                 "web.fetch.error_status",
                 format!("{} already answered HTTP 403 for this page", turn.name),
-            ));
+            )
+            .with_context("status", "403"));
         }
         let mut delay = self.delay;
         if let Some(agent) = &self.robots_agent {
@@ -194,7 +195,10 @@ impl PoliteProvider {
                 metadata: metadata.clone(),
             })
             .await;
-        turn.settle(&uri, fetch_status(&result))?;
+        turn.settle(&uri, fetch_status(&result));
+        if let Some(status) = turn.host.refused {
+            return Err(turn.refusal(status));
+        }
         let fetched = result.map_err(|error| {
             if error.code.0 == EXCLUDED_HOST {
                 return error;
@@ -233,31 +237,29 @@ impl Turn {
         self.host.last_request = Some(Instant::now());
     }
 
-    /// Record an answer. Fails when it means the site wants us gone.
-    fn settle(&mut self, uri: &str, status: Option<u64>) -> Result<()> {
+    /// Record an answer, and stop the host when it means the site wants us gone.
+    fn settle(&mut self, uri: &str, status: Option<u64>) {
         self.host.last_request = Some(Instant::now());
-        let refused = match status {
-            Some(429) => 429,
-            Some(403) if self.host.forbidden.is_some() => 403,
-            Some(403) => {
-                self.host.forbidden = Some(uri.to_string());
-                return Ok(());
-            }
-            _ => return Ok(()),
-        };
-        self.host.refused = Some(refused);
-        Err(self.refusal(refused))
+        match status {
+            Some(429) => self.host.refused = Some(429),
+            Some(403) if self.host.forbidden.is_some() => self.host.refused = Some(403),
+            Some(403) => self.host.forbidden = Some(uri.to_string()),
+            _ => {}
+        }
     }
 
+    /// The error for a page that was not requested. It is retryable, because a
+    /// final failure can remove the page's indexed copy.
     fn refusal(&self, status: u16) -> ApiError {
-        polite_error(
+        let mut error = polite_error(
             "web.site.refused",
             format!(
                 "{} refused us with HTTP {status}; stopped reading it",
                 self.name
             ),
-        )
-        .with_context("status", status.to_string())
+        );
+        error.retryable = true;
+        error
     }
 }
 
@@ -268,10 +270,7 @@ fn polite_error(code: &str, message: String) -> ApiError {
 }
 
 fn error_status(error: &ApiError) -> Option<u64> {
-    match error.code.0.as_str() {
-        "fetch.rate_limited" | "render.rate_limited" => Some(429),
-        _ => error.details.get("status")?.parse().ok(),
-    }
+    error.details.get("status")?.parse().ok()
 }
 
 fn fetch_status(result: &Result<FetchedResource>) -> Option<u64> {
@@ -288,7 +287,7 @@ impl FetchProvider for PoliteProvider {
         let turn = self.admit(&uri, &mut request.metadata).await?;
         let result = self.fetch.fetch(request).await;
         if let Some(mut turn) = turn {
-            turn.settle(&uri, fetch_status(&result))?;
+            turn.settle(&uri, fetch_status(&result));
         }
         result
     }
@@ -314,7 +313,7 @@ impl RenderProvider for PoliteProvider {
             Ok(page) => page.metadata.get("web_status").and_then(|v| v.as_u64()),
             Err(error) => error_status(error),
         };
-        turn.settle(&uri, status)?;
+        turn.settle(&uri, status);
         result
     }
 
