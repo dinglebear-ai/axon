@@ -47,40 +47,21 @@ pub(super) async fn acquire_via_auto_switch(
         ))
         .await
     {
-        Ok(rendered) if chrome_returned_less(&first, &rendered) => {
-            let report_uri = sanitize_url_for_reporting(&item.canonical_uri);
-            let status = rendered_status(&rendered)
-                .map_or_else(String::new, |status| format!(" (HTTP {status})"));
-            let message = format!(
-                "chrome re-render of {report_uri} returned less content than HTTP{status}: {} vs {} characters; kept HTTP result",
-                content_chars(&rendered),
-                content_chars(&first)
-            );
-            log_warn(&format!("auto_switch: {message}"));
-            warnings.push(SourceWarning {
-                code: "web.auto_switch.chrome_returned_less".to_string(),
-                severity: Severity::Warning,
-                message,
-                source_item_key: Some(item.source_item_key.clone()),
-                retryable: false,
-            });
+        Ok(rendered) => {
+            let keep_http = http_is_better(&first, &rendered, min_markdown_chars);
+            if keep_http || content_chars(&rendered) < content_chars(&first) {
+                warnings.push(comparison_warning(item, &first, &rendered, keep_http));
+            }
+            let (chosen, method_tag) = if keep_http {
+                (first, "auto_switch_http_fallback")
+            } else {
+                (rendered, "auto_switch_chrome")
+            };
             Ok(AcquiredItem {
-                item: Some(acquired_from_rendered(
-                    item,
-                    first,
-                    "auto_switch_http_fallback",
-                )?),
+                item: Some(acquired_from_rendered(item, chosen, method_tag)?),
                 warnings,
             })
         }
-        Ok(rendered) => Ok(AcquiredItem {
-            item: Some(acquired_from_rendered(
-                item,
-                rendered,
-                "auto_switch_chrome",
-            )?),
-            warnings,
-        }),
         // There is no HTTP content to fall back to, so the Chrome cause wins.
         Err(err) if content_chars(&first) == 0 => Err(page_error(item, err)),
         Err(err) => {
@@ -254,15 +235,57 @@ fn content_chars(rendered: &RenderedResource) -> usize {
     rendered.markdown.trim().chars().count()
 }
 
-/// Whether the HTTP render is the better result. A Chrome 404/410 is still
-/// accepted, because it confirms the page is gone.
-/// A finished page may be shorter than the shell that said it was loading.
-fn chrome_returned_less(http: &RenderedResource, chrome: &RenderedResource) -> bool {
-    let http_chars = content_chars(http);
+/// Whether to keep the HTTP render. A Chrome 404/410 confirms that a thin page
+/// is gone, but does not outweigh a full one. A finished page may be shorter
+/// than the shell that said it was loading.
+fn http_is_better(http: &RenderedResource, chrome: &RenderedResource, min_chars: usize) -> bool {
+    if rendered_is_missing(chrome) {
+        return rendered_status(http).unwrap_or(200) == 200
+            && http.markdown.chars().count() >= min_chars;
+    }
     let chrome_chars = content_chars(chrome);
-    http_chars > 0
-        && !rendered_is_missing(chrome)
-        && (chrome_chars == 0 || (chrome_chars < http_chars && !says_it_is_loading(&http.markdown)))
+    let finished_loading =
+        says_it_is_loading(&http.markdown) && !says_it_is_loading(&chrome.markdown);
+    chrome_chars < content_chars(http) && (chrome_chars == 0 || !finished_loading)
+}
+
+/// Says which render was kept when Chrome disagreed with HTTP.
+fn comparison_warning(
+    item: &ManifestItem,
+    http: &RenderedResource,
+    chrome: &RenderedResource,
+    keep_http: bool,
+) -> SourceWarning {
+    let report_uri = sanitize_url_for_reporting(&item.canonical_uri);
+    let status =
+        rendered_status(chrome).map_or_else(String::new, |status| format!(" (HTTP {status})"));
+    let (code, outcome) = match (keep_http, rendered_is_missing(chrome)) {
+        (true, true) => (
+            "chrome_missing",
+            "says the page is missing; kept HTTP result",
+        ),
+        (true, false) => (
+            "chrome_returned_less",
+            "returned less content; kept HTTP result",
+        ),
+        (false, _) => (
+            "chrome_shorter_used",
+            "returned less content; used it anyway",
+        ),
+    };
+    let message = format!(
+        "chrome re-render of {report_uri}{status} {outcome}: {} vs {} characters",
+        content_chars(chrome),
+        content_chars(http)
+    );
+    log_warn(&format!("auto_switch: {message}"));
+    SourceWarning {
+        code: format!("web.auto_switch.{code}"),
+        severity: Severity::Warning,
+        message,
+        source_item_key: Some(item.source_item_key.clone()),
+        retryable: false,
+    }
 }
 
 fn reject_empty_render(item: &ManifestItem, rendered: &RenderedResource) -> Result<()> {

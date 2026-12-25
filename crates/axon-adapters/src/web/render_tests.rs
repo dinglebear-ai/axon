@@ -5,6 +5,7 @@ use crate::boundary::FakeAdapterProviders;
 struct ScriptedRender {
     http: &'static str,
     chrome: Option<&'static str>,
+    chrome_status: u64,
 }
 
 #[async_trait::async_trait]
@@ -13,6 +14,10 @@ impl RenderProvider for ScriptedRender {
         let scripted = match request.mode {
             RenderMode::Http => Some(self.http),
             _ => self.chrome,
+        };
+        let status = match request.mode {
+            RenderMode::Http => 200,
+            _ => self.chrome_status,
         };
         let markdown = scripted.ok_or_else(|| {
             ApiError::new(
@@ -25,7 +30,7 @@ impl RenderProvider for ScriptedRender {
         rendered.markdown = markdown.into();
         rendered
             .metadata
-            .insert("web_status".into(), serde_json::json!(200));
+            .insert("web_status".into(), serde_json::json!(status));
         Ok(rendered)
     }
 
@@ -54,8 +59,20 @@ fn item() -> ManifestItem {
 }
 
 async fn auto_switch(http: &'static str, chrome: Option<&'static str>) -> Result<AcquiredItem> {
+    auto_switch_with_status(http, chrome, 200).await
+}
+
+async fn auto_switch_with_status(
+    http: &'static str,
+    chrome: Option<&'static str>,
+    chrome_status: u64,
+) -> Result<AcquiredItem> {
     acquire_via_auto_switch(
-        &ScriptedRender { http, chrome },
+        &ScriptedRender {
+            http,
+            chrome,
+            chrome_status,
+        },
         &item(),
         20,
         None,
@@ -112,7 +129,46 @@ async fn auto_switch_tries_chrome_when_the_page_says_it_is_loading() {
         ] {
             let acquired = auto_switch(shell, Some(page)).await.expect("chrome result");
             assert_eq!(text(&acquired), page, "{shell}");
+            let shorter = page.len() < shell.len();
+            assert_eq!(acquired.warnings.len(), usize::from(shorter), "{shell}");
+            if shorter {
+                assert_eq!(
+                    acquired.warnings[0].code,
+                    "web.auto_switch.chrome_shorter_used"
+                );
+            }
         }
+    }
+}
+
+#[tokio::test]
+async fn auto_switch_keeps_the_http_result_when_chrome_is_still_loading() {
+    let page = "Loading\nBid 12, roof repair, closes January 9";
+    let acquired = auto_switch(page, Some("Loading..."))
+        .await
+        .expect("http result");
+    assert_eq!(text(&acquired), page);
+    assert_eq!(
+        acquired.warnings[0].code,
+        "web.auto_switch.chrome_returned_less"
+    );
+}
+
+#[tokio::test]
+async fn auto_switch_believes_a_missing_page_only_over_a_thin_one() {
+    let page = "Loading\nBid 12, roof repair, closes January 9";
+    for status in [404, 410] {
+        let kept = auto_switch_with_status(page, Some("Not found"), status)
+            .await
+            .expect("http result");
+        assert_eq!(text(&kept), page);
+        assert_eq!(kept.warnings[0].code, "web.auto_switch.chrome_missing");
+        assert!(!kept.warnings[0].message.contains("secret"));
+
+        let removed = auto_switch_with_status("thin http page", Some("Not found"), status)
+            .await
+            .expect("confirmed removal");
+        assert_eq!(text(&removed), "");
     }
 }
 
