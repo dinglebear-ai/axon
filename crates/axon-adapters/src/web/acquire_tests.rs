@@ -1055,3 +1055,14 @@ async fn blocked_pages_fail_with_their_status_and_are_not_retried_in_chrome() {
         }
     }
 }
+
+#[test]
+fn polite_crawls_skip_vertical_extractors() {
+    let mut plan = crate::web_tests::web_plan("https://example.test/", SourceScope::Site);
+    assert!(streaming::acquire_options(&plan).vertical.enabled);
+    plan.route
+        .validated_options
+        .values
+        .insert("respect_robots".into(), serde_json::json!(true));
+    assert!(!streaming::acquire_options(&plan).vertical.enabled);
+}

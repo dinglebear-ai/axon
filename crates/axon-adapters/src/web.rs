@@ -16,6 +16,7 @@ mod manifest_items;
 mod metadata;
 mod options;
 pub(crate) mod pdf;
+mod polite;
 mod render;
 mod retained_policy;
 mod site_discovery;
@@ -57,11 +58,31 @@ const ADAPTER_NAME: &str = "web";
 pub struct WebSourceAdapter {
     fetch: Arc<dyn FetchProvider>,
     render: Arc<dyn RenderProvider>,
+    polite_hosts: polite::PoliteHosts,
 }
 
 impl WebSourceAdapter {
     pub fn new(fetch: Arc<dyn FetchProvider>, render: Arc<dyn RenderProvider>) -> Self {
-        Self { fetch, render }
+        Self {
+            fetch,
+            render,
+            polite_hosts: polite::PoliteHosts::default(),
+        }
+    }
+
+    /// The providers this plan must use for every request.
+    fn providers(&self, plan: &SourcePlan) -> (Arc<dyn FetchProvider>, Arc<dyn RenderProvider>) {
+        let values = &plan.route.validated_options.values;
+        if !polite::requested(values) {
+            return (self.fetch.clone(), self.render.clone());
+        }
+        let provider = Arc::new(polite::PoliteProvider::new(
+            self.fetch.clone(),
+            self.render.clone(),
+            self.polite_hosts.clone(),
+            values,
+        ));
+        (provider.clone(), provider)
     }
 
     /// Construct the standalone read-only web adapter from runtime config.
@@ -166,14 +187,9 @@ impl WebSourceAdapter {
             .chain(diff.modified.iter())
             .cloned()
             .collect();
-        let outcome = acquire::acquire_changed_items(
-            plan,
-            &manifest_items,
-            self.fetch.clone(),
-            self.render.clone(),
-            progress,
-        )
-        .await?;
+        let (fetch, render) = self.providers(plan);
+        let outcome =
+            acquire::acquire_changed_items(plan, &manifest_items, fetch, render, progress).await?;
 
         let mut header = stage_header(
             plan.job_id,
@@ -223,33 +239,23 @@ impl SourceAdapter for WebSourceAdapter {
         } else {
             InventoryCompleteness::Partial
         };
+        let (fetch, render) = self.providers(plan);
         let (items, discovery_metadata) = match plan.route.scope {
             SourceScope::Map => {
                 if plan.route.validated_options.values.contains_key("map_urls") {
                     (map_urls_manifest_items(plan)?, MetadataMap::new())
                 } else {
-                    let discovery = site_discovery::manifest_items(
-                        plan,
-                        false,
-                        self.fetch.clone(),
-                        self.render.clone(),
-                    )
-                    .await?;
+                    let discovery =
+                        site_discovery::manifest_items(plan, false, fetch, render).await?;
                     (discovery.items, discovery.metadata)
                 }
             }
             SourceScope::Page => (
-                vec![page_manifest_item(plan, self.fetch.as_ref()).await?],
+                vec![page_manifest_item(plan, fetch.as_ref()).await?],
                 MetadataMap::new(),
             ),
             _ => {
-                let discovery = site_discovery::manifest_items(
-                    plan,
-                    true,
-                    self.fetch.clone(),
-                    self.render.clone(),
-                )
-                .await?;
+                let discovery = site_discovery::manifest_items(plan, true, fetch, render).await?;
                 (discovery.items, discovery.metadata)
             }
         };
@@ -353,11 +359,12 @@ impl SourceAdapter for WebSourceAdapter {
                     .await
             }
         }
+        let (fetch, render) = self.providers(plan);
         acquire::acquire_changed_items_streaming(
             plan,
             &manifest_items,
-            self.fetch.clone(),
-            self.render.clone(),
+            fetch,
+            render,
             progress,
             &Sink {
                 plan,

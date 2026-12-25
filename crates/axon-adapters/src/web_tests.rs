@@ -661,7 +661,7 @@ pub(crate) fn web_plan(source: &str, scope: SourceScope) -> SourcePlan {
     }
 }
 
-fn manifest_diff(plan: &SourcePlan, items: Vec<ManifestItem>) -> SourceManifestDiff {
+pub(crate) fn manifest_diff(plan: &SourcePlan, items: Vec<ManifestItem>) -> SourceManifestDiff {
     let added = items.len() as u64;
     SourceManifestDiff {
         header: stage_header(plan.job_id, PipelinePhase::Diffing, items.len()),

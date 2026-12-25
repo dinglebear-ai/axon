@@ -104,6 +104,7 @@ tokio-util = { version = "0.7", features = ["compat", "io", "rt"] }
 tracing = "0.1"
 url = "2"
 uuid = { version = "1", features = ["v4", "v5", "serde"] }
+texting_robots = "0.2.2"
 
 [dev-dependencies]
 # test-util exposes LoopbackGuard so tests can reach httpmock's 127.0.0.1
