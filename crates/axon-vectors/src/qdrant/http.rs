@@ -36,6 +36,10 @@ static SHARED_CLIENT: LazyLock<Client> = LazyLock::new(|| {
     CLIENT_BUILDS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     Client::builder()
         .timeout(REQUEST_TIMEOUT)
+        // Workers with their own runtime share this client. A pooled connection
+        // belongs to the runtime that opened it, so once that runtime sleeps
+        // another caller hangs on it, or fails if Qdrant has closed it.
+        .pool_max_idle_per_host(0)
         .build()
         .expect("failed to build shared qdrant reqwest client")
 });

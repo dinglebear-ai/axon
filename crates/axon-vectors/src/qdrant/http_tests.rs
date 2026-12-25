@@ -261,3 +261,46 @@ async fn data_put_rejects_conflict_but_idempotent_create_accepts_it() {
     assert_eq!(outcome, PutCreateOutcome::AlreadyExists);
     conflict.assert_calls_async(3).await;
 }
+
+/// The cleanup worker drives its own runtime only while it sweeps.
+#[test]
+fn a_sleeping_runtime_leaves_no_connection_for_others_to_hang_on() {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for socket in listener.incoming() {
+            std::thread::spawn(move || {
+                let mut socket = socket.unwrap();
+                let mut request = [0; 4096];
+                while matches!(socket.read(&mut request), Ok(read) if read > 0) {
+                    let reply = b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n{}";
+                    if socket.write_all(reply).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+    });
+    let runtime = || {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+    };
+    let (sleeping, other) = (runtime(), runtime());
+    let http = QdrantHttp::new(&endpoint, "idle").unwrap();
+    let probe = || {
+        tokio::time::timeout(
+            Duration::from_secs(5),
+            http.get_json(axon_error::ErrorStage::Observing, &endpoint, "probe"),
+        )
+    };
+    for _ in 0..3 {
+        sleeping.block_on(async { probe().await }).unwrap().unwrap();
+        other
+            .block_on(async { probe().await })
+            .expect("hung on a connection owned by the sleeping runtime")
+            .unwrap();
+    }
+}
