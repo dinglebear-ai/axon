@@ -207,14 +207,12 @@ pub(crate) fn event_details(event: &SourceProgressEvent) -> MetadataMap {
 pub(crate) async fn count_children_by_job_ids(
     pool: &SqlitePool,
     table: &str,
-    quoted_job_ids: &str,
+    job_ids_json: &str,
 ) -> Result<u64> {
-    if quoted_job_ids.is_empty() {
-        return Ok(0);
-    }
-    sqlx::query_scalar::<_, i64>(&format!(
-        "SELECT COUNT(*) FROM {table} WHERE job_id IN ({quoted_job_ids})"
-    ))
+    sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
+        "SELECT COUNT(*) FROM {table} WHERE job_id IN (SELECT value FROM json_each(?))"
+    )))
+    .bind(job_ids_json)
     .fetch_one(pool)
     .await
     .map(|value| value as u64)

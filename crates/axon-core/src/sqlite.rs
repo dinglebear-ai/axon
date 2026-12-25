@@ -77,7 +77,7 @@ pub async fn rollback_on_release(conn: &mut SqliteConnection) -> Result<bool, sq
 /// leaves terminal worker writes invisible to `status`/`jobs get`.
 ///
 /// SQLx exposes the raw handle behind an exclusive async guard specifically
-/// for SQLite file controls. Pin `libsqlite3-sys` to SQLx 0.8's exact version
+/// for SQLite file controls. Pin `libsqlite3-sys` to SQLx's exact version
 /// in this crate so the handle type and constants cannot drift independently.
 #[allow(unsafe_code)]
 async fn enable_persistent_wal(conn: &mut SqliteConnection) -> Result<(), sqlx::Error> {

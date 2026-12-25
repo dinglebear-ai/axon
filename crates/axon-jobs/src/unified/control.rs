@@ -270,7 +270,7 @@ impl SqliteUnifiedJobStore {
         let limit = clamp_page_limit(request.limit);
         sql.push_str(" ORDER BY updated_at ASC, job_id ASC LIMIT ");
         sql.push_str(&limit.to_string());
-        let mut query = sqlx::query(&sql);
+        let mut query = sqlx::query(sqlx::AssertSqlSafe(sql));
         if let Some(cutoff) = cutoff.as_ref() {
             query = query.bind(cutoff.0.as_str());
         }
@@ -282,7 +282,7 @@ impl SqliteUnifiedJobStore {
             .map(|row| row.get::<String, _>("job_id"))
             .collect::<Vec<_>>();
         let jobs_pruned = job_ids.len() as u64;
-        let ids = quoted_job_ids(&job_ids);
+        let ids = to_json(&job_ids)?;
         let events_pruned = count_children_by_job_ids(&self.pool, "job_events", &ids).await?;
         let heartbeats_pruned =
             count_children_by_job_ids(&self.pool, "job_heartbeats", &ids).await?;
@@ -293,8 +293,10 @@ impl SqliteUnifiedJobStore {
         let artifacts_pruned = count_children_by_job_ids(&self.pool, "job_artifacts", &ids).await?;
 
         let deleted = if !request.dry_run && jobs_pruned > 0 {
-            let delete_sql = format!("DELETE FROM jobs WHERE job_id IN ({ids}) AND {predicate}");
-            let mut delete = sqlx::query(&delete_sql);
+            let delete_sql = format!(
+                "DELETE FROM jobs WHERE job_id IN (SELECT value FROM json_each(?)) AND {predicate}"
+            );
+            let mut delete = sqlx::query(sqlx::AssertSqlSafe(delete_sql)).bind(&ids);
             if let Some(cutoff) = cutoff.as_ref() {
                 delete = delete.bind(cutoff.0.as_str());
             }
@@ -342,14 +344,14 @@ impl SqliteUnifiedJobStore {
             .iter()
             .map(|id| id.0.to_string())
             .collect::<Vec<_>>();
-        let quoted = quoted_job_ids(&ids);
 
         let mut tx = ImmediateTx::begin_with_gate(&self.pool, &self.write_gate)
             .await
             .map_err(sql_error)?;
-        let rows = sqlx::query(&format!(
-            "SELECT job_id, status FROM jobs WHERE job_id IN ({quoted})"
-        ))
+        let rows = sqlx::query(
+            "SELECT job_id, status FROM jobs WHERE job_id IN (SELECT value FROM json_each(?))",
+        )
+        .bind(to_json(&ids)?)
         .fetch_all(&mut *tx)
         .await
         .map_err(sql_error)?;
@@ -375,13 +377,11 @@ impl SqliteUnifiedJobStore {
         }
 
         if !delete_ids.is_empty() {
-            let quoted_delete = quoted_job_ids(&delete_ids);
-            sqlx::query(&format!(
-                "DELETE FROM jobs WHERE job_id IN ({quoted_delete})"
-            ))
-            .execute(&mut *tx)
-            .await
-            .map_err(sql_error)?;
+            sqlx::query("DELETE FROM jobs WHERE job_id IN (SELECT value FROM json_each(?))")
+                .bind(to_json(&delete_ids)?)
+                .execute(&mut *tx)
+                .await
+                .map_err(sql_error)?;
         }
 
         tx.commit().await.map_err(sql_error)?;
@@ -407,7 +407,7 @@ impl SqliteUnifiedJobStore {
         let limit = clamp_page_limit(request.limit);
         sql.push_str(" ORDER BY created_at DESC LIMIT ");
         sql.push_str(&limit.to_string());
-        let rows = sqlx::query(&sql)
+        let rows = sqlx::query(sqlx::AssertSqlSafe(sql))
             .bind(request.job_id.0.to_string())
             .fetch_all(&self.pool)
             .await

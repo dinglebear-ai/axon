@@ -20,7 +20,8 @@ pub(in crate::stage) async fn digests(pool: &SqlitePool) -> Result<(String, Stri
     let mut writes = Sha256::new();
     for (table, key) in TABLES {
         writes.update(table.as_bytes());
-        let cols = sqlx::query(&format!("PRAGMA table_info({table})"))
+        let cols = sqlx::query("SELECT name FROM pragma_table_info(?)")
+            .bind(*table)
             .fetch_all(pool)
             .await
             .map_err(error)?
@@ -33,7 +34,7 @@ pub(in crate::stage) async fn digests(pool: &SqlitePool) -> Result<(String, Stri
             .collect::<Vec<_>>()
             .join(",");
         let query = format!("SELECT json_object({objects}) FROM {table} ORDER BY {key}");
-        let mut rows = sqlx::query_scalar::<_, String>(&query).fetch(pool);
+        let mut rows = sqlx::query_scalar::<_, String>(AssertSqlSafe(query)).fetch(pool);
         while let Some(json) = rows.try_next().await.map_err(error)? {
             writes.update((json.len() as u64).to_le_bytes());
             writes.update(json.as_bytes());

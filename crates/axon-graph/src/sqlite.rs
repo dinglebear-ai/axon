@@ -148,17 +148,17 @@ impl GraphStore for SqliteGraphStore {
     }
 
     async fn reset(&self) -> Result<()> {
-        for table in [
-            "graph_conflicts",
-            "graph_aliases",
-            "graph_evidence",
-            "graph_edges",
-            "graph_nodes",
+        for sql in [
+            "DELETE FROM graph_conflicts",
+            "DELETE FROM graph_aliases",
+            "DELETE FROM graph_evidence",
+            "DELETE FROM graph_edges",
+            "DELETE FROM graph_nodes",
         ] {
-            sqlx::query(&format!("DELETE FROM {table}"))
+            sqlx::query(sql)
                 .execute(&self.pool)
                 .await
-                .map_err(|e| graph_storage_error(format!("failed to reset {table}: {e}")))?;
+                .map_err(|e| graph_storage_error(format!("graph reset failed ({sql}): {e}")))?;
         }
         Ok(())
     }

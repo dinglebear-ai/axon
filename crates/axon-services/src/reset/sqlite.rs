@@ -137,7 +137,9 @@ async fn inventory_tables(
     let mut totals = BTreeMap::new();
     for table in names {
         let sql = format!("SELECT COUNT(*) FROM \"{}\"", table.replace('"', "\"\""));
-        let count: i64 = sqlx::query_scalar(&sql).fetch_one(pool).await?;
+        let count: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+            .fetch_one(pool)
+            .await?;
         totals.insert(
             table.clone(),
             SqliteTableInventory {
@@ -273,7 +275,7 @@ async fn acquire_exclusive_and_drop(pool: &SqlitePool) -> Result<(), sqlx::Error
     for table in tables {
         let quoted = table.replace('"', "\"\"");
         connection
-            .execute(format!("DROP TABLE \"{quoted}\"").as_str())
+            .execute(sqlx::AssertSqlSafe(format!("DROP TABLE \"{quoted}\"")))
             .await?;
     }
     connection.execute("COMMIT").await?;

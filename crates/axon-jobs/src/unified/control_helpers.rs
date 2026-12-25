@@ -365,14 +365,6 @@ pub(super) fn append_recovery_filter(
     }
 }
 
-pub(super) fn quoted_job_ids(job_ids: &[String]) -> String {
-    job_ids
-        .iter()
-        .map(|id| format!("'{}'", escape_sql(id)))
-        .collect::<Vec<_>>()
-        .join(",")
-}
-
 pub(super) fn recovery_api_error() -> ApiError {
     ApiError::new(
         "job.recovered_stale",

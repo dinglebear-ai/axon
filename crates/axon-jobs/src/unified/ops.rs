@@ -312,7 +312,7 @@ impl SqliteUnifiedJobStore {
         }
         let total = if cursor.is_none() {
             let total_sql = sql.replacen("SELECT *", "SELECT COUNT(*)", 1);
-            let mut total_query = sqlx::query_scalar::<_, i64>(&total_sql);
+            let mut total_query = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(total_sql));
             if let Some(source_id) = bindings.source_id.as_deref() {
                 total_query = total_query.bind(source_id);
             }
@@ -326,7 +326,7 @@ impl SqliteUnifiedJobStore {
         let limit = clamp_page_limit(request.limit);
         sql.push_str(" ORDER BY updated_at DESC, job_id DESC LIMIT ");
         sql.push_str(&(limit + 1).to_string());
-        let mut query = bind_job_filters(sqlx::query(&sql), &bindings);
+        let mut query = bind_job_filters(sqlx::query(sqlx::AssertSqlSafe(sql)), &bindings);
         if let Some(cursor) = cursor.as_ref() {
             query = query
                 .bind(cursor.updated_at.as_str())

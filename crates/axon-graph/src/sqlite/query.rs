@@ -218,10 +218,7 @@ async fn incident_edges(
     rows.iter().map(edge_from_row).collect()
 }
 
-fn push_node_ids<'a>(
-    builder: &mut sqlx::QueryBuilder<'a, sqlx::Sqlite>,
-    node_ids: &'a [GraphNodeId],
-) {
+fn push_node_ids(builder: &mut sqlx::QueryBuilder<sqlx::Sqlite>, node_ids: &[GraphNodeId]) {
     let mut separated = builder.separated(", ");
     for node_id in node_ids {
         separated.push_bind(&node_id.0);

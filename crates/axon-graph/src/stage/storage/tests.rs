@@ -54,7 +54,10 @@ async fn bulk_apply_skips_identical_rows_and_applies_nullable_changes() {
                 .await
                 .unwrap();
         let schema = schema.replacen(table, &format!("axon_stage.{table}"), 1);
-        sqlx::query(&schema).execute(&mut *conn).await.unwrap();
+        sqlx::query(AssertSqlSafe(schema))
+            .execute(&mut *conn)
+            .await
+            .unwrap();
     }
     sqlx::raw_sql("INSERT INTO axon_stage.graph_nodes VALUES ('n','repository','key','uri','name','derived',0.8,'{}','[]','created','updated');
         INSERT INTO axon_stage.graph_edges VALUES ('e','contains','n','n','derived',0.8,'{}','created','updated');
