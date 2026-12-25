@@ -100,3 +100,41 @@ async fn scrape_emits_start_log_event_during_validation() {
         }
     );
 }
+
+#[test]
+fn scrape_result_does_not_invent_a_status_the_origin_never_reported() {
+    let document = |status: Option<u16>| {
+        let mut metadata = axon_api::source::MetadataMap::new();
+        if let Some(status) = status {
+            metadata.insert("web_status".to_string(), serde_json::json!(status));
+        }
+        axon_api::source::SourceDocument {
+            document_id: "doc".into(),
+            source_id: "source".into(),
+            source_item_key: "item".into(),
+            canonical_uri: "https://example.com/".to_string(),
+            content_kind: axon_api::source::ContentKind::Markdown,
+            content: axon_api::source::ContentRef::InlineText {
+                text: "# Example".to_string(),
+            },
+            metadata,
+            title: None,
+            language: None,
+            path: None,
+            mime_type: None,
+            structured_payload: None,
+            artifact_id: None,
+            chunk_hints: Vec::new(),
+            parser_hints: Vec::new(),
+        }
+    };
+    let status = |status| {
+        super::scrape_result_from_document(&Config::default(), document(status))
+            .expect("scrape result")
+            .payload["status_code"]
+            .clone()
+    };
+
+    assert_eq!(status(None), serde_json::Value::Null);
+    assert_eq!(status(Some(404)), 404);
+}

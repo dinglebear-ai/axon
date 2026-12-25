@@ -8,6 +8,8 @@ use crate::boundary::RenderProvider;
 
 use super::acquire::{AcquiredItem, sanitize_provider_error};
 use super::binary::reject_binary_rendered_payload;
+use super::fetch::{is_error_status, reject_error_status};
+use crate::web_engine::engine::url_utils::{redact_urls, sanitize_url_for_reporting};
 
 pub(super) async fn acquire_via_auto_switch(
     render: &dyn RenderProvider,
@@ -26,7 +28,10 @@ pub(super) async fn acquire_via_auto_switch(
         ))
         .await
         .map_err(|error| sanitize_provider_error(error, &item.canonical_uri))?;
-    if rendered_is_missing(&first) || first.markdown.chars().count() >= min_markdown_chars {
+    let first_blocked = is_error_status(rendered_status(&first).unwrap_or(200));
+    if rendered_is_missing(&first)
+        || (!first_blocked && first.markdown.chars().count() >= min_markdown_chars)
+    {
         return Ok(AcquiredItem {
             item: Some(acquired_from_rendered(item, first, "auto_switch_http")?),
             warnings,
@@ -41,6 +46,32 @@ pub(super) async fn acquire_via_auto_switch(
         ))
         .await
     {
+        Ok(rendered) if !first_blocked && chrome_returned_less(&first, &rendered) => {
+            let report_uri = sanitize_url_for_reporting(&item.canonical_uri);
+            let status = rendered_status(&rendered)
+                .map_or_else(String::new, |status| format!(" (HTTP {status})"));
+            let message = format!(
+                "chrome re-render of {report_uri} returned less content than HTTP{status}: {} vs {} characters; kept HTTP result",
+                content_chars(&rendered),
+                content_chars(&first)
+            );
+            log_warn(&format!("auto_switch: {message}"));
+            warnings.push(SourceWarning {
+                code: "web.auto_switch.chrome_returned_less".to_string(),
+                severity: Severity::Warning,
+                message,
+                source_item_key: Some(item.source_item_key.clone()),
+                retryable: false,
+            });
+            Ok(AcquiredItem {
+                item: Some(acquired_from_rendered(
+                    item,
+                    first,
+                    "auto_switch_http_fallback",
+                )?),
+                warnings,
+            })
+        }
         Ok(rendered) => Ok(AcquiredItem {
             item: Some(acquired_from_rendered(
                 item,
@@ -49,19 +80,22 @@ pub(super) async fn acquire_via_auto_switch(
             )?),
             warnings,
         }),
+        // There is no HTTP content to fall back to, so the Chrome cause wins.
+        Err(err) if !first_blocked && content_chars(&first) == 0 => {
+            Err(sanitize_provider_error(err, &item.canonical_uri))
+        }
         Err(err) => {
-            let report_uri = crate::web_engine::engine::url_utils::sanitize_url_for_reporting(
-                &item.canonical_uri,
-            );
+            let report_uri = sanitize_url_for_reporting(&item.canonical_uri);
+            let cause = redact_urls(&err.message);
             log_warn(&format!(
-                "auto_switch: chrome re-render failed for {report_uri} — keeping HTTP result: {}",
+                "auto_switch: chrome re-render failed for {report_uri} — keeping HTTP result: {}: {cause}",
                 err.code
             ));
             warnings.push(SourceWarning {
                 code: "web.auto_switch.chrome_fallback_failed".to_string(),
                 severity: Severity::Warning,
                 message: format!(
-                    "chrome re-render failed for {report_uri} — kept HTTP result: {}",
+                    "chrome re-render failed for {report_uri} — kept HTTP result: {}: {cause}",
                     err.code
                 ),
                 source_item_key: Some(item.source_item_key.clone()),
@@ -109,6 +143,9 @@ pub(super) fn acquired_from_rendered(
         rendered.metadata.remove("web_title");
         tracing::info!(source_id = %item.source_id.0, source_item_key = %item.source_item_key.0,
             "confirmed missing rendered page; excluding response body from indexing");
+    } else {
+        reject_error_status(item, rendered_status(&rendered).unwrap_or(200))?;
+        reject_empty_render(item, &rendered)?;
     }
     reject_binary_rendered_payload(item, &rendered.markdown)?;
     let mut manifest_item = item.clone();
@@ -121,11 +158,7 @@ pub(super) fn acquired_from_rendered(
     manifest_item.version = None;
 
     let mut metadata = MetadataMap::new();
-    if let Some(status) = rendered
-        .metadata
-        .get("web_status")
-        .and_then(serde_json::Value::as_u64)
-    {
+    if let Some(status) = rendered_status(&rendered) {
         metadata.insert("web_status".into(), serde_json::json!(status));
     }
     if let Some(title) = rendered
@@ -167,13 +200,45 @@ pub(super) fn acquired_from_rendered(
 }
 
 fn rendered_is_missing(rendered: &RenderedResource) -> bool {
-    matches!(
-        rendered
-            .metadata
-            .get("web_status")
-            .and_then(serde_json::Value::as_u64),
-        Some(404 | 410)
+    matches!(rendered_status(rendered), Some(404 | 410))
+}
+
+fn rendered_status(rendered: &RenderedResource) -> Option<u64> {
+    rendered
+        .metadata
+        .get("web_status")
+        .and_then(serde_json::Value::as_u64)
+}
+
+fn content_chars(rendered: &RenderedResource) -> usize {
+    rendered.markdown.trim().chars().count()
+}
+
+/// Whether the HTTP render is the better result. A Chrome 404/410 is still
+/// accepted, because it confirms the page is gone.
+fn chrome_returned_less(http: &RenderedResource, chrome: &RenderedResource) -> bool {
+    let http_chars = content_chars(http);
+    http_chars > 0
+        && !rendered_is_missing(chrome)
+        && (is_error_status(rendered_status(chrome).unwrap_or(200))
+            || content_chars(chrome) < http_chars)
+}
+
+fn reject_empty_render(item: &ManifestItem, rendered: &RenderedResource) -> Result<()> {
+    if content_chars(rendered) > 0 {
+        return Ok(());
+    }
+    let report_uri = sanitize_url_for_reporting(&item.canonical_uri);
+    Err(ApiError::new(
+        "web.render.empty",
+        ErrorStage::Rendering,
+        format!(
+            "{} render of {report_uri} returned no content",
+            render_mode_tag(rendered.render_mode)
+        ),
     )
+    .with_source_id(item.source_id.0.clone())
+    .with_context("uri", report_uri))
 }
 
 fn render_mode_tag(mode: RenderMode) -> &'static str {
@@ -183,3 +248,7 @@ fn render_mode_tag(mode: RenderMode) -> &'static str {
         RenderMode::AutoSwitch => "auto_switch",
     }
 }
+
+#[cfg(test)]
+#[path = "render_tests.rs"]
+mod tests;

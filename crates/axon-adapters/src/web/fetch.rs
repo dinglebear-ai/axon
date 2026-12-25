@@ -42,12 +42,37 @@ pub(crate) async fn acquire_via_fetch(
             fetched,
         );
     }
+    reject_error_status(item, u64::from(fetched.status))?;
     Ok(Some(acquired_from_fetched(
         item,
         fetched,
         prior_etag,
         prior_last_modified,
     )))
+}
+
+/// Statuses whose body is an error page. A 404/410 is a confirmed removal,
+/// which acquisition records as an empty document instead.
+pub(super) fn is_error_status(status: u64) -> bool {
+    status >= 400 && !matches!(status, 404 | 410)
+}
+
+pub(super) fn reject_error_status(item: &ManifestItem, status: u64) -> Result<()> {
+    if !is_error_status(status) {
+        return Ok(());
+    }
+    let report_uri =
+        crate::web_engine::engine::url_utils::sanitize_url_for_reporting(&item.canonical_uri);
+    let mut error = ApiError::new(
+        "web.fetch.error_status",
+        ErrorStage::Fetching,
+        format!("origin returned HTTP {status} for {report_uri}; its error page was not indexed"),
+    )
+    .with_source_id(item.source_id.0.clone())
+    .with_context("uri", report_uri)
+    .with_context("status", status.to_string());
+    error.retryable = matches!(status, 408 | 429);
+    Err(error)
 }
 
 fn prior_validators(

@@ -89,6 +89,19 @@ async fn missing_http_page_cannot_index_the_error_response_body() {
     }
 }
 
+#[tokio::test]
+async fn blocked_http_page_is_an_error_not_a_document() {
+    let item = missing_item();
+    for status in [400, 401, 403] {
+        let error = acquire_via_fetch(&GoneFetch(status), &item, CachePolicy::Bypass, &[])
+            .await
+            .expect_err("an error page must not become a document");
+        assert_eq!(error.code.to_string(), "web.fetch.error_status");
+        assert!(error.message.contains(&status.to_string()), "{error}");
+        assert!(!error.retryable);
+    }
+}
+
 fn missing_item() -> ManifestItem {
     ManifestItem {
         source_id: SourceId::new("source"),
