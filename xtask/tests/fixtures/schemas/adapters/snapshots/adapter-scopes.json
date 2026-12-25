@@ -1654,7 +1654,7 @@
         "path": "crates/axon-adapters/src/spec.rs"
       },
       {
-        "checksum": "sha256:a54610357134f9e727ef53e133d693ef52465d84124ff464431a2a41e932176c",
+        "checksum": "sha256:f5d0d7257b3572745e7fa6a680a41e113dc2fee10f80ccc8653fe321f4e558a0",
         "kind": "rust_module",
         "path": "crates/axon-adapters/src/web.rs"
       },
