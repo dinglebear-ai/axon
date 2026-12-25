@@ -41,8 +41,8 @@ pub(super) enum CliCommand {
     Extract(ExtractArgs),
     /// Web search via SearXNG/Tavily; `--auto-source` also queues Source jobs for results
     Search(SearchArgs),
-    /// Web research via SearXNG/Tavily with LLM synthesis and auto-indexing
-    Research(TextArg),
+    /// Web research with LLM synthesis; `--auto-source` also queues Source jobs for results
+    Research(SearchArgs),
     /// Fetch/render/normalize exactly one web page and embed it by default
     Scrape(ScrapeSourceArgs),
     /// Crawl one or more source roots through the canonical source pipeline

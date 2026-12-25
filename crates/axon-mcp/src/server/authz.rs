@@ -195,11 +195,10 @@ pub(crate) fn required_scope_for_tool(
 /// `axon:read` query-shaped surfaces — and `required_scope_for` above (and
 /// the tests locking it) intentionally keep reporting that nominal class, so
 /// `axon:capabilities`/schema consumers still see the documented default.
-/// But two of them can enqueue one bounded Source job per result URL: `search`
-/// when the request sets `auto_source`, and `research` always. This predicate
-/// sees only the action name, so it upgrades every `search` call, including a
-/// plain one that queues nothing. This
-/// function is the dispatch-time authority actually consulted by
+/// But `search` and `research` enqueue one bounded Source job per result URL
+/// when the request sets `auto_source`. This predicate sees only the action
+/// name, so it upgrades every call, including a plain one that queues nothing.
+/// This function is the dispatch-time authority actually consulted by
 /// `call_tool`/`tasks.rs` — when it returns `Some`, the caller must upgrade
 /// the effective required scope regardless of what `required_scope_for`
 /// reports.

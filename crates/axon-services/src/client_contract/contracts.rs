@@ -118,13 +118,13 @@ const REST_ROUTE_CONTRACTS: &[RestRouteContract] = &[
         method: "POST",
         path: "/v1/research",
         schema_name: "RestResearchRequest",
-        fields: &["limit", "offset", "query", "time_range"],
+        fields: &["auto_source", "limit", "offset", "query", "time_range"],
     },
     RestRouteContract {
         method: "POST",
         path: "/v1/research/stream",
         schema_name: "RestResearchRequest",
-        fields: &["limit", "offset", "query", "time_range"],
+        fields: &["auto_source", "limit", "offset", "query", "time_range"],
     },
     RestRouteContract {
         method: "POST",

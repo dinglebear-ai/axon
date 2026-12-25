@@ -212,7 +212,7 @@ fn commands_search_brand_debug_doctor() -> Vec<CliRegistryCommand> {
         ),
         c(
             &["research"],
-            "Web research via SearXNG/Tavily with LLM synthesis and auto-indexing",
+            "Web research with LLM synthesis; `--auto-source` also queues Source jobs for results",
             Some("ResearchRequest"),
             true,
             false,

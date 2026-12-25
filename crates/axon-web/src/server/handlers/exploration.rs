@@ -26,10 +26,9 @@ use super::rag::required_text;
 /// `/v1/search` and `/v1/research` are routed under `read_routes` (declared
 /// `axon:read`, matching `docs/pipeline-unification/surfaces/tool-contract.md`'s
 /// Auth and Visibility table and axon-mcp's `required_scope_for`), but
-/// both can enqueue one bounded Source job per result URL: [`search`] when the
-/// request sets `auto_source`, [`research`] / `research_stream` always. The
-/// check does not look at `auto_source`, so a plain search also needs
-/// `axon:write`. Enforced
+/// both can enqueue one bounded Source job per result URL when the
+/// request sets `auto_source`. The check does not look at `auto_source`, so a
+/// plain call also needs `axon:write`. Enforced
 /// in-handler (mirroring `memory_routes::import_memories`'s `replace_scope`
 /// elevation) so the router group's declared `axon:read` class stays intact
 /// for docs/schema purposes while actual authorization matches real
@@ -373,7 +372,7 @@ pub(crate) async fn research(
             &query,
             opts,
             None,
-            true,
+            req.auto_source.unwrap_or(false),
             caller_auth_snapshot,
         ),
     )

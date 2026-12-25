@@ -319,7 +319,8 @@ pub async fn research(
     Ok(ResearchResult { payload })
 }
 
-/// Run research and enqueue bounded Source auto-index jobs for the result sources.
+/// Run research. Queues one bounded Source job per result URL only when
+/// `auto_source` is set.
 #[must_use = "research_with_context returns a Result that should be handled"]
 pub async fn research_with_context(
     cfg: &Config,
@@ -331,6 +332,9 @@ pub async fn research_with_context(
     auth_snapshot: Option<AuthSnapshot>,
 ) -> Result<ResearchResult, SearchError> {
     let mut result = research(cfg, query, opts, tx).await?;
+    if !auto_source {
+        return Ok(result);
+    }
     let source_output = search_crawl::enqueue_research_sources(
         cfg,
         service_context,

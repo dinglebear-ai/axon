@@ -558,7 +558,7 @@ fn active_browser_and_network_fetch_actions_require_write_scope() {
 }
 
 /// `mutates_if` (axon #298 follow-up): `search`/`research` can enqueue
-/// background index jobs (`search` only with `auto_source`), so the dispatch-time requirement must
+/// background index jobs (only with `auto_source`), so the dispatch-time requirement must
 /// upgrade to `axon:write` even though `required_scope_for` keeps reporting
 /// the nominal `axon:read` class above. `ask`/`evaluate`/`suggest`/
 /// `summarize` do not enqueue jobs in the current runtime and must NOT be

@@ -225,7 +225,10 @@ pub(super) fn dispatch(cli_command: CliCommand) -> DispatchOutput {
             set_simple(&mut out, CommandKind::Search, args.text.value);
             out.search_auto_source = args.auto_source;
         }
-        CliCommand::Research(args) => set_simple(&mut out, CommandKind::Research, args.value),
+        CliCommand::Research(args) => {
+            set_simple(&mut out, CommandKind::Research, args.text.value);
+            out.search_auto_source = args.auto_source;
+        }
         CliCommand::Scrape(args) => apply_scrape(&mut out, args),
         CliCommand::Crawl(args) => set_projection(&mut out, CommandKind::Crawl, args),
         CliCommand::Embed(args) => set_projection(&mut out, CommandKind::Embed, args),

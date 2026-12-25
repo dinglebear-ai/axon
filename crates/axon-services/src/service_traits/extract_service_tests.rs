@@ -68,6 +68,7 @@ async fn fake_extract_service_research_returns_payload() {
         limit: Some(5),
         offset: None,
         search_time_range: None,
+        auto_source: None,
         response_mode: None,
     };
     let result = fake
