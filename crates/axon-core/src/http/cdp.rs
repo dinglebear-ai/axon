@@ -150,6 +150,31 @@ pub async fn resolve_cdp_ws_url(remote_url: &str) -> Result<String, String> {
     Ok(websocket.to_string())
 }
 
+/// Replace the host name in a plaintext CDP URL with its address.
+///
+/// Chrome serves the DevTools socket only when the Host header is an address or
+/// `localhost`, so a container name gets a 500. TLS endpoints are gateways that
+/// need their name.
+pub(super) async fn cdp_url_by_address(websocket_url: &str) -> Result<String, String> {
+    let endpoint = display_origin(websocket_url);
+    let mut url = Url::parse(websocket_url)
+        .map_err(|error| format!("invalid Chrome WebSocket URL at {endpoint}: {error}"))?;
+    let (Some(host), Some(port)) = (url.domain(), url.port_or_known_default()) else {
+        return Ok(websocket_url.to_string());
+    };
+    if url.scheme() != "ws" || is_loopback_host(host) {
+        return Ok(websocket_url.to_string());
+    }
+    let address = tokio::net::lookup_host((host, port))
+        .await
+        .map_err(|error| format!("failed to resolve Chrome at {endpoint}: {error}"))?
+        .next()
+        .ok_or_else(|| format!("failed to resolve Chrome at {endpoint}: no address"))?;
+    url.set_ip_host(address.ip())
+        .map_err(|()| format!("invalid Chrome WebSocket URL at {endpoint}"))?;
+    Ok(url.to_string())
+}
+
 /// Open the CDP WebSocket after checking its origin, attaching the configured
 /// bearer token only when the socket has the exact configured origin.
 pub async fn connect_cdp_websocket(
@@ -158,10 +183,15 @@ pub async fn connect_cdp_websocket(
 ) -> Result<WebSocketStream<MaybeTlsStream<TcpStream>>, String> {
     check_cdp_websocket_origin(remote_url, websocket_url)?;
     let endpoint = display_origin(websocket_url);
-    let mut request = websocket_url
+    let token = chrome_bearer_token();
+    let dialed = match token {
+        Some(_) => websocket_url.to_string(),
+        None => cdp_url_by_address(websocket_url).await?,
+    };
+    let mut request = dialed
         .into_client_request()
         .map_err(|error| format!("invalid Chrome WebSocket URL at {endpoint}: {error}"))?;
-    if let Some(token) = chrome_bearer_token() {
+    if let Some(token) = token {
         let header = cdp_websocket_bearer_header(remote_url, websocket_url, &token)
             .ok_or("authenticated Chrome WebSocket origin or bearer token is invalid")?;
         request
@@ -237,7 +267,7 @@ pub async fn cdp_spider_connection_url(
 ) -> Result<String, String> {
     check_cdp_websocket_origin(remote_url, websocket_url)?;
     let Some(token) = bearer_token.filter(|token| !token.is_empty()) else {
-        return Ok(websocket_url.to_string());
+        return cdp_url_by_address(websocket_url).await;
     };
     let authorization = cdp_websocket_bearer_header(remote_url, websocket_url, token)
         .ok_or_else(|| "authenticated Chrome discovery returned a different origin".to_string())?;

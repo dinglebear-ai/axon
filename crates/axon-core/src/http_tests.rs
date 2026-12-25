@@ -385,7 +385,7 @@ fn cdp_websocket_origin_allows_another_port_only_on_the_same_plaintext_host() {
 #[tokio::test]
 async fn cross_host_discovery_error_names_both_addresses_and_the_override() {
     let error = cdp_spider_connection_url(
-        "http://user:hunter2@axon-chrome:6000",
+        "http://user:hunter2@axon-chrome:6000", // gitleaks:allow - synthetic redaction fixture
         "ws://127.0.0.1:9222/devtools/browser/opaque",
         None,
     )
@@ -612,6 +612,37 @@ fn validate_url_allows_ipv4_mapped_ipv6_public() {
         validate_url("http://[::ffff:93.184.216.34]/").is_ok(),
         "::ffff: with public IPv4 should be allowed"
     );
+}
+
+/// Chrome 153 answers 500 to a CDP handshake whose Host header is a name other
+/// than `localhost`, so a container name has to be dialed by its address.
+#[tokio::test]
+async fn cdp_connection_dials_a_named_host_by_address() {
+    use super::cdp::cdp_url_by_address;
+
+    let dialed = cdp_url_by_address("ws://localhost.:9222/devtools/browser/id")
+        .await
+        .unwrap();
+    let dialed = url::Url::parse(&dialed).unwrap();
+    assert!(
+        dialed
+            .host_str()
+            .unwrap()
+            .trim_matches(['[', ']'])
+            .parse::<IpAddr>()
+            .is_ok(),
+        "{dialed}"
+    );
+    assert_eq!(dialed.port(), Some(9222));
+    assert_eq!(dialed.path(), "/devtools/browser/id");
+
+    for unchanged in [
+        "ws://localhost:9222/devtools/browser/id",
+        "ws://172.19.0.3:9222/devtools/browser/id",
+        "wss://chrome.example.com/devtools/browser/id",
+    ] {
+        assert_eq!(cdp_url_by_address(unchanged).await.unwrap(), unchanged);
+    }
 }
 
 #[tokio::test]
