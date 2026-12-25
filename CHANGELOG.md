@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.3] - 2026-12-24
+
+### Fixed
+
+- Keep a re-crawl alive when only some pages can be refreshed: failed pages keep their last good copy or are left out with a warning. A run where every attempted page fails still fails, with `source.acquire.all_items_failed`.
+- Keep page maps and crawled pages apart, so mapping a site no longer replaces its crawled pages, and reading one page no longer removes the rest of the site. Older page lists of a crawled site are cleaned up when the next one completes.
+- Find a stored page when its address is asked for with a slash before the query string.
+- Name the affected item in graph publication status errors.
+
 ## [7.5.2] - 2026-12-24
 
 ### Security

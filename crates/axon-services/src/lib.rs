@@ -90,6 +90,9 @@ mod source_pipeline_differential_tests;
 #[path = "source_web_job_identity_tests.rs"]
 mod source_web_job_identity_tests;
 #[cfg(test)]
+#[path = "source_web_partial_tests.rs"]
+mod source_web_partial_tests;
+#[cfg(test)]
 #[path = "source_web_reuse_tests.rs"]
 mod source_web_reuse_tests;
 #[cfg(test)]

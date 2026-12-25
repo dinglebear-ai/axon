@@ -166,7 +166,9 @@ async fn run_created_generation_inner(
     let mut finalized = accumulated
         .finalize(runtime, input, artifact_cleanup, &mut manifest, diff)
         .await?;
-    super::refresh_inventory::validate_rebuilt(runtime.ledger.as_ref(), &manifest).await?;
+    finalized =
+        super::failed_fetches::settle(runtime, input, &mut manifest, finalized, changed_total)
+            .await?;
 
     crate::source::graph::staging::stage_baseline(
         runtime,

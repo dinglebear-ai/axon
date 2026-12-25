@@ -289,16 +289,28 @@ Diff result:
 | `skipped` | ignored by policy/limit |
 | `failed` | item could not be discovered/diffed |
 
-Site and documentation discovery is partial: missing a previously known URL
-does not prove that the page was deleted. HTTP sources retain those known URLs.
+Site, documentation and single-page discovery is partial: missing a previously
+known URL does not prove that the page was deleted. HTTP sources retain those known URLs.
 When processing settings change, or `refresh=force` requests a rebuild, the
 executor reacquires and prepares the full known inventory before publication.
 Old prepared output is never carried into a generation with different settings.
 
-The merged inventory must fit the requested `max_items`/`max_pages` limit;
-otherwise `source.refresh.inventory_limit` reports the required limit before
-acquisition. An incomplete rebuild fails with
-`source.refresh.inventory_incomplete` and preserves the committed generation.
+After a settings change, the merged inventory must fit the requested
+`max_items`/`max_pages` limit; otherwise `source.refresh.inventory_limit`
+reports the required limit before acquisition. When settings are unchanged, a
+forced refresh stops at the limit, carries the remaining known pages, and
+reports `source.refresh.limit_reached`.
+
+When a page cannot be fetched, a known page keeps its committed output if the
+settings are unchanged and that output is verified. Otherwise the run fails with
+`source.refresh.inventory_incomplete`. A page that was never indexed is left out
+of the generation. Both cases report a warning. A run that fetches nothing fails
+with `source.acquire.all_items_failed`. Every failure preserves the committed
+generation.
+
+A map of a source that already has indexed pages records its URL listing on an
+unpublished generation, so the committed pages stay searchable.
+
 Confirmed HTTP 404/410 pages, including auto-switch and Chrome acquisition,
 produce skipped document status with no indexed error body. Auto-switch does
 not retry confirmed missing pages in Chrome. Successful publication retires

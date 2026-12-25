@@ -27,7 +27,7 @@
         {
           "path": "crates/axon-adapters/src/web.rs",
           "kind": "rust_module",
-          "checksum": "sha256:9e52221b1476b8dd9b9adcf4e7c7d77194b4e5bfa4c8062064ef0c047a45051a"
+          "checksum": "sha256:20c0860e02fce65f5b93952f1953ad789865d994ae4d7aceba54e4fa49a26576"
         },
         {
           "path": "crates/axon-route/src/capability.rs",
@@ -45,7 +45,7 @@
           "checksum": "sha256:0468d29d96b581762ceee6f32adb7b3b091d1fa0af4b6d71c33b7c4e2819ac7f"
         }
       ],
-      "manifest_checksum": "sha256:21f19fa15997717b17b1b966a6abe468ea4b54fc5461dd69b8e3d17a0fbf1baa"
+      "manifest_checksum": "sha256:3b46ef580cd2fe9f688a28694fdef8c8e8d3af6a6a5ff356a4b66229e5804e04"
     },
     {
       "family": "api",

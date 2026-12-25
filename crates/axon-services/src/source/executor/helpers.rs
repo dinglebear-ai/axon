@@ -55,6 +55,26 @@ pub(super) async fn unchanged_result(
     })
 }
 
+/// Run one generation, then report what discovery and planning left out.
+pub(super) async fn run_generation(
+    runtime: &TargetLocalSourceRuntime,
+    input: &SourcePipelineInput<'_>,
+    emitter: &SourceEventEmitter,
+    lease: &LeaseGuard,
+    previous: Option<SourceSummary>,
+) -> anyhow::Result<IndexCounts> {
+    let mut warnings = Vec::new();
+    let mut counts =
+        super::run_generation_inner(runtime, input, emitter, lease, previous, &mut warnings)
+            .await?;
+    let degraded = warnings.iter().any(SourceWarning::degrades_completion);
+    counts.warnings.extend(warnings);
+    if degraded {
+        super::persist_degraded_summary(runtime, &mut counts).await;
+    }
+    Ok(counts)
+}
+
 pub(super) fn collection_spec(collection: &str, dimensions: u32) -> CollectionSpec {
     CollectionSpec {
         collection: collection.to_string(),
@@ -74,12 +94,32 @@ pub(super) fn collection_spec(collection: &str, dimensions: u32) -> CollectionSp
     }
 }
 
-pub(super) fn apply_max_items(manifest: &mut SourceManifest, max_items: Option<u64>) {
-    if let Some(limit) = max_items.and_then(|value| usize::try_from(value).ok()) {
-        if manifest.items.len() > limit {
-            manifest.items.truncate(limit);
-            manifest.set_inventory_completeness(InventoryCompleteness::Partial);
-        }
+pub(super) fn apply_max_items(
+    manifest: &mut SourceManifest,
+    max_items: Option<u64>,
+) -> Option<SourceWarning> {
+    let limit = max_items.and_then(|value| usize::try_from(value).ok())?;
+    let discovered = manifest.items.len();
+    if discovered <= limit {
+        return None;
+    }
+    manifest.items.truncate(limit);
+    manifest.set_inventory_completeness(InventoryCompleteness::Partial);
+    Some(limit_reached_warning(
+        Severity::Info,
+        format!(
+            "discovered {discovered} items; stopped at the {limit}-item limit; raise max_items/max_pages to include the rest"
+        ),
+    ))
+}
+
+pub(super) fn limit_reached_warning(severity: Severity, message: String) -> SourceWarning {
+    SourceWarning {
+        code: "source.refresh.limit_reached".to_string(),
+        severity,
+        message,
+        source_item_key: None,
+        retryable: false,
     }
 }
 
@@ -186,11 +226,18 @@ pub(super) fn publication_config_metadata_matches(
         .is_some_and(|stored| stored == config_snapshot_id.0.as_str())
 }
 
-pub(super) fn force_publication_refresh(diff: &mut SourceManifestDiff) {
-    let unchanged = std::mem::take(&mut diff.unchanged);
-    diff.counts.modified = diff.counts.modified.saturating_add(unchanged.len() as u64);
-    diff.counts.unchanged = 0;
-    diff.modified.extend(unchanged);
+/// Reprocess every unchanged item except those in `carried`.
+pub(super) fn force_publication_refresh(
+    diff: &mut SourceManifestDiff,
+    carried: &std::collections::BTreeSet<SourceItemKey>,
+) {
+    let (unchanged, forced): (Vec<_>, Vec<_>) = std::mem::take(&mut diff.unchanged)
+        .into_iter()
+        .partition(|item| carried.contains(&item.source_item_key));
+    diff.counts.modified = diff.counts.modified.saturating_add(forced.len() as u64);
+    diff.counts.unchanged = unchanged.len() as u64;
+    diff.unchanged = unchanged;
+    diff.modified.extend(forced);
 }
 
 pub(super) fn empty_source_counts() -> SourceCounts {

@@ -11,6 +11,9 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
+#[path = "web_refresh_partial_tests.rs"]
+mod partial;
+
 struct WebInventory {
     discovery: FakeSourceAdapter,
     web: WebSourceAdapter,

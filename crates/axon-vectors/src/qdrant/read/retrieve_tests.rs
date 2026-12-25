@@ -114,3 +114,12 @@ fn render_full_doc_missing_chunk_index_sorts_last() {
 fn render_full_doc_empty_input_is_empty_string() {
     assert_eq!(render_full_doc_from_points(&[]), "");
 }
+
+#[test]
+fn canonical_first_url_candidates_match_stored_url_with_slash_before_query() {
+    let candidates = canonical_first_url_candidates("https://example.com/portal/?tab=open");
+    assert!(
+        candidates.contains(&"https://example.com/portal?tab=open".to_string()),
+        "stored form missing from {candidates:?}"
+    );
+}
