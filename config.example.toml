@@ -525,7 +525,7 @@ remote-local-policy = false
 # Allow explicitly uncapped broad-domain crawls without a path budget/whitelist.
 # Env: AXON_ALLOW_UNBOUNDED_BROAD_CRAWL
 # allow-unbounded-broad-crawl = false
-# Maximum response size per page in bytes. 0 = unlimited.
+# Maximum response size per page in bytes. 0 = unlimited. PDFs may always reach 25 MiB.
 # max-page-bytes = 4194304
 # Only follow same-origin redirects.
 # redirect-policy-strict = false

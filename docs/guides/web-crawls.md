@@ -25,6 +25,17 @@ manifest items, document preparation, and embedding handoff.
 Use page scope or the retained `scrape` command for exactly one page. Page
 scope does not fan out to sibling links or sitemap-discovered pages.
 
+## PDFs
+
+A PDF is indexed as plain text that keeps its lines and columns. It is
+recognized by a `.pdf` path, an `application/pdf` type or its leading bytes.
+PDFs up to 25 MiB are read even when `max-page-bytes` is lower. This needs
+`pdftotext` on `PATH`: the container image includes it; elsewhere install
+`poppler-utils` (Debian, Ubuntu, Fedora) or `poppler` (Homebrew).
+
+Scans without a text layer, password-protected files and broken files are
+reported as `web.pdf.*` warnings and not indexed. There is no OCR.
+
 ## Output
 
 Clean content may be returned or written according to output policy, while

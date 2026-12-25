@@ -73,6 +73,7 @@ FROM node:22-bookworm-slim@sha256:83f487e0a63425e5b4d146fb5e5be574bcbe1b7b843d3e
 #   ca-certificates — TLS to qdrant/tei/openai/etc.
 #   libsqlite3-0    — sqlx-sqlite runtime
 #   curl            — healthcheck
+#   poppler-utils   — pdftotext, which turns PDFs from web sources into text
 #   tini            — PID 1 reaper for clean signal handling
 #   nodejs (22 LTS) — inherited from the digest-pinned official Node image
 #   @openai/codex   — the codex-app-server LLM backend (AXON_LLM_BACKEND=codex-app-server).
@@ -86,6 +87,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libsqlite3-0 \
         curl \
         git \
+        poppler-utils \
         tini \
     && npm install -g @google/gemini-cli@0.41.2 @openai/codex@0.136.0 \
     && rm -rf /var/lib/apt/lists/* /root/.npm
@@ -134,6 +136,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libsqlite3-0 \
         curl \
         git \
+        poppler-utils \
         tini \
     && npm install -g @google/gemini-cli@0.41.2 @openai/codex@0.136.0 \
     && mkdir -p /home/axon \
