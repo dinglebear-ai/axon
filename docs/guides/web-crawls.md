@@ -25,6 +25,26 @@ manifest items, document preparation, and embedding handoff.
 Use page scope or the retained `scrape` command for exactly one page. Page
 scope does not fan out to sibling links or sitemap-discovered pages.
 
+## Polite Reading
+
+`crawl.respect-robots` and `providers.fetch.delay-ms` in `config.toml` now take
+effect for web sources. Earlier versions ignored them, so check them if you
+already have them set. Either one makes Axon read one page at a time per site,
+stop when the site refuses, and skip vertical extractors.
+
+With `respect-robots`, a site whose robots.txt cannot be read is not read. A
+Crawl-delay above 60 seconds fails the site with
+`web.robots.crawl_delay_too_long`. Axon remembers both for one hour after its
+last request to the site.
+
+## Excluded Hosts
+
+`exclude_hosts` lists hosts that must not be contacted. For a strict guarantee,
+use render mode `http`. Chrome filters the page, its redirects and what the page
+itself loads, but not WebSockets, or frames and workers that it runs in a
+separate process. A page that Chrome sees redirected to an excluded host reports
+`web.render.empty`; other render modes report `web.fetch.excluded_host`.
+
 ## PDFs
 
 A PDF is indexed as plain text that keeps its lines and columns. It is

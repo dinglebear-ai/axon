@@ -210,7 +210,7 @@ Required web adapter options:
 | `sitemap_since_days` | integer | `0` | `site`, `docs`, `map` | Optional lastmod filter. |
 | `url_whitelist` | string[] | empty | `site`, `docs`, `map` | Allowlist paths/hosts after canonicalization. |
 | `url_blacklist` | string[] | empty | `site`, `docs`, `map` | Denylist paths/hosts after canonicalization. |
-| `exclude_hosts` | string[] | empty | all web scopes | Hosts, with their subdomains, that are never contacted, including by redirect. An affected page reports `web.fetch.excluded_host`. Vertical extractors are skipped. |
+| `exclude_hosts` | string[] | empty | all web scopes | Hosts, with their subdomains, that are not contacted, including by redirect. An affected page reports `web.fetch.excluded_host`, or `web.render.empty` when Chrome was redirected there. Chrome does not filter WebSockets, or frames and workers in a separate process; use render mode `http` for a strict guarantee. Vertical extractors are skipped. |
 | `etag_conditional` | bool | config | `site`, `docs`, `page` | Uses ETag/Last-Modified to avoid unchanged fetches. |
 | `cache_policy` | enum | config | all web scopes | `bypass`, `use`, `revalidate`, `offline`; records cache hit/miss. |
 | `min_markdown_chars` | integer | config | `page`, `site`, `docs` | Thin-content threshold. |
@@ -223,8 +223,11 @@ Required web adapter options:
 A polite read sends one request at a time to each host, across every job in the
 worker process. It stops at the first HTTP 429 or the second page that answers
 HTTP 403, keeps the pages it already has, and reports `web.site.refused` for
-each page it did not read. A page that robots.txt forbids is reported as
-`web.robots.disallowed`. The host is asked again one hour after its last
+each page it did not read. A 403 for a file that discovery only guessed at does
+not count. Every redirect of a fetch follows the same rules on its own host; a
+render records only its final answer. A page that robots.txt forbids is reported
+as `web.robots.disallowed`, and a Crawl-delay above 60 seconds as
+`web.robots.crawl_delay_too_long`. The host is asked again one hour after its last
 request. Vertical extractors are skipped.
 
 Chrome fallback and vertical extraction are optional capabilities. If requested

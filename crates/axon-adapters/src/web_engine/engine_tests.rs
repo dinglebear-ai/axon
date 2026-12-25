@@ -903,6 +903,8 @@ fn chrome_blocks_excluded_hosts_but_not_lookalikes() {
 
     assert!(blocked("https://bonfirehub.com/"));
     assert!(blocked("https://county.bonfirehub.com:8443/a"));
+    assert!(blocked("https://bonfirehub.com./a"));
+    assert!(blocked("https://county.bonfirehub.com.:8443/a"));
     assert!(!blocked("https://notbonfirehub.com/a"));
     assert!(!blocked("https://bonfirehub.com.example.test/a"));
 }

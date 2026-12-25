@@ -411,7 +411,9 @@
 
 [providers.fetch]
 # Shortest pause between requests to one host, in milliseconds. Above 0, web
-# sources read one page at a time per host and stop when the host refuses.
+# sources read one page at a time per host, stop when the host refuses, and skip
+# vertical extractors. Earlier versions ignored this setting for web sources, so
+# a value that is already set takes effect now.
 # delay-ms = 0
 # Per-request HTTP timeout. Unset to use performance-profile default.
 # request-timeout-ms = 20000
@@ -499,7 +501,9 @@ remote-local-policy = false
 
 [crawl]
 # Obey robots.txt and its Crawl-delay, read one page at a time per host, and
-# stop when the host refuses.
+# stop when the host refuses. This skips vertical extractors. Earlier versions
+# ignored this setting for web sources, so a value that is already set takes
+# effect now.
 # respect-robots = false
 # Discover and backfill URLs from sitemap.xml after crawl.
 # discover-sitemaps = true
