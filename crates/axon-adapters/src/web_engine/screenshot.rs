@@ -76,6 +76,11 @@ pub async fn spider_screenshot_with_options(
         .with_chrome_connection(Some(spider_chrome_url))
         .with_chrome_intercept(RequestInterceptConfiguration::new(true))
         .with_stealth(true)
+        .with_modify_headers(false)
+        .with_enhancement(
+            spider::configuration::CrawlEnhancement::PointerAssist,
+            false,
+        )
         .with_fingerprint(true)
         .with_screenshot(Some(screenshot_config))
         .with_viewport(Some(Viewport::new(width, height)))

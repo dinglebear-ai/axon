@@ -21,6 +21,17 @@ fn normal_browser_work_retains_the_network_idle_timeout_floor() {
         website.configuration.request_timeout,
         Some(Duration::from_secs(50))
     );
+    assert!(
+        !website.configuration.modify_headers,
+        "Chrome refuses a page's scripts when its headers are set for it"
+    );
+    assert_eq!(
+        website
+            .configuration
+            .enhancements
+            .get(spider::configuration::CrawlEnhancement::PointerAssist),
+        Some(false)
+    );
     let content_wait = website.configuration.wait_for.as_ref();
     let content_wait = content_wait.and_then(|wait| wait.dom.as_ref());
     assert_eq!(

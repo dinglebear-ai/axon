@@ -65,6 +65,14 @@ pub(crate) fn apply_spider_browser_defaults_with_timeout(
     website
         .with_chrome_intercept(chrome_intercept_config(cfg))
         .with_stealth(true)
+        // Chrome refuses every script and stylesheet request on a page when
+        // sec-fetch headers are set for it, and it sends its own.
+        .with_modify_headers(false)
+        // Moves a fake mouse for about 8 s a page, and tries to solve CAPTCHAs.
+        .with_enhancement(
+            spider::configuration::CrawlEnhancement::PointerAssist,
+            false,
+        )
         .with_fingerprint(true)
         .with_dismiss_dialogs(true);
     website.configuration.disable_log = true;
@@ -143,7 +151,9 @@ pub(crate) async fn configure_spider_browser(
                         website.with_chrome_connection(Some(connection_url));
                     }
                     Err(error) if mode == RenderMode::Chrome => return Err(error.into()),
-                    Err(error) => log_warn(&error),
+                    Err(error) => {
+                        log_warn(&error);
+                    }
                 }
             }
             Err(error)

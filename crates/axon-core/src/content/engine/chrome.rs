@@ -54,6 +54,11 @@ async fn build_chrome_extract_website(
         .with_depth(0)
         .with_blacklist_url(Some(ssrf_patterns))
         .with_stealth(true)
+        .with_modify_headers(false)
+        .with_enhancement(
+            spider::configuration::CrawlEnhancement::PointerAssist,
+            false,
+        )
         .with_fingerprint(true)
         .with_dismiss_dialogs(true)
         // `idle_network0` waits until the network is fully quiet for 500 ms —
