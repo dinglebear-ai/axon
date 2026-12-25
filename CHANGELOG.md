@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Read web PDFs up to 25 MiB as text that keeps the page layout, using poppler's `pdftotext`. A warning lists pages with no text layer. Hosts that run Axon outside the container images need `poppler-utils`.
+- Read a site politely with `delay_ms`: one page at a time per site, a pause between pages, and a stop after a 429 or a second 403. `respect_robots` also follows robots.txt and stays off by default.
+- Never contact the hosts named in `exclude_hosts`, or their subdomains, including through redirects.
+
+### Security
+
+- Keep custom request headers on the requested origin. Rendered pages no longer receive them, and report `web.render.headers_not_sent` when headers were given. The `http` render mode still sends them.
+
+### Fixed
+
+- Wait for pages that load their content late, and send a page to Chrome in auto mode when it says it is still loading.
+- Return Chrome's HTML when `format` is `html` or `rawHtml`. It used to return markdown.
+- Fail explicit Chrome renders with `render.browser_unavailable` instead of quietly using plain HTTP.
+- Connect to the browser that Chrome discovery advertises, and check it in `axon doctor` and the container health check.
+- Send the user agent with Chrome renders.
+- Skip Chrome discovery for renders that use plain HTTP.
+- Report the full cause of failed fetches, with URLs redacted. Timeouts and dropped connections are retryable. Refusals by the private-address guard are final.
+- Stop saving error pages and empty renders as documents. Statuses of 400 and above, except 404 and 410, now fail with `web.fetch.error_status`, with the status in the error details. 408, 429 and 5xx are retryable. A blocked page is not retried in Chrome.
+- Report failed site discovery, and keep the requested page when a page cap applies.
+- Finish a refresh after a processing change when a known page is refused for good or renders empty. That page is removed with a warning. A failure that may pass still stops the refresh.
+- Send `--max-pages` and `--max-depth` with detached crawls. `max_pages: 0` means no page limit.
+- Stop queueing search results with an output folder the worker always refuses, which made every page queued by a search fail.
+- Mark a crawl that saved no documents as degraded, with the reason.
+- Report an already running refresh as `source.refresh.already_running`, which is retryable.
+- Explain empty prune plans, and count and delete in the collection recorded for each generation.
+
+### Changed
+
+- The default user agent is now Chrome's, to match the browser that renders pages.
+- The scrape result's `status_code` is `null` when no HTTP status was reported, such as for pages read by a vertical extractor. It used to be 200.
+- Update spider to 2.54.10.
+
 ## [7.5.4] - 2026-12-25
 
 ### Fixed
