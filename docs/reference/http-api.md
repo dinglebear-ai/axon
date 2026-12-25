@@ -43,12 +43,14 @@ Exploration routes:
 - `POST /v1/brand` with `{ "url": "..." }`
 - `POST /v1/diff` with `{ "url_a": "...", "url_b": "..." }`
 - `POST /v1/screenshot` with `{ "url": "...", "viewport": "1280x720", "full_page": true }`
-- `POST /v1/search` with `{ "query": "...", "limit": 10, "offset": 0, "time_range": "week" }`
-- `POST /v1/research` with the same body as search; HTTP requests time out after 35 seconds.
+- `POST /v1/search` with `{ "query": "...", "limit": 10, "offset": 0, "time_range": "week", "auto_source": false }`
+- `POST /v1/research` with the same body as search, without `auto_source`; HTTP requests time out after 35 seconds.
 - `POST /v1/research/stream` streams research synthesis (SSE) and emits a terminal `error` event if the 35-second stream budget is exceeded.
 
 Search and research responses report result indexing through
-`source_index_status`, `source_jobs`, and `source_jobs_rejected`. The returned
+`source_index_status`, `source_jobs`, and `source_jobs_rejected`. Search queues
+source jobs only when `auto_source` is `true`; otherwise the status is
+`not_queued` and both lists are empty. Research always queues them. The returned
 job IDs use the same `/v1/jobs` lifecycle as every other durable operation.
 
 Header forwarding: source-backed web acquisition, `summarize`, and `extract`

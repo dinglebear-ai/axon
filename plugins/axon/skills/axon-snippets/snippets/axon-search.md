@@ -13,7 +13,7 @@ tools:
 
 # axon-search
 
-Use for current source discovery; Axon may enqueue indexing as a side effect. The exact `Axon::axon` ID and action parameters were checked against the live Labby gateway catalog. The saved snippet narrows execution to that one upstream tool; the caller must already have authority to use it.
+Use for current source discovery; results are not indexed. The exact `Axon::axon` ID and action parameters were checked against the live Labby gateway catalog. The saved snippet narrows execution to that one upstream tool; the caller must already have authority to use it.
 
 ```js
 async (input) => {

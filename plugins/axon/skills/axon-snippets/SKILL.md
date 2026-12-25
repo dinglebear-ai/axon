@@ -44,7 +44,7 @@ All snippets declare only `Axon::axon` in `tools`. This narrows an existing call
 | `axon-qa` | Map and screenshot a live site for QA evidence | Use for one visual checkpoint; interactive QA requires a browser. |
 | `axon-research-papers` | Search and research papers or reports | Use for source discovery and synthesis; verify papers, methods, and citations. |
 | `axon-scrape` | Capture a known page through Axon | Use for single-page content. Check the returned artifact or preview for completeness. |
-| `axon-search` | Search current web sources | Use for current source discovery; Axon may enqueue indexing as a side effect. |
+| `axon-search` | Search current web sources | Use for current source discovery; results are not indexed. |
 | `axon-seo-audit` | Map and scrape a site for an SEO review | Use for crawlable URL inventory; inspect metadata and page quality separately. |
 | `axon-shop` | Search and research products and reviews | Use for product comparison evidence; verify current price, stock, and seller. |
 | `axon-website-design-clone` | Capture brand, content, and screenshot evidence for a design brief | Use for colors, typography, and voice; screenshots and visual verification complete a DESIGN.md. |

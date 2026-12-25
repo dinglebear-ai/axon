@@ -9,7 +9,8 @@ Use this reference when adding or reviewing workflow skills.
 - Tell the agent what artifacts to gather with Axon, using current command
   surfaces: `map` discovers URLs, `scrape` fetches one page, `source`
   (`axon <source> [--scope …]`) indexes every source family through the one
-  unified pipeline, `search` discovers and auto-indexes web results, `research`
+  unified pipeline, `search` discovers web results (and indexes them
+  only with `auto_source: true`), `research`
   synthesizes, and `extract` produces structured fields. Focused `crawl`,
   `ingest`, and `embed` commands remain projections over the same pipeline;
   prefer `--scope site` on `source` for generic site capture.
