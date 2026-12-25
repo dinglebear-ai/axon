@@ -138,7 +138,10 @@ mod tests {
         });
         pool.close_event().await;
         tokio::time::sleep(std::time::Duration::from_millis(25)).await;
-        assert_eq!(pool.size(), 1);
+        assert!(
+            !settling.is_finished(),
+            "settlement must wait for the connection still being returned"
+        );
         // SQLx checked is_closed before entering after_release; after the
         // barrier it puts this connection into the already-closed idle queue.
         release.notify_one();
