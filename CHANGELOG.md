@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Stop a removed collection from blocking all indexing. Cleanup entries for a collection that no longer exists failed on every pass and marked the vector store as unavailable for 30 seconds, so new sources were refused with `vector.collection_not_found`. These entries now settle, and a missing collection no longer counts as a vector store failure.
+- Stop sources that start at the same moment from failing with `generation work registry is busy`. Requests and background workers now wait for each other instead.
 
 ## [7.5.7] - 2026-12-25
 

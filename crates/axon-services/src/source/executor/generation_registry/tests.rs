@@ -340,3 +340,48 @@ async fn concurrent_generations_share_admission_and_wait_for_a_settled_slot() {
 
 #[path = "recovery_tests.rs"]
 mod recovery_tests;
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn runtimes_sharing_a_registry_wait_for_each_other() {
+    let root = tempfile::tempdir().unwrap();
+    let work_root = root.path().join("work");
+    let runtime = || {
+        let mut runtime = TargetLocalSourceRuntime::new(
+            Arc::new(axon_jobs::boundary::FakeJobWatchStore::new()),
+            Arc::new(FakeLedgerStore::new()),
+            Arc::new(axon_embedding::fake::FakeEmbeddingProvider::new(
+                "embedding",
+                8,
+            )),
+            Arc::new(axon_vectors::store::FakeVectorStore::new("vectors")),
+            ProviderId::new("embedding"),
+            "embedding",
+            8,
+        );
+        runtime.generation_work_root = Some(work_root.clone());
+        Arc::new(runtime)
+    };
+    let (requests, worker) = (runtime(), runtime());
+
+    // Holding settlement keeps the first recovery inside the registry lock.
+    let settlement = requests.publication_settlement_gate.lock().await;
+    let first = tokio::spawn({
+        let requests = requests.clone();
+        async move { recover(&requests).await }
+    });
+    while !work_root.join(".registry.lock").exists() {
+        tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+
+    let mut second = tokio::spawn(async move { recover(&worker).await });
+    assert!(
+        tokio::time::timeout(std::time::Duration::from_millis(100), &mut second)
+            .await
+            .is_err(),
+        "the second runtime must wait instead of failing"
+    );
+    drop(settlement);
+    first.await.unwrap().unwrap();
+    second.await.unwrap().unwrap();
+}
