@@ -155,12 +155,10 @@ pub(super) async fn configure_website_with_crawl_id(
     // separate scheduler concern; see `web_engine/engine/memory_guard.rs`.
     website.with_no_control_thread(false);
 
-    if cfg.cache {
-        website.with_caching(true);
-        if cfg.cache_http_only {
-            website.with_cache_skip_browser(true);
-        }
-    }
+    // Spider answers from its cache without starting Chrome, so a Chrome crawl
+    // may only use it when asked to.
+    website.with_caching(cfg.cache && (mode != RenderMode::Chrome || cfg.cache_http_only));
+    website.with_cache_skip_browser(cfg.cache_http_only);
 
     // Spider's visited set does not distinguish an explicit HTTP 304 from a
     // failed request that emitted no page. Until the transport exposes that

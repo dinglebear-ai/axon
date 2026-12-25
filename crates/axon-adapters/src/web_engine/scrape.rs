@@ -44,6 +44,8 @@ pub fn build_scrape_website(cfg: &Config, url: &str) -> Result<Website, Box<dyn 
     // Wire SSRF blacklist patterns so Spider's internal redirect-following
     // cannot reach private ranges even if the seed URL resolves to one.
     website.with_blacklist_url(Some(ssrf_patterns));
+    // A single page is checked before Spider compiles the list on its own.
+    website.configuration.configure_allowlist();
 
     // Without a browser Spider falls back to its own HTTP client, which cannot
     // check a redirect against the excluded hosts.
@@ -73,6 +75,9 @@ pub fn build_scrape_website(cfg: &Config, url: &str) -> Result<Website, Box<dyn 
             website.with_headers(Some(map));
         }
     }
+    // Spider caches by default, and a cached HTTP copy would replace the Chrome
+    // render or the fresh page that was asked for.
+    website.with_caching(cfg.cache_http_only);
     // Apply the same safe defaults as configure_website().
     website.with_no_control_thread(true);
     if cfg.accept_invalid_certs {

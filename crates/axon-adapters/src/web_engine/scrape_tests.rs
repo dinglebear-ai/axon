@@ -423,6 +423,18 @@ fn test_timeout_none_uses_spider_default() {
 // build_scrape_website — config-to-Spider mapping
 
 #[test]
+fn single_page_reads_use_the_spider_cache_only_when_asked() {
+    for cache_http_only in [false, true] {
+        let cfg = Config {
+            cache_http_only,
+            ..Config::default()
+        };
+        let website = build_scrape_website(&cfg, "https://example.com").expect("website config");
+        assert_eq!(website.configuration.cache, cache_http_only);
+    }
+}
+
+#[test]
 fn test_build_scrape_website_sets_limit_one() {
     let cfg = Config::default();
     let website = build_scrape_website(&cfg, "https://example.com")
