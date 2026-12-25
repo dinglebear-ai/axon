@@ -380,9 +380,9 @@ pub fn init_tracing(
 ) -> tracing_appender::non_blocking::WorkerGuard {
     use tracing_subscriber::prelude::*;
 
-    // CDP proxy sends non-standard frames that chromiumoxide logs at ERROR;
+    // CDP proxy sends non-standard frames that chromey logs at ERROR;
     // they are gracefully dropped, suppress the noise.
-    const SUPPRESS_CDP_NOISE: &str = "chromiumoxide::conn::raw_ws::parse_errors=off";
+    const SUPPRESS_CDP_NOISE: &str = "chromey::conn::raw_ws::parse_errors=off";
     let noise_directives = [SUPPRESS_CDP_NOISE];
 
     let console_level = match console_policy.console_log_level() {

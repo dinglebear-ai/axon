@@ -50,7 +50,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
 thiserror = "2"
-spider_agent = { version = "2.47.89", default-features = false, features = [
+spider_agent = { version = "2.54.10", default-features = false, features = [
   "search_tavily",
   "openai",
 ] }

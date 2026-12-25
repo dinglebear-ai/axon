@@ -45,7 +45,7 @@ sha2 = "0.10"
 # (issue #298 Wave 2a) — see `crates/axon-adapters/src/web_engine.rs`.
 # The members of spider's `basic` feature, without `disk_native_tls`: its SQLite
 # link cache pins sqlx 0.8, which cannot use a patched SQLite (RUSTSEC-2026-0459).
-spider = { version = "2", default-features = false, features = [
+spider = { version = "2.54.10", default-features = false, features = [
   "sync",
   "cookies",
   "encoding",
@@ -85,7 +85,7 @@ spider_transformations = "2"
 # crate/feature `axon-services` already depends on for its Tavily search path
 # (see `crates/axon-services/Cargo.toml`). Only the search client is needed
 # here, not `openai`.
-spider_agent = { version = "2.47.89", default-features = false, features = ["search_tavily"] }
+spider_agent = { version = "2.54.10", default-features = false, features = ["search_tavily"] }
 tempfile = "3"
 tokio = { version = "1", features = [
   "rt",
