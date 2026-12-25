@@ -29,7 +29,8 @@ impl FetchProvider for TwoPageSite {
                 "fetch.rate_limited",
                 ErrorStage::Fetching,
                 "provider returned HTTP 429",
-            ));
+            )
+            .with_context("status", "429"));
         }
         let robots = self.robots.filter(|_| path == "/robots.txt");
         let body = if let Some(robots) = robots {
@@ -261,11 +262,11 @@ async fn worker_obeys_the_robots_option_stored_with_a_detached_job() {
 }
 
 #[tokio::test]
-async fn worker_keeps_pages_and_reports_a_site_that_stopped_a_polite_crawl() {
+async fn worker_keeps_pages_and_reports_the_page_that_stopped_a_polite_crawl() {
     let request = crawl_request(serde_json::json!({"delay_ms": 10}));
     let (result, _) = Box::pin(run_detached_request(request, None, true)).await;
     assert_eq!(result.counts.documents_total, 1);
-    assert!(has_warning(&result, "web.site.refused"));
+    assert!(has_warning(&result, "web.fetch.error_status"));
 }
 
 /// The body `POST /v1/sources` parses. A job that could read no page at all
