@@ -3,8 +3,9 @@ use super::*;
 use crate::boundary::JobStore;
 use crate::store::open_sqlite_pool;
 use axon_api::source::{
-    ConfigSnapshotId, JobCancelRequest, JobCreateRequest, JobIntent, JobPriority,
-    JobRecoveryRequest, JobStagePlan, LifecycleStatus, MetadataMap, Timestamp,
+    ConfigSnapshotId, FOREGROUND_JOB_METADATA_KEY, JobCancelRequest, JobCreateRequest, JobIntent,
+    JobPriority, JobRecoveryRequest, JobRetryMode, JobRetryRequest, JobStagePlan, LifecycleStatus,
+    MetadataMap, Timestamp,
 };
 use tempfile::TempDir;
 use tokio::sync::{Notify, Semaphore};
@@ -67,6 +68,86 @@ async fn claim_preserves_config_snapshot_id() {
         claimed.config_snapshot_id,
         Some(ConfigSnapshotId::new("cfg_claim_projection"))
     );
+}
+
+async fn enqueue_foreground_job(pool: &SqlitePool) -> JobId {
+    let job_id = enqueue_test_job(pool, UnifiedJobKind::Query).await;
+    sqlx::query("UPDATE jobs SET metadata_json = json_object(?, json('true')) WHERE job_id = ?")
+        .bind(FOREGROUND_JOB_METADATA_KEY)
+        .bind(job_id.0.to_string())
+        .execute(pool)
+        .await
+        .unwrap();
+    job_id
+}
+
+#[tokio::test]
+async fn workers_leave_foreground_jobs_to_their_caller() {
+    let (pool, _temp) = test_pool().await;
+    enqueue_foreground_job(&pool).await;
+    assert!(claim_next_unified_job(&pool).await.unwrap().is_none());
+
+    let detached = enqueue_test_job(&pool, UnifiedJobKind::Memory).await;
+    let claimed = claim_next_unified_job(&pool).await.unwrap().unwrap();
+    assert_eq!(claimed.job_id, detached);
+}
+
+#[tokio::test]
+async fn recovery_fails_an_abandoned_foreground_job() {
+    let (pool, _temp) = test_pool().await;
+    let started = enqueue_foreground_job(&pool).await;
+    let never_started = enqueue_foreground_job(&pool).await;
+    sqlx::query("UPDATE jobs SET status = 'running' WHERE job_id = ?")
+        .bind(started.0.to_string())
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let store = SqliteUnifiedJobStore::new(pool);
+    let recovered = store
+        .recover(JobRecoveryRequest {
+            kind: None,
+            stale_before: None,
+            limit: None,
+            older_than_seconds: None,
+            dry_run: false,
+            allow_without_cutoff: true,
+        })
+        .await
+        .unwrap();
+
+    assert_eq!((recovered.jobs_requeued, recovered.jobs_failed), (0, 2));
+    for job_id in [started, never_started] {
+        let job = store.get(job_id).await.unwrap().unwrap();
+        assert_eq!(job.status, LifecycleStatus::Failed);
+        assert_eq!(job.attempt, 1);
+        assert_eq!(job.last_error.unwrap().code, "job.caller_gone");
+    }
+}
+
+#[tokio::test]
+async fn a_retried_foreground_job_can_be_claimed() {
+    let (pool, _temp) = test_pool().await;
+    let job_id = enqueue_foreground_job(&pool).await;
+    sqlx::query("UPDATE jobs SET status = 'failed' WHERE job_id = ?")
+        .bind(job_id.0.to_string())
+        .execute(&pool)
+        .await
+        .unwrap();
+    SqliteUnifiedJobStore::new(pool.clone())
+        .retry(
+            job_id,
+            JobRetryRequest {
+                mode: JobRetryMode::SameConfig,
+                from_phase: None,
+                idempotency_key: None,
+                overrides: MetadataMap::new(),
+            },
+        )
+        .await
+        .unwrap();
+    let claimed = claim_next_unified_job(&pool).await.unwrap().unwrap();
+    assert_eq!((claimed.job_id, claimed.attempt), (job_id, 2));
 }
 
 #[tokio::test]

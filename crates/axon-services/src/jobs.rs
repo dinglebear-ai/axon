@@ -7,9 +7,10 @@ use crate::context::ServiceContext;
 pub use crate::runtime::WorkerMode;
 use crate::types::ServiceJob;
 use axon_api::source::{
-    AuthSnapshot, ConfigSnapshotId, JobCreateRequest, JobDescriptor, JobExecutionMode, JobIntent,
-    JobKind, JobPolicy, JobPriority, JobStagePlan, JobStatusUpdate, LifecycleStatus, MetadataMap,
-    OperationKind, PipelinePhase, Severity, SourceError, job_policy_for_operation,
+    AuthSnapshot, ConfigSnapshotId, FOREGROUND_JOB_METADATA_KEY, JobCreateRequest, JobDescriptor,
+    JobExecutionMode, JobIntent, JobKind, JobPolicy, JobPriority, JobStagePlan, JobStatusUpdate,
+    LifecycleStatus, MetadataMap, OperationKind, PipelinePhase, Severity, SourceError,
+    job_policy_for_operation,
 };
 
 mod unified_ops;
@@ -211,6 +212,12 @@ pub(crate) async fn enqueue_operation_with_owned_context(
     let store = service_context
         .job_store()
         .ok_or_else(|| box_send_sync("unified job store is not available for this runtime"))?;
+    let mut metadata = MetadataMap::new();
+    if mode == JobExecutionMode::Foreground {
+        metadata
+            .0
+            .insert(FOREGROUND_JOB_METADATA_KEY.to_string(), true.into());
+    }
     let descriptor = store
         .create(JobCreateRequest {
             request_id: None,
@@ -234,7 +241,7 @@ pub(crate) async fn enqueue_operation_with_owned_context(
             result_schema: Some(result_schema_for_operation(operation).to_string()),
             warnings: Vec::new(),
             error: None,
-            metadata: MetadataMap::new(),
+            metadata,
             deadline_at: None,
         })
         .await

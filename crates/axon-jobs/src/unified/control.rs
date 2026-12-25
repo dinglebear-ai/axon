@@ -168,6 +168,8 @@ impl SqliteUnifiedJobStore {
         if request.mode == JobRetryMode::WithOverrides {
             metadata.0.extend(request.overrides.0.clone());
         }
+        // A worker runs the retry, not the original caller.
+        metadata.0.remove(FOREGROUND_JOB_METADATA_KEY);
         let mut stage_plan = self
             .job_stages(job_id)
             .await?

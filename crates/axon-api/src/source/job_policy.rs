@@ -31,6 +31,10 @@ pub enum JobExecutionMode {
     ArtifactBacked,
 }
 
+/// Job metadata key set on [`JobExecutionMode::Foreground`] jobs. Their caller
+/// does the work, so workers must never claim them.
+pub const FOREGROUND_JOB_METADATA_KEY: &str = "foreground";
+
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema, utoipa::ToSchema,
 )]

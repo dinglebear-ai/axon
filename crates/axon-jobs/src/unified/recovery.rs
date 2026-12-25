@@ -4,7 +4,8 @@ use sqlx::Row;
 
 use super::SqliteUnifiedJobStore;
 use super::control_helpers::{
-    append_recovery_filter, fail_stale_job_after_attempt_limit, reset_stale_job_for_recovery,
+    append_recovery_filter, attempt_limit_error, caller_gone_error, fail_stale_job,
+    reset_stale_job_for_recovery,
 };
 use crate::boundary::Result;
 use crate::limits::clamp_page_limit;
@@ -51,7 +52,8 @@ impl SqliteUnifiedJobStore {
         let kind_filter = request.kind.map(enum_name).transpose()?;
         let limit = clamp_page_limit(request.limit);
         let mut sql = "SELECT job_id, attempt, request_json, metadata_json, stage_plan_json
-                       FROM jobs WHERE status IN ('running', 'waiting')"
+                       FROM jobs WHERE (status IN ('running', 'waiting')
+                         OR (status = 'queued' AND json_extract(metadata_json, '$.' || ?) = 1))"
             .to_string();
         append_recovery_filter(&mut sql, kind_filter.as_deref(), cutoff.as_ref());
         sql.push_str(
@@ -59,7 +61,7 @@ impl SqliteUnifiedJobStore {
               job_id ASC LIMIT ",
         );
         sql.push_str(&limit.to_string());
-        let mut query = sqlx::query(sqlx::AssertSqlSafe(sql));
+        let mut query = sqlx::query(sqlx::AssertSqlSafe(sql)).bind(FOREGROUND_JOB_METADATA_KEY);
         if let Some(cutoff) = cutoff.as_ref() {
             query = query.bind(cutoff.0.as_str());
         }
@@ -79,22 +81,23 @@ impl SqliteUnifiedJobStore {
             for row in rows {
                 let job_id = JobId::new(parse_uuid(row.get::<String, _>("job_id"))?);
                 let attempt = (row.get::<i64, _>("attempt") as u32).max(1);
-                if max_attempts.is_some_and(|limit| attempt >= limit) {
-                    if fail_stale_job_after_attempt_limit(
-                        &mut tx,
-                        job_id,
-                        attempt,
-                        max_attempts.expect("checked above"),
-                        cutoff.as_ref(),
-                    )
-                    .await?
-                    {
+                let metadata = from_json::<MetadataMap>(row.get::<String, _>("metadata_json"))?;
+                // The caller that ran a foreground job is gone, so nobody can
+                // run it again.
+                let final_error = if metadata.0.contains_key(FOREGROUND_JOB_METADATA_KEY) {
+                    Some(caller_gone_error())
+                } else {
+                    max_attempts
+                        .filter(|limit| attempt >= *limit)
+                        .map(attempt_limit_error)
+                };
+                if let Some(error) = final_error {
+                    if fail_stale_job(&mut tx, job_id, attempt, error, cutoff.as_ref()).await? {
                         attempts_to_cancel.push((job_id, attempt));
                         failed += 1;
                     }
                     continue;
                 }
-                let metadata = from_json::<MetadataMap>(row.get::<String, _>("metadata_json"))?;
                 let stage_plan =
                     from_json::<Vec<JobStagePlan>>(row.get::<String, _>("stage_plan_json"))?;
                 let request_json = row.get::<Option<String>, _>("request_json");
