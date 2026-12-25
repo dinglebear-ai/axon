@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.7] - 2026-12-25
+
+### Fixed
+
+- Stop background workers from claiming query, retrieve and other jobs that their caller is already running. Those jobs were marked failed with `job_runner.unsupported_stage` even when the call worked. A job whose caller went away is now marked failed instead of being queued again.
+
 ## [7.5.6] - 2026-12-25
 
 ### Changed

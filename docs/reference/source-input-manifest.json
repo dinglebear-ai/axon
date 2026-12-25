@@ -139,7 +139,7 @@
         {
           "path": "crates/axon-api/src/source/job_policy.rs",
           "kind": "rust_module",
-          "checksum": "sha256:7b3b4d2aee95731dd1bd73b544e733f6def5edbb8c9cd5a1087adc55f081a2a1"
+          "checksum": "sha256:86cfce874594418b95cf7b6d17a70572a28b17f7606214240dfba179c303fc4e"
         },
         {
           "path": "crates/axon-api/src/source/lifecycle.rs",
@@ -317,7 +317,7 @@
           "checksum": "sha256:b0339bb9e4bb6f0f311777386dc2dc27b5b1820d485b94522bbd008d247bb4da"
         }
       ],
-      "manifest_checksum": "sha256:4c46285c057a726f7738dcb4d0f7dc23d8d25d69fa3d99de56e6c24090ad61db"
+      "manifest_checksum": "sha256:9391eebcca98407fb98c2e2d958bec6a3b44c064126d1ee714547440108ceece"
     },
     {
       "family": "cli",
