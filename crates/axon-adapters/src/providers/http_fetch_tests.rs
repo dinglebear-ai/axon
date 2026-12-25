@@ -213,11 +213,47 @@ fn default_fetch_provider_has_a_finite_response_limit() {
     );
 }
 
+#[tokio::test]
+async fn pdfs_may_exceed_the_page_size_cap_but_not_an_explicit_request_cap() {
+    let _loopback = axon_core::http::LoopbackGuard::allow();
+    let server = MockServer::start_async().await;
+    for (path, content_type) in [
+        ("/minutes.pdf", "application/octet-stream"),
+        ("/ViewFile/12", "application/pdf"),
+        ("/page", "text/html"),
+    ] {
+        server
+            .mock_async(|when, then| {
+                when.method(GET).path(path);
+                then.status(200)
+                    .header("content-type", content_type)
+                    .body(vec![b'x'; 2048]);
+            })
+            .await;
+    }
+    let provider = HttpFetchProvider::new(HttpFetchConfig {
+        max_bytes: Some(1024),
+        ..HttpFetchConfig::default()
+    });
+    let url = |path: &str| format!("{}{path}", server.base_url());
+
+    for path in ["/minutes.pdf", "/ViewFile/12"] {
+        let fetched = provider.fetch(request(url(path))).await.expect(path);
+        assert_eq!(fetched.bytes, Some(2048));
+    }
+    let mut capped = request(url("/minutes.pdf"));
+    capped.max_bytes = Some(1024);
+    for request in [request(url("/page")), capped] {
+        let error = provider.fetch(request).await.expect_err("over the cap");
+        assert_eq!(error.code.to_string(), "fetch.response_too_large");
+    }
+}
+
 #[test]
 fn explicit_unlimited_config_still_has_a_hard_transport_ceiling() {
     let provider = provider(Duration::from_secs(1));
     assert_eq!(
-        provider.effective_max_bytes(&request("https://example.com".into())),
+        provider.effective_max_bytes(&request("https://example.com".into()), false),
         DEFAULT_MAX_RESPONSE_BYTES
     );
 }

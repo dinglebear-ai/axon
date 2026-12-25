@@ -28,6 +28,7 @@ use futures_util::StreamExt;
 use reqwest::Method;
 
 use crate::boundary::{FetchProvider, Result};
+use crate::web::{binary::uri_has_pdf_path, pdf::is_pdf_type};
 use crate::web_engine::engine::url_utils::{describe_error, is_retryable_transport_error};
 
 mod redirects;
@@ -62,6 +63,10 @@ const HEALTH_TRACKER_CAPACITY: u32 = 1_000_000;
 const HEALTH_TRACKER_COOLDOWN_AFTER_FAILURES: u32 = 2;
 const HEALTH_TRACKER_COOLDOWN_SECS: u64 = 30;
 const DEFAULT_MAX_RESPONSE_BYTES: u64 = 64 * 1024 * 1024;
+/// PDFs are often far larger than web pages, so the configured page size cap
+/// and timeout are raised to at least these values for them.
+const MIN_PDF_LIMIT_BYTES: u64 = 25 * 1024 * 1024;
+const MIN_PDF_TIMEOUT: Duration = Duration::from_secs(120);
 
 fn redirect_can_forward_credentials(original: &reqwest::Url, next: &reqwest::Url) -> bool {
     original.scheme() == next.scheme()
@@ -135,11 +140,16 @@ impl HttpFetchProvider {
         &self.config
     }
 
-    fn effective_max_bytes(&self, request: &FetchRequest) -> u64 {
+    fn effective_max_bytes(&self, request: &FetchRequest, is_pdf: bool) -> u64 {
+        let configured = self.config.max_bytes.unwrap_or(DEFAULT_MAX_RESPONSE_BYTES);
+        let default = if is_pdf {
+            configured.max(MIN_PDF_LIMIT_BYTES)
+        } else {
+            configured
+        };
         request
             .max_bytes
-            .or(self.config.max_bytes)
-            .unwrap_or(DEFAULT_MAX_RESPONSE_BYTES)
+            .unwrap_or(default)
             .min(DEFAULT_MAX_RESPONSE_BYTES)
     }
 
@@ -296,7 +306,9 @@ impl HttpFetchProvider {
             .map(str::to_string);
         let headers = self.redact_headers(response.headers());
 
-        let effective_max_bytes = self.effective_max_bytes(&request);
+        let is_pdf =
+            uri_has_pdf_path(&request.uri) || content_type.as_deref().is_some_and(is_pdf_type);
+        let effective_max_bytes = self.effective_max_bytes(&request, is_pdf);
         if let Some(length) = response.content_length()
             && length > effective_max_bytes
         {
@@ -345,10 +357,11 @@ impl FetchProvider for HttpFetchProvider {
         validate_url(&request.uri)
             .map_err(|err| self.error("fetch.invalid_uri", err.to_string()))?;
 
-        let timeout = request
-            .timeout_ms
-            .map(Duration::from_millis)
-            .unwrap_or(self.config.timeout);
+        let timeout = match request.timeout_ms {
+            Some(millis) => Duration::from_millis(millis),
+            None if uri_has_pdf_path(&request.uri) => self.config.timeout.max(MIN_PDF_TIMEOUT),
+            None => self.config.timeout,
+        };
         match tokio::time::timeout(timeout, self.fetch_redirected(request)).await {
             Ok(result) => result,
             Err(_) => {
