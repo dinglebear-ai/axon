@@ -254,7 +254,7 @@ fn tool_plan(
         job_id: super::placeholder_job_id(),
         request,
         route,
-        stage_plan: Vec::new(),
+        stage_plan: super::source_stage_plan(embed),
         limits: EffectiveLimits {
             request: SourceLimits::default(),
             adapter_defaults: SourceLimits::default(),

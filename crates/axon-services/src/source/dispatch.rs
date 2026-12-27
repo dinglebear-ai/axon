@@ -85,7 +85,7 @@ pub(crate) fn family_source_plan(
 }
 
 pub(crate) fn source_stage_plan(embed: bool) -> Vec<JobStagePlan> {
-    JobStagePlan::for_source(embed)
+    axon_jobs::source_stages::source_stage_plan(embed)
 }
 
 /// Git-repository source: adapter-owned materialization followed by the shared

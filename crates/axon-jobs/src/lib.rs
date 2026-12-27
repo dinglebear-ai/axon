@@ -12,6 +12,7 @@ pub mod limits;
 pub mod migrations;
 pub mod runtime;
 pub mod scheduler;
+pub mod source_stages;
 pub mod state_machine;
 pub mod status;
 pub mod store;
