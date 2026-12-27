@@ -210,6 +210,11 @@ async fn crawl_that_fetches_nothing_fails_without_publishing() {
     let api = error.downcast_ref::<ApiError>().expect("typed error");
     assert_eq!(api.code.to_string(), "source.acquire.all_items_failed");
     assert!(api.retryable);
+    assert!(
+        api.message.contains("injected page fetch failure"),
+        "{}",
+        api.message
+    );
     assert_eq!(
         site.harness
             .ledger()

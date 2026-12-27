@@ -266,6 +266,62 @@ impl JobStagePlan {
         }
     }
 
+    /// Every stage a `JobKind::Source` job can reach. Each path that creates a
+    /// source job must persist these: provider reservations reference their
+    /// stage row, so a job created without them fails its first reservation
+    /// with a foreign key error.
+    pub fn for_source(embed: bool) -> Vec<Self> {
+        let changed = |phase| {
+            Self::conditional(
+                phase,
+                StageApplicability::WhenChanged,
+                vec![StageSkipReason::NoChanges, StageSkipReason::NotApplicable],
+            )
+        };
+        let mut stages = vec![
+            Self::required(PipelinePhase::Leasing),
+            Self::required(PipelinePhase::Discovering),
+            Self::required(PipelinePhase::Diffing),
+            changed(PipelinePhase::Fetching),
+            changed(PipelinePhase::Enriching),
+            changed(PipelinePhase::Normalizing),
+            changed(PipelinePhase::Parsing),
+            changed(PipelinePhase::Preparing),
+            changed(PipelinePhase::Batching),
+        ];
+        let embedding_applicability = if embed {
+            StageApplicability::WhenChanged
+        } else {
+            StageApplicability::WhenEmbedding
+        };
+        let embedding_skips = if embed {
+            vec![StageSkipReason::NoChanges, StageSkipReason::EmptyInput]
+        } else {
+            vec![StageSkipReason::Disabled]
+        };
+        for phase in [
+            PipelinePhase::Embedding,
+            PipelinePhase::Vectorizing,
+            PipelinePhase::Upserting,
+        ] {
+            stages.push(Self::conditional(
+                phase,
+                embedding_applicability,
+                embedding_skips.clone(),
+            ));
+        }
+        stages.extend([
+            changed(PipelinePhase::Graphing),
+            Self::required(PipelinePhase::Publishing),
+            Self::conditional(
+                PipelinePhase::Cleaning,
+                StageApplicability::Optional,
+                vec![StageSkipReason::NoChanges, StageSkipReason::NotApplicable],
+            ),
+        ]);
+        stages
+    }
+
     pub fn conditional(
         phase: PipelinePhase,
         applicability: StageApplicability,

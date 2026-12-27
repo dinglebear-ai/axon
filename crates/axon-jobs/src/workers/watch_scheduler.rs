@@ -18,8 +18,8 @@ use crate::unified::SqliteUnifiedJobStore;
 use crate::watch_schedule::parse_watch_lease_secs;
 use crate::watch_store::{LeasedSourceWatch, SqliteWatchStore};
 use axon_api::source::{
-    JobCreateRequest, JobDescriptor, JobIntent, JobKind, MetadataMap, SourceIntent,
-    SourceRefreshPolicy, SourceRequest, SourceWatchPolicy,
+    JobCreateRequest, JobDescriptor, JobIntent, JobKind, JobStagePlan, MetadataMap, SourceIntent,
+    SourceRefreshPolicy, SourceRequest, SourceScope, SourceWatchPolicy,
 };
 use axon_core::config::Config;
 use axon_core::config::parse::tuning;
@@ -204,7 +204,9 @@ fn source_watch_job_create_request(
         attempt: 1,
         priority,
         idempotency_key,
-        stage_plan: Vec::new(),
+        stage_plan: JobStagePlan::for_source(
+            source_request.embed && source_request.scope != Some(SourceScope::Map),
+        ),
         request: Some(serde_json::json!({ "source_request": source_request })),
         auth_snapshot,
         config_snapshot_id: None,
