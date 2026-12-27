@@ -86,17 +86,18 @@ fn migration_records_match_runtime_identity_and_order() {
         [
             // Ledger carries the publication-state 0002 migration and the
             // document item lookup 0003 migration.
-            // Jobs now has ten ordered migrations: canonical jobs, durable
+            // Jobs now has eleven ordered migrations: canonical jobs, durable
             // provider scheduling, scheduler performance indexes, parser-kind
             // capacity, provider identity cache, complete watch request
             // replay, embedding-vector cache, bounded cache expiry, and the
             // full provider-kind registry, followed by projection batch
-            // correlation. Graph carries its base schema, publication state,
+            // correlation and the job delete indexes. Graph carries its base
+            // schema, publication state,
             // durable write checkpoints, the item evidence index, and the
             // stable-key node retirement index, and private generation stages.
             // Memory carries three.
             "ledger", "ledger", "ledger", "jobs", "jobs", "jobs", "jobs", "jobs", "jobs", "jobs",
-            "jobs", "jobs", "jobs", "observe", "graph", "graph", "graph", "graph", "graph",
+            "jobs", "jobs", "jobs", "jobs", "observe", "graph", "graph", "graph", "graph", "graph",
             "graph", "memory", "memory", "memory"
         ]
     );
