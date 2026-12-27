@@ -84,6 +84,11 @@ pub const JOBS_MIGRATIONS: &[SqlMigration] = &[
         name: "0010_projection_batch_correlation",
         sql: include_str!("migrations/0010_projection_batch_correlation.sql"),
     },
+    SqlMigration {
+        version: 11,
+        name: "0011_job_delete_indexes",
+        sql: include_str!("migrations/0011_job_delete_indexes.sql"),
+    },
 ];
 
 /// Namespace under which the composed runner tracks jobs migrations.

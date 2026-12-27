@@ -156,8 +156,8 @@ async fn carry_or_drop(
             "source.acquire.all_items_failed",
             ErrorStage::Fetching,
             format!(
-                "none of the {attempted} attempted pages could be fetched (first failure: {}); check that the site is reachable and retry; any committed generation is unchanged",
-                warned[first].code
+                "none of the {attempted} attempted pages could be fetched (first failure: {}: {}); check that the site is reachable and retry; any committed generation is unchanged",
+                warned[first].code, warned[first].message
             ),
         )
         .with_source_id(manifest.source_id.0.clone())

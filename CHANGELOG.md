@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.9] - 2026-12-27
+
+### Fixed
+
+- Scheduled watches and foreground tool sources store their stages, so embedding no longer fails on a missing stage.
+- Deleting a job or its stages uses indexes. Recovering one stale job could hold the job database for minutes.
+- When no page of a source can be fetched, the error says why.
+
 ## [7.5.8] - 2026-12-25
 
 ### Fixed

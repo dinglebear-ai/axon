@@ -1,7 +1,8 @@
 use super::*;
 use crate::boundary::WatchStore;
 use axon_api::source::{
-    AdapterOptions, AdapterRef, AuthSnapshot, SourceId, SourceScope, WatchRequest, WatchSchedule,
+    AdapterOptions, AdapterRef, AuthSnapshot, JobId, PipelinePhase, SourceId, StageId,
+    WatchRequest, WatchSchedule,
 };
 use sqlx::Row;
 use tempfile::TempDir;
@@ -208,6 +209,56 @@ async fn sweep_enqueues_due_source_watch_without_legacy_rows() {
     );
     assert_eq!(watch.get::<Option<i64>, _>("lease_expires_at"), None);
     assert!(watch.get::<i64, _>("next_run_at") >= before + 60_000);
+}
+
+/// Provider reservations reference their job's stage row. A scheduled watch
+/// job created without stages failed its first embedding or vector call with
+/// "FOREIGN KEY constraint failed".
+#[tokio::test]
+async fn scheduled_watch_job_persists_every_stage_its_reservations_reference() {
+    let (pool, _temp) = scheduler_pool().await;
+    let source_store = SqliteWatchStore::new(pool.clone());
+    let created = create_source_watch_with_auth(&source_store, source_watch_request()).await;
+    make_source_watch_due(&pool, &created.watch_id.0).await;
+
+    sweep_due_watches(
+        &Arc::new(pool.clone()),
+        &Arc::new(Config::default_minimal()),
+        &Arc::new(Notify::new()),
+        60_000,
+    )
+    .await
+    .expect("sweep");
+
+    let job_id: String = sqlx::query_scalar("SELECT job_id FROM jobs")
+        .fetch_one(&pool)
+        .await
+        .expect("queued source job");
+    let job = JobId::new(job_id.parse().expect("job uuid"));
+    // Every phase that source work reserves provider capacity under.
+    for phase in [
+        PipelinePhase::Parsing,
+        PipelinePhase::Embedding,
+        PipelinePhase::Upserting,
+        PipelinePhase::Graphing,
+        PipelinePhase::Publishing,
+        PipelinePhase::Cleaning,
+    ] {
+        let phase = phase.as_str();
+        let stage_id = StageId::for_job_stage(job, phase, 0);
+        sqlx::query(
+            "INSERT INTO provider_reservations
+             (reservation_id, job_id, stage_id, provider_kind, priority,
+              requested_units, granted_units, status, updated_at)
+             VALUES (?, ?, ?, 'vector', 'normal', 1, 0, 'queued', datetime('now'))",
+        )
+        .bind(format!("reservation-{phase}"))
+        .bind(&job_id)
+        .bind(stage_id.0.to_string())
+        .execute(&pool)
+        .await
+        .unwrap_or_else(|error| panic!("reserve during {phase}: {error}"));
+    }
 }
 
 #[tokio::test]

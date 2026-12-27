@@ -13,13 +13,14 @@
 //! - `AXON_WATCH_LEASE_SECS` — lease TTL; must exceed a single run's wall time
 //!   so a long run is never double-fired (default 300, min 1).
 
+use crate::source_stages::source_stage_plan;
 use crate::store::now_ms;
 use crate::unified::SqliteUnifiedJobStore;
 use crate::watch_schedule::parse_watch_lease_secs;
 use crate::watch_store::{LeasedSourceWatch, SqliteWatchStore};
 use axon_api::source::{
     JobCreateRequest, JobDescriptor, JobIntent, JobKind, MetadataMap, SourceIntent,
-    SourceRefreshPolicy, SourceRequest, SourceWatchPolicy,
+    SourceRefreshPolicy, SourceRequest, SourceScope, SourceWatchPolicy,
 };
 use axon_core::config::Config;
 use axon_core::config::parse::tuning;
@@ -204,7 +205,9 @@ fn source_watch_job_create_request(
         attempt: 1,
         priority,
         idempotency_key,
-        stage_plan: Vec::new(),
+        stage_plan: source_stage_plan(
+            source_request.embed && source_request.scope != Some(SourceScope::Map),
+        ),
         request: Some(serde_json::json!({ "source_request": source_request })),
         auth_snapshot,
         config_snapshot_id: None,

@@ -415,7 +415,7 @@
         {
           "path": "crates/axon-jobs/src/migrations",
           "kind": "sql_migration_directory",
-          "checksum": "sha256:7fbfe71f1a0d8d15f19dc2cbeb9b059878d5b05cff87d72a3b10ccdeb1007528"
+          "checksum": "sha256:a2dcf179afbd1bacc102c8dc83e96a6e63a512b8d66814593cbb384d30465381"
         },
         {
           "path": "crates/axon-ledger/src/migrations",
@@ -448,7 +448,7 @@
           "checksum": "sha256:68d293e40ac7acca84311b2072d118f4ba06ee95c9b216e02b5278e49b27218b"
         }
       ],
-      "manifest_checksum": "sha256:fd161eb263554f7cb60a47e85f72585698a25b1eec38eec0a5ed54c394220643"
+      "manifest_checksum": "sha256:e3cdce33a24bc4d5f04babbfce6820619d4314355fd5ab84b316eb426f68431d"
     },
     {
       "family": "errors",
