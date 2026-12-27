@@ -742,3 +742,34 @@ async fn upgrade_preflight_allows_missing_tail_schema_but_rejects_unknown_schema
         .expect_err("unknown schema must still fail closed");
     assert!(error.to_string().contains("legacy_extra"), "{error}");
 }
+
+/// Deleting a parent row looks up its children by foreign key. Without an index
+/// SQLite scans the child table for every deleted row and holds the writer.
+#[tokio::test]
+async fn deleting_a_job_or_stage_never_scans_a_child_table() {
+    let pool = open_sqlite_pool(":memory:").await.expect("open sqlite");
+    let foreign_keys: Vec<(String, String)> = sqlx::query_as(
+        "SELECT m.name, f.\"from\"
+         FROM sqlite_master m, pragma_foreign_key_list(m.name) f
+         WHERE m.type = 'table' AND f.\"table\" IN ('jobs', 'job_stages')",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("foreign keys");
+    assert!(foreign_keys.contains(&("job_events".to_string(), "stage_id".to_string())));
+
+    let mut scanned = Vec::new();
+    for (table, column) in foreign_keys {
+        let plan: Vec<(i64, i64, i64, String)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "EXPLAIN QUERY PLAN SELECT 1 FROM \"{table}\" WHERE \"{column}\" = ?"
+        )))
+        .bind("id")
+        .fetch_all(&pool)
+        .await
+        .expect("query plan");
+        if plan.iter().any(|step| step.3.starts_with("SCAN")) {
+            scanned.push(format!("{table}.{column}"));
+        }
+    }
+    assert!(scanned.is_empty(), "no index on {scanned:?}");
+}
