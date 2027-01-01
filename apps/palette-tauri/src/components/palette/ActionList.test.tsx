@@ -52,11 +52,12 @@ it("opens selected-row help without submitting or entering action mode", () => {
 it("reveals row help on hover before running the row action", () => {
   render(<Harness />);
 
-  const scrapeRow = screen.getByText((text, node) => (
-    text === "Scrape" &&
-    node instanceof HTMLElement &&
-    node.classList.contains("action-label")
-  )).closest(".action-row");
+  const scrapeRow = screen
+    .getByText(
+      (text, node) =>
+        text === "Scrape" && node instanceof HTMLElement && node.classList.contains("action-label"),
+    )
+    .closest(".action-row");
   if (!scrapeRow) throw new Error("missing Scrape URL row");
   fireEvent.pointerEnter(scrapeRow);
   fireEvent.click(screen.getByRole("button", { name: "Help for Scrape URL", hidden: true }));
@@ -101,27 +102,27 @@ it("enters argument mode on row click for an action that needs input", async () 
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
+function AskHarness({ ask }: { ask: PaletteAction }) {
+  const [selected, setSelected] = useState(0);
+  return (
+    <ActionList
+      filtered={[ask]}
+      selected={selected}
+      setSelected={setSelected}
+      parsed={parseCommand("why is qdrant slow today")}
+      onSubmit={onSubmit}
+      onEnterMode={onEnterMode}
+      onHelp={onHelp}
+    />
+  );
+}
+
 it("submits free text through Ask instead of entering argument mode", async () => {
   const user = userEvent.setup();
   const [ask] = ACTIONS.filter((action): action is PaletteAction => action.subcommand === "ask");
   if (!ask) throw new Error("missing ask action");
 
-  function AskHarness() {
-    const [selected, setSelected] = useState(0);
-    return (
-      <ActionList
-        filtered={[ask]}
-        selected={selected}
-        setSelected={setSelected}
-        parsed={parseCommand("why is qdrant slow today")}
-        onSubmit={onSubmit}
-        onEnterMode={onEnterMode}
-        onHelp={onHelp}
-      />
-    );
-  }
-
-  render(<AskHarness />);
+  render(<AskHarness ask={ask} />);
   await user.click(screen.getByRole("option", { name: /Ask/ }));
 
   expect(onSubmit).toHaveBeenCalledTimes(1);

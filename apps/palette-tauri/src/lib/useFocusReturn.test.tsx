@@ -134,16 +134,16 @@ describe("usePaletteHotkeys — Cmd/Ctrl+C copy guard (I2)", () => {
   });
 });
 
-describe("useFocusReturn — overlay focus capture/restore (I1)", () => {
-  function Overlay({ open }: { open: boolean }) {
-    const ref = useFocusReturn<HTMLDivElement>(open);
-    return open ? (
-      <div ref={ref} tabIndex={-1} data-testid="overlay">
-        <button type="button">inside</button>
-      </div>
-    ) : null;
-  }
+function Overlay({ open }: { open: boolean }) {
+  const ref = useFocusReturn<HTMLDivElement>(open);
+  return open ? (
+    <div ref={ref} tabIndex={-1} data-testid="overlay">
+      <button type="button">inside</button>
+    </div>
+  ) : null;
+}
 
+describe("useFocusReturn — overlay focus capture/restore (I1)", () => {
   it("moves focus into the overlay on open and restores it on close", () => {
     const opener = document.createElement("button");
     document.body.appendChild(opener);
