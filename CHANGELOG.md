@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.6.0] - 2027-01-01
+
 ### Changed
 
 - Refresh Rust dependencies and RMCP to 3.17.1 with Rust 1.99.1; move authentication to patched upstream labby-auth and secure v2 native Palette OAuth polling.
