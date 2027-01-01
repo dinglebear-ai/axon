@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Proves scripts/kache-gate.sh actually rejects a degraded build, and that its
+# Proves scripts/kache-gate.sh rejects simulated degraded cache counters, and that its
 # baseline-and-diff scoping works.
 #
 # A gate that only ever passes is worse than no gate: it converts "the cache
@@ -32,22 +32,30 @@ gate_run() {
 
 take_baseline() { GATE_ARGS=--baseline gate_run; }
 
-cargo new --lib --quiet "$probe/cold" >/dev/null
+# Exercise the actual gate without assuming the hosted job uses Kache.
+# This deterministic fixture represents cumulative counters from an isolated
+# cache, and never starts a daemon or uses a remote cache on a PR.
+mkdir -p "$probe/bin" "$probe/cold"
+cat > "$probe/bin/kache" <<'KACHE_FIXTURE'
+#!/usr/bin/env bash
+set -euo pipefail
+case "${1:-}" in
+  report) cat "$KACHE_FIXTURE_REPORT" ;;
+  stats) printf "%s\n" "Daemon: ${KACHE_FIXTURE_DAEMON:-connected}" "Remote: disabled" ;;
+  *) exit 2 ;;
+esac
+KACHE_FIXTURE
+chmod +x "$probe/bin/kache"
+export PATH="$probe/bin:$PATH"
+export KACHE_FIXTURE_REPORT="$probe/report.json"
 
-# --- Snapshot BEFORE the build. The gate diffs against this, because
-# `kache report --since` does not bound the event window in 0.12.0 and the
-# summary counters are cumulative over the whole event log.
+printf "%s\n" '{"summary":{"misses":0,"total_crates":0}}' > "$KACHE_FIXTURE_REPORT"
 take_baseline >/dev/null || fail "--baseline failed"
 [ -s "$baseline" ] || fail "--baseline wrote no snapshot"
 echo "ok: baseline written"
 
-# --- A build into an ISOLATED, EMPTY store with NO remote: every unit is a
-# cold miss. 0% hit rate, 0 remote hits — a genuine degraded profile.
-# KACHE_EVENT_ROOT pins the root stamped on events so --root matches exactly.
-(
-  cd "$probe/cold"
-  KACHE_CACHE_DIR="$probe/store" KACHE_EVENT_ROOT="$probe/cold" cargo build --quiet
-)
+# Synthetic cumulative counters for a cold all-miss build.
+printf "%s\n" '{"summary":{"misses":3,"total_crates":3}}' > "$KACHE_FIXTURE_REPORT"
 
 echo "--- expect REJECT: 50% floor against an all-miss build ---"
 if gate_run KACHE_GATE_MIN_HIT_RATE=50; then
@@ -66,6 +74,19 @@ if ! gate_run KACHE_GATE_MIN_HIT_RATE=0; then
   fail "gate REJECTED a build that violates no configured rule"
 fi
 echo "ok: gate accepted when no rule applies"
+
+echo "--- expect REJECT: required daemon unavailable ---"
+if gate_run KACHE_GATE_REQUIRE_DAEMON=1 KACHE_FIXTURE_DAEMON="not reachable"; then
+  fail "gate PASSED while the required daemon was unavailable"
+fi
+echo "ok: gate rejected unavailable daemon"
+
+printf "%s\n" '{"summary":{"misses":3,"errors":1,"total_crates":3}}' > "$KACHE_FIXTURE_REPORT"
+echo "--- expect REJECT: new store error ---"
+if gate_run KACHE_GATE_MIN_HIT_RATE=0; then
+  fail "gate PASSED with a new store error"
+fi
+echo "ok: gate rejected new store error"
 
 # --- The regression that the pre-diff gate would have failed forever.
 # Re-baseline at the CURRENT counters, then run the gate with no build in

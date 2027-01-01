@@ -200,7 +200,7 @@ impl WaitProgressSession {
         &mut self,
         store: ForegroundEventStore,
         job_id: JobId,
-    ) -> Result<(), axon_api::source::ApiError> {
+    ) -> Result<(), Box<axon_api::source::ApiError>> {
         for event in store.public_source_events(job_id).await? {
             self.apply_event(event);
         }

@@ -35,9 +35,9 @@ resolver = "2"
 # `axon` package keeps an explicit `version` too (the release checker reads it as
 # a string); `cargo xtask bump-version patch --component cli` moves both in lockstep.
 [workspace.package]
-version = "7.5.9"
+version = "7.6.0"
 edition = "2024"
-rust-version = "1.97.1"
+rust-version = "1.99.1"
 keywords = ["rag", "mcp", "qdrant", "embeddings", "crawler"]
 categories = ["command-line-utilities", "text-processing", "database", "web-programming", "development-tools"]
 repository = "https://github.com/dinglebear-ai/axon"
@@ -74,16 +74,9 @@ private_intra_doc_links = "warn"
 redundant_explicit_links = "warn"
 unescaped_backticks = "warn"
 
-# Override lab-auth from the git source with the in-repo copy, so its rusqlite
-# (0.41) resolves to the same libsqlite3-sys (0.39) as sqlx-sqlite 0.9.1.
-# libsqlite3-sys declares `links = "sqlite3"`, and Cargo allows only one version
-# of a links crate in a build graph.
-[patch."https://github.com/dinglebear-ai/labby.git"]
-lab-auth = { path = "vendor/lab-auth" }
-
 [package]
 name = "axon"
-version = "7.5.9"
+version = "7.6.0"
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
@@ -203,10 +196,10 @@ tokio = { version = "1", features = [
 # httpmock enables mock HTTP servers in unit tests, unlocking coverage for
 # tei_embed 413-retry logic, ensure_collection idempotency, and API clients
 # without requiring live services.
-httpmock = "0.8"
-serial_test = "3"
+httpmock = "0.9"
+serial_test = "4"
 proptest = "1"
-criterion = { version = "0.5", features = ["html_reports"] }
+criterion = { version = "0.8", features = ["html_reports"] }
 
 [lints]
 workspace = true

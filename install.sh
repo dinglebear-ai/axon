@@ -34,6 +34,8 @@ detect_target() {
   arch="$(uname -m)"
   case "$os:$arch" in
     linux:x86_64|linux:amd64) printf 'linux-x86_64' ;;
+    linux:aarch64|linux:arm64) printf 'linux-aarch64' ;;
+    darwin:arm64|darwin:aarch64) printf 'macos-arm64' ;;
     mingw*:*|msys*:*|cygwin*:*)
       fail "Windows detected — use install.ps1 instead: irm https://raw.githubusercontent.com/dinglebear-ai/axon/main/install.ps1 | iex" ;;
     *) fail "unsupported platform $os/$arch" ;;
@@ -51,7 +53,7 @@ asset_base_url() {
 
 check_prereqs() {
   need curl
-  need sha256sum
+  if ! command -v sha256sum >/dev/null 2>&1; then need shasum; fi
   need install
   need tar
   need minisign
@@ -102,7 +104,11 @@ download_and_verify() {
 
   expected="$(awk '{print $1; exit}' "$checksum")"
   [ -n "$expected" ] || fail "checksum file is empty"
-  actual="$(sha256sum "$archive" | awk '{print $1}')"
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual="$(sha256sum "$archive" | awk '{print $1}')"
+  else
+    actual="$(shasum -a 256 "$archive" | awk '{print $1}')"
+  fi
   [ "$expected" = "$actual" ] || fail "checksum mismatch for downloaded axon archive"
 
   # Extract the `axon` binary from the release tarball (release.yml tars a single
@@ -147,7 +153,9 @@ main() {
   install -m 0755 "$DOWNLOADED_PATH" "$BIN"
   say "Installed $BIN"
 
-  if [ "$SKIP_SETUP" != "1" ]; then
+  if [ "$(uname -s | tr '[:upper:]' '[:lower:]')" = "darwin" ]; then
+    say "macOS CLI installed; configure a separately running Axon and its services. Linux deployment setup is not run on macOS."
+  elif [ "$SKIP_SETUP" != "1" ]; then
     # Hand off to axon setup wizard. All prerequisite checks (docker, nvidia-smi,
     # gemini CLI) happen inside `axon setup preflight` rather than in this script.
     "$BIN" setup --method "$METHOD"

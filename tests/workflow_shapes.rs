@@ -1388,8 +1388,13 @@ fn pull_request_binary_build_never_receives_shared_cache_secrets() {
     assert!(!pr_step.contains("KACHE_S3_ACCESS_KEY"));
     assert!(!pr_step.contains("KACHE_S3_SECRET_KEY"));
     assert!(trusted_step.contains("github.event_name != 'pull_request'"));
-    assert!(trusted_step.contains("KACHE_S3_ACCESS_KEY"));
-    assert!(trusted_step.contains("KACHE_S3_SECRET_KEY"));
+    assert!(!trusted_step.contains("KACHE_S3_ACCESS_KEY"));
+    assert!(!trusted_step.contains("KACHE_S3_SECRET_KEY"));
+    let setup = include_str!("../.github/actions/setup-rust-kache/action.yml");
+    assert!(setup.contains("github.event_name == 'push'"));
+    assert!(setup.contains("github.ref == 'refs/heads/main'"));
+    assert!(setup.contains("runner.environment == 'self-hosted'"));
+    assert!(setup.contains("AWS_SHARED_CREDENTIALS_FILE"));
 }
 
 #[test]
@@ -1643,14 +1648,15 @@ fn rust_ci_uses_the_repository_toolchain_pin() {
 fn kache_wrapper_uses_a_verified_absolute_path() {
     let setup = include_str!("../.github/actions/setup-rust-kache/action.yml");
     assert!(
-        setup.contains(r#"kache_bin="$(command -v kache)""#)
-            && setup.contains(r#"kache_bin="$(readlink -f "$kache_bin")""#),
-        "the shared Rust setup must resolve the installed wrapper to an absolute path"
+        setup.contains(r#"$RUNNER_TEMP/kache-bin/kache"#)
+            && setup.contains(r#"test -x "$RUNNER_TEMP/kache-bin/kache-engine""#)
+            && setup.contains("sha256sum -c --status"),
+        "the shared Rust setup must install the verified launcher and its engine together"
     );
     assert!(
-        setup.contains(r#"echo "RUSTC_WRAPPER=$kache_bin""#)
-            && setup.contains(r#"echo "CARGO_BUILD_RUSTC_WRAPPER=$kache_bin""#),
-        "Cargo wrapper variables must use the verified executable path"
+        setup.contains(r#"echo "RUSTC_WRAPPER=$RUNNER_TEMP/kache-bin/kache""#)
+            && setup.contains(r#"echo "CARGO_BUILD_RUSTC_WRAPPER=$RUNNER_TEMP/kache-bin/kache""#),
+        "Cargo wrapper variables must use the exact verified release executable"
     );
     assert!(
         !setup.contains(r#"echo "RUSTC_WRAPPER=kache""#)
@@ -1663,8 +1669,9 @@ fn kache_wrapper_uses_a_verified_absolute_path() {
 fn kache_daemon_probe_is_pipefail_safe() {
     let setup = include_str!("../.github/actions/setup-rust-kache/action.yml");
     assert!(
-        setup.contains("status=\"$(kache daemon status 2>&1)\""),
-        "the daemon probe must capture the complete status output before matching"
+        setup.contains("kache --json daemon status | python3")
+            && setup.contains("json.load(sys.stdin)"),
+        "the daemon probe must consume the complete structured output before validating"
     );
     assert!(
         !setup.contains("kache daemon status 2>&1 | grep -q"),
@@ -1874,7 +1881,7 @@ fn repository_contract_keeps_pinned_validation_on_available_hosted_runners() {
     assert_eq!(workflow.matches("runs-on: ubuntu-latest").count(), 2);
     assert!(!workflow.contains("runs-on: ci-pool-ops"));
     assert!(workflow.contains("repository: dinglebear-ai/workflows"));
-    assert!(workflow.contains("ref: d1a41a7af9c41189e0f1062234364f5814bda99d"));
+    assert!(workflow.contains("ref: 453c5def1705d1abc0c78130488ad986c5c8c9a3"));
     assert!(workflow.contains("python3 target/scripts/check_repository_contract.py"));
     assert!(workflow.contains("--implementation workflow-library/scripts/fleet_contract.py"));
     assert!(

@@ -17,10 +17,10 @@ fn linux_x86_64_release_asset_names_are_expected() {
 
 #[test]
 fn unsupported_platform_returns_clear_error() {
-    let err = release_asset_names("darwin", "aarch64").unwrap_err();
+    let err = release_asset_names("macos", "x86_64").unwrap_err();
 
     assert!(err.to_string().contains("unsupported platform"));
-    assert!(err.to_string().contains("darwin/aarch64"));
+    assert!(err.to_string().contains("macos/x86_64"));
 }
 
 #[test]
@@ -485,4 +485,12 @@ fn explicit_env_file_must_be_absolute() {
         resolve_axon_env_file(&axon_home, None),
         Some(axon_home.join(".env"))
     );
+}
+
+#[test]
+fn native_macos_release_asset_names_are_signed() {
+    let names = release_asset_names("macos", "aarch64").unwrap();
+    assert_eq!(names.archive, "axon-macos-arm64.tar.gz");
+    assert_eq!(names.checksum, "axon-macos-arm64.tar.gz.sha256");
+    assert_eq!(names.signature, "axon-macos-arm64.tar.gz.minisig");
 }

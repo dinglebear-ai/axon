@@ -20,7 +20,9 @@ pub(crate) struct AuthServerMetadata {
     #[serde(default)]
     pub native_callback_endpoint: Option<String>,
     #[serde(default)]
-    pub native_poll_endpoint: Option<String>,
+    pub native_poll_endpoint_v2: Option<String>,
+    #[serde(default)]
+    pub native_authorization_start_media_type: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -85,7 +87,14 @@ pub(crate) fn discovery_url(base_url: &str) -> String {
 /// secrets (auth code, PKCE verifier, refresh token) must never traverse
 /// cleartext to a non-loopback host.
 pub(crate) fn require_secure_url(raw: &str) -> Result<url::Url, String> {
-    let url = url::Url::parse(raw).map_err(|err| format!("invalid OAuth URL `{raw}`: {err}"))?;
+    let url = url::Url::parse(raw).map_err(|_| "invalid OAuth URL".to_string())?;
+    if !url.username().is_empty()
+        || url.password().is_some()
+        || url.fragment().is_some()
+        || url.host_str().is_none()
+    {
+        return Err("invalid OAuth URL".to_string());
+    }
     match url.scheme() {
         "https" => Ok(url),
         // `host_str()` returns the bracketed form `[::1]` for IPv6 literals.
@@ -101,6 +110,88 @@ pub(crate) fn require_secure_url(raw: &str) -> Result<url::Url, String> {
             "refusing OAuth over an insecure URL `{raw}` — https is required for non-loopback hosts"
         )),
     }
+}
+
+/// Bind provider metadata endpoints to the selected Axon origin before sending credentials.
+pub(crate) fn require_same_origin(server_url: &str, endpoint: &str) -> Result<url::Url, String> {
+    let server = require_secure_url(server_url)?;
+    let endpoint = require_secure_url(endpoint)?;
+    if server.origin() != endpoint.origin()
+        || endpoint.query().is_some()
+        || endpoint.fragment().is_some()
+        || !endpoint.username().is_empty()
+        || endpoint.password().is_some()
+    {
+        return Err("OAuth endpoint does not match the selected server".to_string());
+    }
+    Ok(endpoint)
+}
+
+pub(crate) const NATIVE_START_MEDIA_TYPE: &str = "application/vnd.labby.native-oauth-start+json";
+
+#[derive(Deserialize)]
+pub(crate) struct NativeStart {
+    pub authorization_url: String,
+    pub poll_token: Secret,
+}
+
+/// Request the server-hosted native handoff. Never follow the IdP redirect
+/// in the HTTP client; only the browser visits the authorization URL.
+pub(crate) async fn start_native(
+    client: &reqwest::Client,
+    authorize_url: &str,
+) -> Result<NativeStart, String> {
+    let response = client
+        .get(authorize_url)
+        .header(reqwest::header::ACCEPT, NATIVE_START_MEDIA_TYPE)
+        .send()
+        .await
+        .map_err(|_| "native OAuth start request failed".to_string())?;
+    if response.status() != reqwest::StatusCode::OK {
+        return Err(format!(
+            "native OAuth start returned HTTP {}",
+            response.status()
+        ));
+    }
+    let start: NativeStart = bounded_native_json(response).await?;
+    require_secure_url(&start.authorization_url)?;
+    if start.poll_token.expose().is_empty() || start.poll_token.expose().len() > 4096 {
+        return Err("native OAuth start did not return a valid polling credential".to_string());
+    }
+    Ok(start)
+}
+
+async fn bounded_native_json<T: serde::de::DeserializeOwned>(
+    mut response: reqwest::Response,
+) -> Result<T, String> {
+    const MAX_BYTES: usize = 64 * 1024;
+    if response
+        .content_length()
+        .is_some_and(|n| n > MAX_BYTES as u64)
+    {
+        return Err("native OAuth response exceeded size limit".to_string());
+    }
+    if !response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(';').next())
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("application/json"))
+    {
+        return Err("native OAuth response is not JSON".to_string());
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|_| "native OAuth response failed".to_string())?
+    {
+        if bytes.len() + chunk.len() > MAX_BYTES {
+            return Err("native OAuth response exceeded size limit".to_string());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    serde_json::from_slice(&bytes).map_err(|_| "invalid native OAuth JSON response".to_string())
 }
 
 pub(crate) fn build_authorize_url(
@@ -218,7 +309,7 @@ pub(crate) async fn exchange_code(
 pub(crate) async fn poll_native_code(
     client: &reqwest::Client,
     poll_endpoint: &str,
-    state: &str,
+    poll_token: &Secret,
     timeout: Duration,
 ) -> Result<String, String> {
     let deadline = tokio::time::Instant::now() + timeout;
@@ -231,14 +322,14 @@ pub(crate) async fn poll_native_code(
         let response = tokio::time::timeout(
             remaining,
             client
-                .get(poll_endpoint)
-                .query(&[("state", state)])
+                .post(poll_endpoint)
+                .json(&serde_json::json!({"poll_token": poll_token.expose()}))
                 .header(reqwest::header::ACCEPT, "application/json")
                 .send(),
         )
         .await
         .map_err(|_| "timed out waiting for the OAuth redirect".to_string())?
-        .map_err(|err| format!("native OAuth poll request failed: {err}"))?;
+        .map_err(|_| "native OAuth poll request failed".to_string())?;
         if response.status() == reqwest::StatusCode::ACCEPTED {
             tokio::time::sleep(Duration::from_millis(500).min(remaining)).await;
             continue;
@@ -250,10 +341,11 @@ pub(crate) async fn poll_native_code(
             ));
         }
         let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
-        let body: NativePollResponse = tokio::time::timeout(remaining, response.json())
-            .await
-            .map_err(|_| "timed out waiting for the OAuth redirect".to_string())?
-            .map_err(|err| format!("native OAuth poll returned an invalid response: {err}"))?;
+        let body: NativePollResponse =
+            tokio::time::timeout(remaining, bounded_native_json(response))
+                .await
+                .map_err(|_| "timed out waiting for the OAuth redirect".to_string())?
+                .map_err(|_| "native OAuth poll returned an invalid response".to_string())?;
         if let Some(code) = body.code {
             return Ok(code);
         }

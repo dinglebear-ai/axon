@@ -74,7 +74,7 @@ test-util = []
 [dev-dependencies]
 axon-core = { path = "../axon-core", features = ["test-util"] }
 spider = { version = "2.54.10", default-features = false, features = ["chrome", "chrome_screenshot"] }
-httpmock = "0.8"
+httpmock = "0.9"
 indicatif = { version = "0.18", features = ["in_memory"] }
-serial_test = "3"
+serial_test = "4"
 proptest = "1"

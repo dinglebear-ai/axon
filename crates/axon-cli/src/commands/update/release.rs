@@ -165,8 +165,18 @@ pub(super) fn release_asset_names(
             checksum: "axon-linux-x86_64.tar.gz.sha256",
             signature: "axon-linux-x86_64.tar.gz.minisig",
         }),
+        ("linux", "aarch64") => Ok(ReleaseAssetNames {
+            archive: "axon-linux-aarch64.tar.gz",
+            checksum: "axon-linux-aarch64.tar.gz.sha256",
+            signature: "axon-linux-aarch64.tar.gz.minisig",
+        }),
+        ("macos", "aarch64") => Ok(ReleaseAssetNames {
+            archive: "axon-macos-arm64.tar.gz",
+            checksum: "axon-macos-arm64.tar.gz.sha256",
+            signature: "axon-macos-arm64.tar.gz.minisig",
+        }),
         _ => Err(err(format!(
-            "unsupported platform for axon update: {os}/{arch}; only linux/x86_64 is wired"
+            "unsupported platform for axon update: {os}/{arch}"
         ))),
     }
 }

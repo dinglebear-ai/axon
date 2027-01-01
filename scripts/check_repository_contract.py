@@ -76,13 +76,13 @@ def load_fleet(path: Path) -> ModuleType:
     return module
 
 
-def check(repo: Path, profile: str, fleet: ModuleType) -> list[Any]:
+def check(repo: Path, profile: str, fleet: ModuleType, *, allow_arm64: bool = False) -> list[Any]:
     original = fleet.check_symlinks
     fleet.check_symlinks = lambda root: check_agent_symlinks(root, fleet.Finding)
     try:
         # Do not filter findings or copy the upstream check list: additions to
         # that list must continue to run automatically after a reviewed pin bump.
-        return fleet.check(repo, profile)
+        return fleet.check(repo, profile, allow_arm64=allow_arm64)
     finally:
         fleet.check_symlinks = original
 
@@ -92,8 +92,9 @@ def main() -> int:
     parser.add_argument("--implementation", type=Path, required=True)
     parser.add_argument("--repo", type=Path, default=Path("."))
     parser.add_argument("--profile", choices=("rust", "python", "node", "go", "ops"), required=True)
+    parser.add_argument("--allow-arm64", action="store_true")
     args = parser.parse_args()
-    findings = check(args.repo.resolve(), args.profile, load_fleet(args.implementation.resolve()))
+    findings = check(args.repo.resolve(), args.profile, load_fleet(args.implementation.resolve()), allow_arm64=args.allow_arm64)
     for finding in findings:
         print(finding.render())
     if findings:

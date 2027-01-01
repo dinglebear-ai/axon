@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "axon": {
+      "type": "http",
+      "url": "http://localhost:8001/mcp",
+      "bearer_token_env_var": "AXON_HTTP_TOKEN"
+    }
+  }
+}

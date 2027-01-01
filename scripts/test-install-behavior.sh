@@ -174,6 +174,27 @@ test_invalid_signature_fails() {
   assert_contains "$work/stderr" "minisign verification failed"
 }
 
+test_macos_arm64_installs_cli_without_linux_setup() {
+  work="$(mktemp -d)"
+  fake="$work/bin"
+  tmp="$work/tmp"
+  log="$work/axon.log"
+  mkdir -p "$tmp" "$work/home"
+  make_fake_bin "$fake"
+  make_exe "$fake/uname" 'if [ "${1:-}" = "-s" ]; then echo Darwin; else echo arm64; fi'
+  if ! run_install "$work" PATH="$fake:$PATH" HOME="$work/home" AXON_INSTALL_DRY_RUN=1; then
+    fail "Apple Silicon dry run should succeed"
+  fi
+  assert_contains "$work/stderr" "target=macos-arm64"
+  if ! run_install "$work" PATH="$fake:$PATH" HOME="$work/home" AXON_INSTALL_PREFIX="$work/prefix" AXON_INSTALL_TMPDIR="$tmp" AXON_UPDATE_MINISIGN_PUBKEY=test-key AXON_TEST_LOG="$log"; then
+    fail "Apple Silicon signed fixture should install CLI"
+  fi
+  [ -x "$work/prefix/bin/axon" ] || fail "missing installed CLI"
+  assert_contains "$work/stderr" "Linux deployment setup is not run on macOS"
+  [ ! -e "$log" ] || fail "macOS installer ran setup"
+}
+
+test_macos_arm64_installs_cli_without_linux_setup
 test_dry_run_skips_setup_prereqs
 test_checksum_mismatch_fails
 test_unsafe_tmpdir_rejected

@@ -79,6 +79,10 @@ pub(crate) fn current_priority() -> JobPriority {
 }
 
 /// Reserve one unit of LLM completion capacity at [`current_priority`].
+#[expect(
+    clippy::result_large_err,
+    reason = "Preserve the shared structured ApiError reservation contract for callers"
+)]
 pub async fn reserve() -> Result<ProviderReservation> {
     LLM_RESERVATIONS.reserve(current_priority(), 1).await
 }

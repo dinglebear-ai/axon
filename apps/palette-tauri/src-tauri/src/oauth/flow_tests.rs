@@ -6,7 +6,8 @@ fn meta() -> AuthServerMetadata {
         token_endpoint: "https://axon.example.com/token".to_string(),
         registration_endpoint: Some("https://axon.example.com/register".to_string()),
         native_callback_endpoint: Some("https://axon.example.com/native/callback".to_string()),
-        native_poll_endpoint: Some("https://axon.example.com/native/poll".to_string()),
+        native_poll_endpoint_v2: Some("https://axon.example.com/native/poll".to_string()),
+        native_authorization_start_media_type: Some(NATIVE_START_MEDIA_TYPE.to_string()),
     }
 }
 
@@ -35,7 +36,7 @@ fn metadata_deserializes_ignoring_extra_fields_and_optional_registration() {
         Some("https://axon.example.com/register")
     );
     assert!(parsed.native_callback_endpoint.is_none());
-    assert!(parsed.native_poll_endpoint.is_none());
+    assert!(parsed.native_poll_endpoint_v2.is_none());
 
     let native = r#"{
         "issuer": "https://axon.example.com",
@@ -43,7 +44,7 @@ fn metadata_deserializes_ignoring_extra_fields_and_optional_registration() {
         "token_endpoint": "https://axon.example.com/token",
         "registration_endpoint": "https://axon.example.com/register",
         "native_callback_endpoint": "https://axon.example.com/native/callback",
-        "native_poll_endpoint": "https://axon.example.com/native/poll"
+        "native_poll_endpoint_v2": "https://axon.example.com/native/poll"
     }"#;
     let parsed: AuthServerMetadata = serde_json::from_str(native).unwrap();
     assert_eq!(
@@ -51,7 +52,7 @@ fn metadata_deserializes_ignoring_extra_fields_and_optional_registration() {
         Some("https://axon.example.com/native/callback")
     );
     assert_eq!(
-        parsed.native_poll_endpoint.as_deref(),
+        parsed.native_poll_endpoint_v2.as_deref(),
         Some("https://axon.example.com/native/poll")
     );
 
@@ -185,7 +186,7 @@ async fn poll_native_code_times_out_stalled_response_within_budget() {
     let err = poll_native_code(
         &client,
         &format!("http://localhost:{port}/native/poll"),
-        "state",
+        &Secret::from("fixture-poll-token"),
         Duration::from_millis(100),
     )
     .await
@@ -193,4 +194,109 @@ async fn poll_native_code_times_out_stalled_response_within_budget() {
 
     assert!(err.contains("timed out"), "unexpected error: {err}");
     assert!(start.elapsed() < Duration::from_secs(2));
+}
+
+#[test]
+fn native_metadata_is_bound_to_server_origin() {
+    assert!(
+        require_same_origin(
+            "https://axon.example.com",
+            "https://axon.example.com/native/poll"
+        )
+        .is_ok()
+    );
+    assert!(
+        require_same_origin(
+            "https://axon.example.com",
+            "https://other.example.com/native/poll"
+        )
+        .is_err()
+    );
+    assert!(
+        require_same_origin(
+            "https://axon.example.com",
+            "https://axon.example.com/native/poll?token=unexpected"
+        )
+        .is_err()
+    );
+}
+
+#[tokio::test]
+async fn native_start_and_poll_use_the_v2_private_handoff() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", socket.local_addr().unwrap());
+    let server = tokio::spawn(async move {
+        for (expected, body) in [
+            (
+                "GET /authorize ",
+                r#"{"authorization_url":"https://provider.example/authorize","poll_token":"fixture-private"}"#,
+            ),
+            ("POST /native/poll ", r#"{"code":"fixture-code"}"#),
+        ] {
+            let (mut stream, _) = socket.accept().await.unwrap();
+            let mut received = Vec::new();
+            loop {
+                let mut bytes = [0; 2048];
+                let n = stream.read(&mut bytes).await.unwrap();
+                assert!(n > 0);
+                received.extend_from_slice(&bytes[..n]);
+                let req = String::from_utf8_lossy(&received);
+                if let Some((header, body)) = req.split_once("\r\n\r\n") {
+                    let length = header
+                        .lines()
+                        .find_map(|line| {
+                            line.to_ascii_lowercase()
+                                .strip_prefix("content-length:")
+                                .and_then(|v| v.trim().parse::<usize>().ok())
+                        })
+                        .unwrap_or(0);
+                    if body.len() >= length {
+                        break;
+                    }
+                }
+            }
+            let req = String::from_utf8_lossy(&received);
+            assert!(req.starts_with(expected));
+            if expected.starts_with("GET") {
+                assert!(req.to_ascii_lowercase().contains(NATIVE_START_MEDIA_TYPE));
+            } else {
+                assert!(
+                    req.split_once("\r\n\r\n")
+                        .unwrap()
+                        .1
+                        .contains(r#""poll_token":"fixture-private""#)
+                );
+                assert!(!req.lines().next().unwrap().contains("fixture-private"));
+            }
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            );
+            stream.write_all(resp.as_bytes()).await.unwrap();
+        }
+    });
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(2))
+        .build()
+        .unwrap();
+    let start = start_native(&client, &format!("{origin}/authorize"))
+        .await
+        .unwrap();
+    assert_eq!(
+        start.authorization_url,
+        "https://provider.example/authorize"
+    );
+    let code = poll_native_code(
+        &client,
+        &format!("{origin}/native/poll"),
+        &start.poll_token,
+        Duration::from_secs(2),
+    )
+    .await
+    .unwrap();
+    assert_eq!(code, "fixture-code");
+    server.await.unwrap();
 }

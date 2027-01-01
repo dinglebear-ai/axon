@@ -19,7 +19,7 @@ axon-observe = { path = "../axon-observe" }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 futures-util = "0.3"
 hex = "0.4"
-metrics = "0.24"
+metrics = "0.25"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -29,7 +29,7 @@ tracing = "0.1"
 url = "2"
 
 [dev-dependencies]
-httpmock = "0.8"
+httpmock = "0.9"
 tokio = { version = "1", features = [
   "macros",
   "rt",

@@ -1,7 +1,7 @@
 name: release
 
 # Run by release-please after it creates an axon version tag.
-# Builds the axon CLI for Linux + Windows, packages each with a SHA256 checksum,
+# Builds the axon CLI for Linux, Apple Silicon macOS, and Windows, packages each with a SHA256 checksum,
 # and publishes a GitHub Release with both artifacts attached.
 #
 # The Tauri axon-palette is released independently — see palette-release.yml
@@ -122,12 +122,8 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - uses: ./.github/actions/setup-rust-kache
         with:
-          toolchain: 1.97.1
-          s3-access-key: ${{ secrets.KACHE_S3_ACCESS_KEY }}
-          s3-secret-key: ${{ secrets.KACHE_S3_SECRET_KEY }}
+          toolchain: 1.99.1
           s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
-          s3-bucket: ${{ vars.KACHE_S3_BUCKET }}
-          s3-prefix: ${{ vars.KACHE_S3_PREFIX }}
       - name: Install TLS fingerprinting build prerequisites
         run: |
           sudo apt-get update
@@ -195,12 +191,8 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - uses: ./.github/actions/setup-rust-kache
         with:
-          toolchain: 1.97.1
-          s3-access-key: ${{ secrets.KACHE_S3_ACCESS_KEY }}
-          s3-secret-key: ${{ secrets.KACHE_S3_SECRET_KEY }}
+          toolchain: 1.99.1
           s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
-          s3-bucket: ${{ vars.KACHE_S3_BUCKET }}
-          s3-prefix: ${{ vars.KACHE_S3_PREFIX }}
       - name: Install TLS fingerprinting build prerequisites
         run: |
           sudo apt-get update
@@ -372,6 +364,93 @@ jobs:
           path: dist/axon-linux-aarch64.tar.gz.minisig
           if-no-files-found: error
 
+  sign-macos-arm64:
+    name: sign immutable macOS ARM64 artifact
+    needs: [resolve-release, axon-macos-arm64]
+    runs-on: ubuntu-24.04
+    environment: release-signing
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: axon-macos-arm64
+          path: dist
+      - name: Verify, sign, and re-verify macOS ARM64 artifact
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          AXON_UPDATE_MINISIGN_PUBKEY: ${{ vars.AXON_UPDATE_MINISIGN_PUBKEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_KEY" || { echo "SIGNING_KEY is required" >&2; exit 1; }
+          test -n "$SIGNING_KEY_PASSWORD" || { echo "SIGNING_KEY_PASSWORD is required" >&2; exit 1; }
+          test -n "$AXON_UPDATE_MINISIGN_PUBKEY" || { echo "AXON_UPDATE_MINISIGN_PUBKEY is required for release publication" >&2; exit 1; }
+          cd dist
+          sha256sum --check axon-macos-arm64.tar.gz.sha256
+          sudo apt-get update && sudo apt-get install -y minisign
+          umask 077
+          SIGNING_KEY_FILE=$(mktemp)
+          trap 'shred -u "$SIGNING_KEY_FILE"' EXIT
+          printf '%s' "$SIGNING_KEY" > "$SIGNING_KEY_FILE"
+          echo "$SIGNING_KEY_PASSWORD" | minisign -S -s "$SIGNING_KEY_FILE" \
+            -m axon-macos-arm64.tar.gz -x axon-macos-arm64.tar.gz.minisig
+          minisign -V -P "$AXON_UPDATE_MINISIGN_PUBKEY" \
+            -m axon-macos-arm64.tar.gz -x axon-macos-arm64.tar.gz.minisig
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: axon-macos-arm64-signature
+          path: dist/axon-macos-arm64.tar.gz.minisig
+          if-no-files-found: error
+
+  axon-macos-arm64:
+    name: build axon (macOS/arm64)
+    needs: [resolve-release, web-assets]
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: "1.99.1"
+          targets: aarch64-apple-darwin
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: axon-release-web-assets
+          path: apps/web/out
+      - name: Build and smoke native CLI
+        env:
+          TEI_URL: http://127.0.0.1:1
+          QDRANT_URL: http://127.0.0.1:1
+        run: |
+          set -euo pipefail
+          command -v cmake
+          command -v clang
+          command -v perl
+          command -v go
+          cargo build --release --locked --target aarch64-apple-darwin --bin axon
+          cd target/aarch64-apple-darwin/release
+          lipo -verify_arch arm64 axon
+          ./axon --version
+          ./axon capabilities > capabilities.json
+          jq -e '.build.tlsFingerprinting == true and .build.tlsClientInitialization == "ready" and .build.chrome == true' capabilities.json
+          COPYFILE_DISABLE=1 tar -czf axon-macos-arm64.tar.gz axon
+          shasum -a 256 axon-macos-arm64.tar.gz > axon-macos-arm64.tar.gz.sha256
+      - name: Attest exact macOS ARM64 candidate archive
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: target/aarch64-apple-darwin/release/axon-macos-arm64.tar.gz
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: axon-macos-arm64
+          path: |
+            target/aarch64-apple-darwin/release/axon-macos-arm64.tar.gz
+            target/aarch64-apple-darwin/release/axon-macos-arm64.tar.gz.sha256
+          if-no-files-found: error
+
   axon-windows:
     name: build axon (windows)
     needs: [resolve-release, web-assets]
@@ -384,15 +463,8 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         with:
-          toolchain: 1.97.1
-      - name: Set up pinned credentialless Rust cache
-        uses: kunobi-ninja/kache-action@ad7317540dcdd71c904f7a60a87b620a0c0e67ed
-        with:
-          version: '0.28.1'
-          github-cache: 'true'
-          max-size: '10GB'
-          pr-comment: 'false'
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+          toolchain: 1.99.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: release-axon-windows
       - name: Verify Windows installer signature gate
@@ -460,7 +532,7 @@ jobs:
 
   publish:
     name: publish github release
-    needs: [resolve-release, axon-linux, sign-linux, axon-linux-arm64, sign-linux-arm64, axon-windows, sign-windows]
+    needs: [resolve-release, axon-linux, sign-linux, axon-linux-arm64, sign-linux-arm64, axon-macos-arm64, sign-macos-arm64, axon-windows, sign-windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # Attach artifacts only when release-please dispatches this workflow on an
@@ -492,6 +564,9 @@ jobs:
             dist/axon-linux-aarch64.tar.gz \
             dist/axon-linux-aarch64.tar.gz.sha256 \
             dist/axon-linux-aarch64.tar.gz.minisig \
+            dist/axon-macos-arm64.tar.gz \
+            dist/axon-macos-arm64.tar.gz.sha256 \
+            dist/axon-macos-arm64.tar.gz.minisig \
             dist/axon-windows-x86_64.zip \
             dist/axon-windows-x86_64.zip.sha256 \
             dist/axon-windows-x86_64.zip.minisig \

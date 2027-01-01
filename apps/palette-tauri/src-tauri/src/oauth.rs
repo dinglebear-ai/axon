@@ -390,10 +390,16 @@ where
 /// Run the browser-based authorization-code flow and return fresh credentials.
 async fn run_login(
     app: &AppHandle,
-    client: &reqwest::Client,
+    _client: &reqwest::Client,
     server_url: &str,
 ) -> Result<StoredCredentials, String> {
     flow::require_secure_url(server_url)?;
+    let oauth_client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(15))
+        .build()
+        .map_err(|_| "failed to initialize OAuth HTTP client".to_string())?;
+    let client = &oauth_client;
     let meta = flow::discover(client, server_url).await?;
     let registration_endpoint = meta.registration_endpoint.clone().ok_or_else(|| {
         "this server does not support OAuth login (dynamic client registration is disabled) — \
@@ -401,20 +407,24 @@ async fn run_login(
             .to_string()
     })?;
     // Validate every server-supplied endpoint before using it.
-    flow::require_secure_url(&meta.authorization_endpoint)?;
-    flow::require_secure_url(&meta.token_endpoint)?;
-    flow::require_secure_url(&registration_endpoint)?;
+    flow::require_same_origin(server_url, &meta.authorization_endpoint)?;
+    flow::require_same_origin(server_url, &meta.token_endpoint)?;
+    flow::require_same_origin(server_url, &registration_endpoint)?;
 
     let native_callback_endpoint = meta.native_callback_endpoint.clone().ok_or_else(|| {
         "this server does not support native OAuth callback polling — update the Axon server, then try signing in again"
             .to_string()
     })?;
-    let native_poll_endpoint = meta.native_poll_endpoint.clone().ok_or_else(|| {
+    let native_poll_endpoint = meta.native_poll_endpoint_v2.clone().ok_or_else(|| {
         "this server does not support native OAuth callback polling — update the Axon server, then try signing in again"
             .to_string()
     })?;
-    flow::require_secure_url(&native_callback_endpoint)?;
-    flow::require_secure_url(&native_poll_endpoint)?;
+    flow::require_same_origin(server_url, &native_callback_endpoint)?;
+    flow::require_same_origin(server_url, &native_poll_endpoint)?;
+    if meta.native_authorization_start_media_type.as_deref() != Some(flow::NATIVE_START_MEDIA_TYPE)
+    {
+        return Err("server does not advertise secure native OAuth; update the Axon server before signing in".to_string());
+    }
 
     let client_id =
         flow::register_client(client, &registration_endpoint, &native_callback_endpoint).await?;
@@ -431,17 +441,22 @@ async fn run_login(
         &challenge,
     )?;
 
-    if let Err(err) = app.opener().open_url(&authorize_url, None::<&str>) {
+    let handoff = flow::start_native(client, &authorize_url).await?;
+    let browser_url = &handoff.authorization_url;
+    if let Err(err) = app.opener().open_url(browser_url, None::<&str>) {
         return Err(format!(
-            "failed to open the system browser — open this URL manually to sign in:\n{authorize_url}\n({err})"
+            "failed to open the system browser — open this URL manually to sign in:\n{browser_url}\n({err})"
         ));
     }
 
-    let code = flow::poll_native_code(client, &native_poll_endpoint, &state, LOGIN_TIMEOUT)
-        .await
-        .map_err(|err| {
-            format!("{err}. If the browser did not open, sign in here:\n{authorize_url}")
-        })?;
+    let code = flow::poll_native_code(
+        client,
+        &native_poll_endpoint,
+        &handoff.poll_token,
+        LOGIN_TIMEOUT,
+    )
+    .await
+    .map_err(|err| format!("{err}. If the browser did not open, sign in here:\n{browser_url}"))?;
 
     let token = flow::exchange_code(
         client,

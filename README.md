@@ -2,7 +2,7 @@
 
 Self-hosted RAG engine in Rust: crawl, scrape, ingest, embed, and query any source, with hybrid retrieval and cited LLM synthesis over MCP, CLI, and REST.
 
-Version: 7.5.9
+Version: 7.6.0
 
 Every source — a web page, a site, a local checkout, a Git repo, a package, a
 Reddit subreddit, a YouTube transcript, or an AI session export — enters
@@ -448,7 +448,9 @@ Response modes (`response_mode`): `path` (artifact ref), `inline`, `both`,
 follow the returned `artifact_id`. The generated wire contract is
 [`docs/reference/mcp/tool-schema.md`](docs/reference/mcp/tool-schema.md).
 
-HTTP auth: static bearer token (`AXON_HTTP_TOKEN`) or OAuth/lab-auth
+The native Apple Silicon CLI release uses the same signed archive and updater verification as Linux, without Linux service provisioning. See [getting started](docs/guides/getting-started.md).
+
+HTTP auth: static bearer token (`AXON_HTTP_TOKEN`) or OAuth/labby-auth
 (`AXON_AUTH_MODE=oauth`). Tokenless HTTP is allowed only for loopback
 development binds; non-loopback binds require OAuth or a static token. `/mcp`
 and `/v1/*` share the same auth policy.

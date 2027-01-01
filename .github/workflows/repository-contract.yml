@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: dinglebear-ai/workflows
-          ref: d1a41a7af9c41189e0f1062234364f5814bda99d # fleet-2026-07-31
+          ref: 453c5def1705d1abc0c78130488ad986c5c8c9a3 # fleet-2026-07-31
           path: workflow-library
           persist-credentials: false
       - name: Test Axon agent policy adapter
@@ -39,7 +39,7 @@ jobs:
           python3 target/scripts/check_repository_contract.py
           --implementation workflow-library/scripts/fleet_contract.py
           --repo target
-          --profile rust
+          --profile rust --allow-arm64
 
   repository-contract:
     name: Repository Contract

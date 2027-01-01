@@ -22,11 +22,11 @@ axon-observe = { path = "../axon-observe" }
 axon-graph = { path = "../axon-graph" }
 axon-memory = { path = "../axon-memory" }
 async-trait = "0.1"
-base64 = "0.22"
+base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
-notify = "8"
+notify = "9"
 futures = "0.3"
-metrics = "0.24"
+metrics = "0.25"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
@@ -62,6 +62,6 @@ test-util = []
 
 [dev-dependencies]
 axon-core = { path = "../axon-core", features = ["test-util"] }
-httpmock = "0.8"
-serial_test = "3"
+httpmock = "0.9"
+serial_test = "4"
 proptest = "1"

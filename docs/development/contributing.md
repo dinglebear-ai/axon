@@ -26,7 +26,7 @@ verification scope.
 
 ### System prerequisites
 
-- The exact Rust toolchain in `rust-toolchain.toml` (currently `1.97.1`),
+- The exact Rust toolchain in `rust-toolchain.toml` (currently `1.99.1`),
   including rustfmt and clippy. `Cargo.toml` owns the minimum supported version.
   Check `rustup show active-toolchain` and any `RUSTUP_TOOLCHAIN` override;
   do not substitute whichever stable toolchain happens to be installed.

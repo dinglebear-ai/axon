@@ -23,7 +23,6 @@ shipping_paths = [
   "install.ps1",
   "apps/web",
   "rust-toolchain.toml",
-  "vendor",
 ]
 version_source = { kind = "cargo_package", path = "Cargo.toml", package = "axon" }
 version_files = [

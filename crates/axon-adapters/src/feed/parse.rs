@@ -52,11 +52,21 @@ fn build_entry(entry: &Entry, link: String) -> FeedEntry {
         .and_then(|c| c.body.clone())
         .or_else(|| entry.summary.as_ref().map(|s| s.content.clone()))
         .unwrap_or_default();
-    let published = entry.published.or(entry.updated).map(|dt| dt.to_rfc3339());
+    let published = entry
+        .published
+        .as_ref()
+        .or(entry.updated.as_ref())
+        .map(|dt| {
+            // Preserve the public RFC3339 metadata format used before feed-rs 3.
+            let timestamp = dt.timestamp().to_string();
+            timestamp
+                .strip_suffix('Z')
+                .map_or_else(|| timestamp.clone(), |value| format!("{value}+00:00"))
+        });
     let author = entry
         .authors
         .first()
-        .map(|p| p.name.clone())
+        .and_then(|p| p.name.clone())
         .filter(|s| !s.is_empty());
     FeedEntry {
         entry_id: entry.id.clone(),

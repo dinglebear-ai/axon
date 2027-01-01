@@ -40,7 +40,6 @@ fn reads_component_manifest() {
                     "install.ps1".to_owned(),
                     "apps/web".to_owned(),
                     "rust-toolchain.toml".to_owned(),
-                    "vendor".to_owned(),
                 ][..],
             ),
             (

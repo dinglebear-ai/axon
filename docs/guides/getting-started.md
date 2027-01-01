@@ -12,7 +12,7 @@ Step-by-step instructions to get Axon running locally or via Docker.
 
 | Dependency | Version | Purpose |
 |------------|---------|---------|
-| Rust | 1.97.1 | Compiler and toolchain (see `rust-toolchain.toml`) |
+| Rust | 1.99.1 | Compiler and toolchain (see `rust-toolchain.toml`) |
 | Docker | 24+ | Infrastructure services |
 | Docker Compose | v2+ | Service orchestration |
 | just | latest | Task runner |
@@ -140,8 +140,7 @@ See [mcp/DEPLOY.md](../reference/mcp/deploy.md) for detailed Docker deployment p
 
 ### Build fails fetching crates
 
-`spider`/`spider_agent` come from crates.io; `lab-auth` is vendored locally via
-`[patch]` → `vendor/lab-auth` (no network needed for it). A fresh checkout builds
+The crawler dependencies come from crates.io; `labby-auth` is pinned to the reviewed upstream Git revision and shares the SQLite ABI with SQLx. A fresh checkout builds
 without any local-path setup. If a build fails fetching crates, run `cargo fetch`
 and confirm crates.io connectivity.
 

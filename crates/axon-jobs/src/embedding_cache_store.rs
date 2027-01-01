@@ -417,8 +417,10 @@ fn decode_vector(bytes: &[u8], dimensions: u32) -> Option<Vec<f32>> {
         return None;
     }
     let values = bytes
-        .chunks_exact(size_of::<f32>())
-        .map(|chunk| f32::from_le_bytes(chunk.try_into().expect("four-byte chunk")))
+        .as_chunks::<{ size_of::<f32>() }>()
+        .0
+        .iter()
+        .map(|chunk| f32::from_le_bytes(*chunk))
         .collect::<Vec<_>>();
     values
         .iter()

@@ -19,7 +19,7 @@ for line in text.splitlines():
 if re.search(r"(?:curl|wget)[^\n|]*\|\s*(?:ba)?sh", text):
     raise SystemExit("remote content must not be piped to a shell in config/Dockerfile")
 
-if "rust:1.97.1-bookworm@sha256:" not in text:
-    raise SystemExit("builder image must match workspace rust-version 1.97.1")
+if "rust:1.99.1-bookworm@sha256:" not in text:
+    raise SystemExit("builder image must match workspace rust-version 1.99.1")
 
 print("ok - Dockerfile supply-chain contract passed")

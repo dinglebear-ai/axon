@@ -1,6 +1,5 @@
 use axon_core::paths::axon_home_dir;
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
-use rand_core::{OsRng, TryRngCore as _};
 use std::io::{self, ErrorKind};
 use std::path::PathBuf;
 use subtle::ConstantTimeEq;
@@ -75,9 +74,8 @@ pub(crate) fn init_panel_password() -> io::Result<PanelPasswordInit> {
 
 fn generate_password() -> io::Result<String> {
     let mut bytes = [0u8; 32];
-    OsRng
-        .try_fill_bytes(&mut bytes)
-        .map_err(|e| io::Error::other(format!("OsRng failed: {e}")))?;
+    getrandom::fill(&mut bytes)
+        .map_err(|e| io::Error::other(format!("OS random source failed: {e}")))?;
     Ok(URL_SAFE_NO_PAD.encode(bytes))
 }
 

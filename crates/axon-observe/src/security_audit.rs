@@ -69,6 +69,10 @@ pub fn to_progress_event(event: &SecurityAuditEvent) -> SourceProgressEvent {
 /// Emit a [`SecurityAuditEvent`] through an [`ObservabilitySink`], reusing the
 /// sink's existing `emit()` path (sequencing, persistence, tracing forwarding
 /// — whatever the concrete sink does for `SourceProgressEvent`).
+#[expect(
+    clippy::result_large_err,
+    reason = "Preserve the structured ApiError contract at this provider boundary; wire and caller compatibility"
+)]
 pub async fn emit_security_audit(
     sink: &dyn ObservabilitySink,
     event: &SecurityAuditEvent,
