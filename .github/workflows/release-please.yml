@@ -67,6 +67,8 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
       - uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
       # xtask-release, not xtask: the release tooling depends on no axon crate,
       # so this builds in seconds. Building xtask here meant compiling the whole
       # product, which is what killed this job the first time it ever ran.
@@ -128,6 +130,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
       - name: Build dispatch plan
         env:
           RELEASE_OUTPUTS: ${{ toJson(needs.release-please.outputs) }}

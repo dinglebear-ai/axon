@@ -244,6 +244,7 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup-rust-kache
         with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
           components: rustfmt
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
@@ -610,6 +611,7 @@ jobs:
           cache-dependency-path: apps/palette-tauri/pnpm-lock.yaml
       - uses: ./.github/actions/setup-rust-kache
         with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
           toolchain: 1.99.1
           components: clippy, rustfmt
           install-tauri-deps: "true"
@@ -702,6 +704,7 @@ jobs:
           packages: ""
       - uses: ./.github/actions/setup-rust-kache
         with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
           toolchain: 1.99.1
           targets: aarch64-linux-android
       - name: Install Palette Android SDK packages
@@ -881,6 +884,7 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - uses: ./.github/actions/setup-rust-kache
         with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
           components: clippy
       - name: create web assets placeholder
         run: |
@@ -909,6 +913,8 @@ jobs:
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
       - uses: taiki-e/install-action@5bf6ce016fd2e72eefc647cbca1e4213f65955b8 # v2
         with:
           tool: cargo-nextest@0.9.140
@@ -1065,6 +1071,8 @@ jobs:
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
 
       - uses: taiki-e/install-action@5bf6ce016fd2e72eefc647cbca1e4213f65955b8 # v2
         with:
@@ -1309,15 +1317,13 @@ jobs:
       - name: Set up Rust with local-only Kache for pull requests
         if: ${{ github.event_name == 'pull_request' }}
         uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
       - name: Set up Rust with shared Kache for trusted pushes
         if: ${{ github.event_name != 'pull_request' }}
         uses: ./.github/actions/setup-rust-kache
         with:
-          s3-access-key: ${{ secrets.KACHE_S3_ACCESS_KEY }}
-          s3-secret-key: ${{ secrets.KACHE_S3_SECRET_KEY }}
           s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
-          s3-bucket: ${{ vars.KACHE_S3_BUCKET }}
-          s3-prefix: ${{ vars.KACHE_S3_PREFIX }}
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         if: ${{ needs.web-panel.result == 'success' }}
         with:

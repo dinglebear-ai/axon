@@ -31,6 +31,11 @@ inputs:
     required: false
     default: ""
 
+  install-tauri-deps:
+    description: Install the GTK/WebKit system packages required by the palette Tauri crate.
+    required: false
+    default: "false"
+
 runs:
   using: composite
   steps:
@@ -39,14 +44,61 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        if command -v cc >/dev/null && command -v pkg-config >/dev/null && pkg-config --exists openssl dbus-1; then
+        need_install=false
+        command -v cc >/dev/null 2>&1 || need_install=true
+        command -v pkg-config >/dev/null 2>&1 || need_install=true
+        command -v rg >/dev/null 2>&1 || need_install=true
+        command -v sqlite3 >/dev/null 2>&1 || need_install=true
+        pkg-config --exists openssl 2>/dev/null || need_install=true
+        pkg-config --exists dbus-1 2>/dev/null || need_install=true
+        if [ "${{ inputs.install-tauri-deps }}" = "true" ]; then
+          command -v curl >/dev/null 2>&1 || need_install=true
+          command -v file >/dev/null 2>&1 || need_install=true
+          command -v patchelf >/dev/null 2>&1 || need_install=true
+          command -v wget >/dev/null 2>&1 || need_install=true
+          pkg-config --exists gtk+-3.0 2>/dev/null || need_install=true
+          pkg-config --exists webkit2gtk-4.1 2>/dev/null || need_install=true
+          pkg-config --exists ayatana-appindicator3-0.1 2>/dev/null || need_install=true
+          pkg-config --exists librsvg-2.0 2>/dev/null || need_install=true
+          pkg-config --exists xdo 2>/dev/null || need_install=true
+        fi
+        if [ "$need_install" = false ]; then
           exit 0
         fi
-        command -v apt-get >/dev/null || { echo "::error::Runner lacks Rust system prerequisites"; exit 1; }
-        prefix=()
-        if [ "$(id -u)" != 0 ]; then prefix=(sudo); fi
-        "${prefix[@]}" apt-get -o Acquire::http::Timeout=15 update
-        "${prefix[@]}" apt-get install -y build-essential pkg-config libssl-dev libdbus-1-dev
+        packages="build-essential pkg-config ripgrep sqlite3 libssl-dev libdbus-1-dev"
+        if [ "${{ inputs.install-tauri-deps }}" = "true" ]; then
+          packages="$packages curl file libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf wget"
+        fi
+        apt_cmd=""
+        if command -v apt-get >/dev/null 2>&1; then
+          if [ "$(id -u)" = "0" ]; then
+            apt_cmd="apt-get"
+          elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+            # `sudo` existing is not enough: hardened runner containers set
+            # no-new-privileges, where sudo is present but cannot elevate.
+            apt_cmd="sudo apt-get"
+          fi
+        fi
+        if [ -n "$apt_cmd" ]; then
+          $apt_cmd update
+          # shellcheck disable=SC2086
+          $apt_cmd install -y $packages
+          exit 0
+        fi
+        # No way to install packages. Only fail for hard requirements the
+        # build cannot proceed without; missing optional tooling (rg,
+        # sqlite3, some pkg-config probes) degrades to a warning so
+        # preprovisioned hardened runners keep working.
+        missing_hard=""
+        command -v cc >/dev/null 2>&1 || missing_hard="$missing_hard cc"
+        command -v pkg-config >/dev/null 2>&1 || missing_hard="$missing_hard pkg-config"
+        if [ -n "$missing_hard" ]; then
+          echo "::error::Cannot install build prerequisites (no root, no usable sudo) and hard requirements are missing:$missing_hard"
+          exit 1
+        fi
+        echo "::warning::Cannot install optional build prerequisites (no root, no usable sudo); continuing with preinstalled tooling."
+        exit 0
+
 
     - name: Select writable Rust homes
       if: runner.os != 'Windows'
