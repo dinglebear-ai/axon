@@ -4,7 +4,6 @@ use super::{
 };
 use crate::setup::config_store;
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
-use rand_core::{OsRng, TryRngCore as _};
 use std::collections::BTreeMap;
 use std::io::{self, ErrorKind};
 use std::path::Path;
@@ -279,9 +278,8 @@ fn write_env_file(path: &Path, env: &BTreeMap<String, String>) -> io::Result<()>
 
 pub(super) fn generate_token() -> io::Result<String> {
     let mut bytes = [0u8; 32];
-    OsRng
-        .try_fill_bytes(&mut bytes)
-        .map_err(|e| io::Error::other(format!("OsRng failed: {e}")))?;
+    getrandom::fill(&mut bytes)
+        .map_err(|e| io::Error::other(format!("OS random source failed: {e}")))?;
     Ok(URL_SAFE_NO_PAD.encode(bytes))
 }
 

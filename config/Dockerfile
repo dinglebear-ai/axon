@@ -11,7 +11,7 @@ COPY assets ./public/assets
 RUN npm run build
 
 # ── Builder ───────────────────────────────────────────────────────────────────
-FROM rust:1.97.1-bookworm@sha256:0e2bcaef56d041a486784e54104a81aebe0da44bd03019bd70bc0401e42e4a97 AS builder
+FROM rust:1.99.1-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c AS builder
 
 # Build deps for sqlx-sqlite (libsqlite3), reqwest+rustls (pkg-config), and
 # anything that links against system libraries during cargo build.

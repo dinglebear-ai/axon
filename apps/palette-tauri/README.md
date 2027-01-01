@@ -134,3 +134,5 @@ primitive through the shadcn CLI, e.g.:
 ```bash
 pnpm dlx shadcn@latest add @aurora/button
 ```
+
+The Palette native OAuth flow now requires the server's v2 native handoff metadata and private POST polling. Upgrade the Palette client alongside the Axon server; older clients cannot initiate new native OAuth sign-ins against the updated server. Static bearer-token connection is unchanged.

@@ -129,7 +129,7 @@ fn decode_utf16(bytes: &[u8], little_endian: bool, max_bytes: usize) -> ContentD
         return skipped(ContentSkipReason::UnsupportedEncoding);
     }
     let chars = || {
-        char::decode_utf16(bytes.chunks_exact(2).map(|pair| {
+        char::decode_utf16(bytes.as_chunks::<2>().0.iter().map(|pair| {
             let pair = [pair[0], pair[1]];
             if little_endian {
                 u16::from_le_bytes(pair)

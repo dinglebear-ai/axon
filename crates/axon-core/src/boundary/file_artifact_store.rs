@@ -56,7 +56,10 @@ impl FileArtifactStore {
             .join(format!("{}.json", safe_artifact_id(artifact_id)))
     }
 
-    async fn put_content_bytes(&self, write: FileArtifactWrite) -> Result<ArtifactHandle> {
+    async fn put_content_bytes(
+        &self,
+        write: FileArtifactWrite,
+    ) -> std::result::Result<ArtifactHandle, Box<ApiError>> {
         let metadata = redact_artifact_metadata(write.metadata)?;
         let digest = sha256_hex(&write.bytes);
         let identity_digest = artifact_identity_digest_parts(
@@ -65,8 +68,7 @@ impl FileArtifactStore {
             write.job_id.as_ref(),
             &metadata,
             &digest,
-        )
-        .map_err(|error| *error)?;
+        )?;
         let artifact_id = ArtifactId::new(format!(
             "art_{}_{}",
             artifact_kind_slug(write.kind),
@@ -146,6 +148,7 @@ impl ArtifactStore for FileArtifactStore {
             bytes,
         })
         .await
+        .map_err(|error| *error)
     }
 
     async fn put_bytes(&self, artifact: ArtifactBytesWriteRequest) -> Result<ArtifactHandle> {
@@ -159,6 +162,7 @@ impl ArtifactStore for FileArtifactStore {
             bytes: artifact.bytes,
         })
         .await
+        .map_err(|error| *error)
     }
 
     fn sealed_file_identity(
@@ -268,8 +272,12 @@ impl ArtifactStore for FileArtifactStore {
         }
         // Cross-process cleanup must not overtake a detached archive writer.
         let _owner = artifact_disk_owner(&self.root, true)?;
-        remove_file_if_exists(self.content_path(&handle.artifact_id)).await?;
-        remove_file_if_exists(self.manifest_path(&handle.artifact_id)).await?;
+        remove_file_if_exists(self.content_path(&handle.artifact_id))
+            .await
+            .map_err(|error| *error)?;
+        remove_file_if_exists(self.manifest_path(&handle.artifact_id))
+            .await
+            .map_err(|error| *error)?;
         let prefix = format!(".{}.stream-", safe_artifact_id(&handle.artifact_id));
         let manifest_prefix = format!(".{}.manifest-", safe_artifact_id(&handle.artifact_id));
         let mut entries = tokio::fs::read_dir(&self.root)
@@ -279,7 +287,9 @@ impl ArtifactStore for FileArtifactStore {
             let name = entry.file_name();
             let name = name.to_string_lossy();
             if name.starts_with(&prefix) || name.starts_with(&manifest_prefix) {
-                remove_file_if_exists(entry.path()).await?;
+                remove_file_if_exists(entry.path())
+                    .await
+                    .map_err(|error| *error)?;
             }
         }
         Ok(())
@@ -305,16 +315,16 @@ impl ArtifactStore for FileArtifactStore {
     }
 }
 
-async fn remove_file_if_exists(path: impl AsRef<Path>) -> Result<()> {
+async fn remove_file_if_exists(path: impl AsRef<Path>) -> std::result::Result<(), Box<ApiError>> {
     let path = path.as_ref();
     match tokio::fs::remove_file(path).await {
         Ok(()) => Ok(()),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(err) => Err(ApiError::new(
+        Err(err) => Err(Box::new(ApiError::new(
             "artifact.delete_failed",
             ErrorStage::Cleaning,
             format!("failed to delete artifact file {}: {err}", path.display()),
-        )),
+        ))),
     }
 }
 

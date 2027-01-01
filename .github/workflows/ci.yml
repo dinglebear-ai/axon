@@ -189,7 +189,7 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         with:
-          toolchain: 1.97.1
+          toolchain: 1.99.1
       - name: Validate plugin contract
         run: python3 scripts/validate_plugin.py
       - name: Run hermetic operational regression catalog
@@ -411,7 +411,7 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         with:
-          toolchain: "1.97.1"
+          toolchain: "1.99.1"
       - name: Lint GitHub Actions workflows
         run: |
           archive="$RUNNER_TEMP/actionlint.tar.gz"
@@ -610,7 +610,7 @@ jobs:
           cache-dependency-path: apps/palette-tauri/pnpm-lock.yaml
       - uses: ./.github/actions/setup-rust-kache
         with:
-          toolchain: 1.97.1
+          toolchain: 1.99.1
           components: clippy, rustfmt
           install-tauri-deps: "true"
       - name: Use direct rustc for palette compilation
@@ -702,7 +702,7 @@ jobs:
           packages: ""
       - uses: ./.github/actions/setup-rust-kache
         with:
-          toolchain: 1.97.1
+          toolchain: 1.99.1
           targets: aarch64-linux-android
       - name: Install Palette Android SDK packages
         run: >-
@@ -742,7 +742,7 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         with:
-          toolchain: 1.97.1
+          toolchain: 1.99.1
       - name: Set up pinned credentialless Rust cache
         uses: kunobi-ninja/kache-action@ad7317540dcdd71c904f7a60a87b620a0c0e67ed
         with:
@@ -750,7 +750,7 @@ jobs:
           github-cache: 'true'
           max-size: '10GB'
           pr-comment: 'false'
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: xtask-windows
       - name: create web assets placeholder
@@ -788,7 +788,7 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         with:
-          toolchain: 1.97.1
+          toolchain: 1.99.1
       - name: Set up pinned credentialless Rust cache
         uses: kunobi-ninja/kache-action@ad7317540dcdd71c904f7a60a87b620a0c0e67ed
         with:
@@ -796,7 +796,7 @@ jobs:
           github-cache: 'true'
           max-size: '10GB'
           pr-comment: 'false'
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: axon-windows-release
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
@@ -941,7 +941,7 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         with:
-          toolchain: 1.97.1
+          toolchain: 1.99.1
       - name: Set up pinned credentialless Rust cache
         uses: kunobi-ninja/kache-action@ad7317540dcdd71c904f7a60a87b620a0c0e67ed
         with:
@@ -949,7 +949,7 @@ jobs:
           github-cache: 'true'
           max-size: '10GB'
           pr-comment: 'false'
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: live Qdrant vector tests
         run: cargo test --locked --features live-qdrant qdrant -- --ignored
 
@@ -976,7 +976,7 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         with:
-          toolchain: 1.97.1
+          toolchain: 1.99.1
       - name: Set up pinned credentialless Rust cache
         uses: kunobi-ninja/kache-action@ad7317540dcdd71c904f7a60a87b620a0c0e67ed
         with:
@@ -984,7 +984,7 @@ jobs:
           github-cache: 'true'
           max-size: '10GB'
           pr-comment: 'false'
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: live-rag-pr
 

@@ -1,0 +1,23 @@
+{
+  "name": "install-axon",
+  "description": "Install, configure, connect, and verify Axon with the guided installer skill and MCP connection.",
+  "author": {
+    "name": "dinglebear.ai",
+    "email": "hello@dinglebear.ai",
+    "url": "https://dinglebear.ai"
+  },
+  "repository": "https://github.com/dinglebear-ai/axon",
+  "homepage": "https://axon.dinglebear.ai",
+  "license": "AGPL-3.0-only",
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Install Axon",
+    "shortDescription": "Configure a connection to an existing Axon server",
+    "longDescription": "Install, configure, connect, and verify Axon with the guided installer skill and MCP connection.",
+    "developerName": "dinglebear.ai",
+    "category": "Developer Tools",
+    "websiteURL": "https://axon.dinglebear.ai",
+    "brandColor": "#29B6F6"
+  },
+  "mcpServers": ".codex.mcp.json"
+}

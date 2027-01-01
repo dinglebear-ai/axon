@@ -63,7 +63,7 @@ Code settings paths into it.
 ## Codex CLI and IDE
 
 Codex uses `~/.codex/config.toml`, or `.codex/config.toml` for a trusted
-project. It does not use the old `mcpServers` JSON examples in `mcp.json`.
+project. Standalone configuration is TOML; the bundled installer plugin also has a native Codex manifest with its own MCP JSON wiring. The usage plugin is skills-only. For a remote endpoint or OAuth, configure your Codex client using the TOML example below rather than enabling a redundant local registration.
 For local stdio, add this table to the existing TOML file:
 
 ```toml

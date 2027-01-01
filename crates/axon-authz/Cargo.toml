@@ -17,7 +17,7 @@ axon-api = { path = "../axon-api" }
 axon-core = { path = "../axon-core" }
 axon-error = { path = "../axon-error" }
 axum = { version = "0.8", features = ["ws"] }
-lab-auth = { git = "https://github.com/dinglebear-ai/labby.git", rev = "87cec3241f9baef22335de9cc8629ebbcd8ba047", package = "lab-auth" }
+lab-auth = { git = "https://github.com/dinglebear-ai/labby.git", rev = "226ca70da9a2a464b3c2ec092019c04d641b5e34", package = "labby-auth", features = ["http-axum"] }
 tracing = "0.1"
 
 [dev-dependencies]

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "axon",
+  "description": "Axon research, ingestion, retrieval, and operator skills for an existing service.",
+  "author": {
+    "name": "dinglebear-ai"
+  },
+  "repository": "https://github.com/dinglebear-ai/axon",
+  "license": "AGPL-3.0-only"
+}

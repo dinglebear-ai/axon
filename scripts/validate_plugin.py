@@ -40,6 +40,25 @@ if not mcp_config.exists():
     raise SystemExit(f"MISSING: {mcp_config.relative_to(root)}")
 json.loads(mcp_config.read_text(encoding="utf-8"))
 
+# Codex companions preserve the same split: usage is skills-only,
+# install-axon owns the client connection.
+for name in ("axon", "install-axon"):
+    folder = root / "plugins" / name
+    entry = folder / ".codex-plugin/plugin.json"
+    manifest_codex = json.loads(entry.read_text(encoding="utf-8"))
+    assert manifest_codex["name"] == name
+    assert manifest_codex["license"] == "AGPL-3.0-only"
+    assert "version" not in manifest_codex and "hooks" not in manifest_codex
+    assert (folder / manifest_codex["skills"]).is_dir()
+    if name == "axon":
+        assert "mcpServers" not in manifest_codex
+    else:
+        server = json.loads((folder / manifest_codex["mcpServers"]).read_text(encoding="utf-8"))["mcpServers"]["axon"]
+        assert server["type"] == "http"
+        assert server["url"] == "http://localhost:8001/mcp"
+        assert server["bearer_token_env_var"] == "AXON_HTTP_TOKEN"
+        assert "headers" not in server
+
 readme = manifest.parent.parent / "README.md"
 text = readme.read_text(encoding="utf-8")
 if '"action": "crawl", "subaction": "status"' in text:

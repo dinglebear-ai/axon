@@ -109,11 +109,19 @@ impl ProviderReservationManager {
         Arc::clone(&self.capacity_changed)
     }
 
+    #[expect(
+        clippy::result_large_err,
+        reason = "Preserve the structured ApiError contract at this provider boundary; wire and caller compatibility"
+    )]
     pub async fn reserve(&self, priority: JobPriority, units: u32) -> Result<ProviderReservation> {
         self.reserve_inner(None, None, None, priority, units, None)
             .await
     }
 
+    #[expect(
+        clippy::result_large_err,
+        reason = "Preserve the structured ApiError contract at this provider boundary; wire and caller compatibility"
+    )]
     pub async fn reserve_for_provider(
         &self,
         provider_id: ProviderId,
@@ -124,6 +132,10 @@ impl ProviderReservationManager {
             .await
     }
 
+    #[expect(
+        clippy::result_large_err,
+        reason = "Preserve the structured ApiError contract at this provider boundary; wire and caller compatibility"
+    )]
     pub async fn reserve_with_context(
         &self,
         context: ProviderReservationContext,
@@ -146,6 +158,10 @@ impl ProviderReservationManager {
     /// preventing a release between the failed attempt and the wait from being
     /// missed. Non-capacity errors (cooling, invalid requests, unavailable
     /// providers) still return immediately with their original classification.
+    #[expect(
+        clippy::result_large_err,
+        reason = "Preserve the structured ApiError contract at this provider boundary; wire and caller compatibility"
+    )]
     pub async fn reserve_with_context_wait(
         &self,
         context: ProviderReservationContext,
@@ -167,6 +183,10 @@ impl ProviderReservationManager {
         }
     }
 
+    #[expect(
+        clippy::result_large_err,
+        reason = "Preserve the structured ApiError contract at this provider boundary; wire and caller compatibility"
+    )]
     async fn reserve_inner(
         &self,
         provider_id: Option<ProviderId>,

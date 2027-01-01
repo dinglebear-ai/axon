@@ -1,6 +1,5 @@
 //! Durable SQLite ledger for Codex control mutations and approvals.
 
-use rand::RngCore;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -128,7 +127,8 @@ impl OperationStore {
         validate_idempotency_key(&intent.idempotency_key)?;
         let digest = request_digest(&intent.redacted_request)?;
         let mut nonce = [0_u8; 32];
-        rand::thread_rng().fill_bytes(&mut nonce);
+        getrandom::fill(&mut nonce)
+            .map_err(|_| "operating system random source unavailable".to_string())?;
         let nonce = hex(&nonce);
         let mut connection = self
             .connection
@@ -168,7 +168,8 @@ impl OperationStore {
 
     pub fn approve(&self, id: i64, approver: &str) -> Result<String, String> {
         let mut capability = [0_u8; 32];
-        rand::thread_rng().fill_bytes(&mut capability);
+        getrandom::fill(&mut capability)
+            .map_err(|_| "operating system random source unavailable".to_string())?;
         let capability = hex(&capability);
         let capability_digest = request_digest(&serde_json::Value::String(capability.clone()))?;
         let connection = self
@@ -244,7 +245,8 @@ impl OperationStore {
             return Err("operation revision is stale; refresh and reapprove".to_string());
         }
         let mut attempt = [0_u8; 32];
-        rand::thread_rng().fill_bytes(&mut attempt);
+        getrandom::fill(&mut attempt)
+            .map_err(|_| "operating system random source unavailable".to_string())?;
         let attempt = hex(&attempt);
         let changed = transaction.execute("UPDATE codex_control_operations SET phase='executing',approval_digest=NULL,execution_attempt_id=?2,response_evidence=NULL,side_effect_started_at=unixepoch(),updated_at=unixepoch() WHERE id=?1 AND phase='approved'", params![id, attempt]).map_err(db_error)?;
         if changed != 1 {

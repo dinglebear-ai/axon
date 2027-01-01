@@ -25,6 +25,13 @@ claude plugin install <path>/plugins/install-axon
 claude plugin install <path>/plugins/axon
 ```
 
+Codex also has native manifests for both plugins. The usage plugin is skills-only
+and does not create a duplicate connection. The Codex installer plugin registers
+a local HTTP MCP connection to `http://localhost:8001/mcp`, using the caller's
+`AXON_HTTP_TOKEN` environment variable; for a remote or OAuth service use the
+plugin-scoped Codex MCP configuration described in [MCP connections](../../docs/reference/mcp/connect.md).
+Plugin installation does not deploy the server.
+
 The installer plugin manifest declares a minimal `userConfig` block. Claude Code prompts
 only for connection details for an already-running Axon server.
 

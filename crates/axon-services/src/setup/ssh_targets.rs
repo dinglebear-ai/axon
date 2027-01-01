@@ -30,10 +30,7 @@ pub fn list_ssh_targets_from_path(path: &Path) -> io::Result<Vec<SshTarget>> {
 pub fn list_ssh_targets_from_reader(reader: impl BufRead) -> io::Result<Vec<SshTarget>> {
     let mut reader = reader;
     let config = SshConfig::default()
-        .parse(
-            &mut reader,
-            ParseRule::ALLOW_UNKNOWN_FIELDS | ParseRule::ALLOW_UNSUPPORTED_FIELDS,
-        )
+        .parse(&mut reader, ParseRule::ALLOW_UNKNOWN_FIELDS)
         .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err.to_string()))?;
 
     let mut targets = BTreeMap::new();

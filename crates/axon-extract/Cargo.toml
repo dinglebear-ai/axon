@@ -14,7 +14,7 @@ publish = false
 [dependencies]
 axon-core = { path = "../axon-core" }
 flate2 = "1"
-base64 = "0.22"
+base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
 reqwest = { version = "0.13", features = ["json", "rustls", "stream", "form"] }
 serde = { version = "1", features = ["derive"] }
@@ -47,6 +47,6 @@ test-util = []
 [dev-dependencies]
 axon-graph = { path = "../axon-graph" }
 axon-core = { path = "../axon-core", features = ["test-util"] }
-httpmock = "0.8"
-serial_test = "3"
+httpmock = "0.9"
+serial_test = "4"
 proptest = "1"

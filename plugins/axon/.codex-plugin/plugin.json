@@ -1,0 +1,22 @@
+{
+  "name": "axon",
+  "description": "Axon research, ingestion, retrieval, and operator skills for an existing service.",
+  "author": {
+    "name": "dinglebear.ai",
+    "email": "hello@dinglebear.ai",
+    "url": "https://dinglebear.ai"
+  },
+  "repository": "https://github.com/dinglebear-ai/axon",
+  "homepage": "https://axon.dinglebear.ai",
+  "license": "AGPL-3.0-only",
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Axon",
+    "shortDescription": "Axon usage and retrieval skills",
+    "longDescription": "Axon research, ingestion, retrieval, and operator skills for an existing service.",
+    "developerName": "dinglebear.ai",
+    "category": "Developer Tools",
+    "websiteURL": "https://axon.dinglebear.ai",
+    "brandColor": "#29B6F6"
+  }
+}

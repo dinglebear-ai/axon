@@ -2,7 +2,7 @@
 //! borders, cyan headers, and a `--color=never`-friendly ASCII fallback.
 
 use crate::ui::color_enabled_public;
-use comfy_table::{Cell, Color, ContentArrangement, Table, modifiers, presets};
+use comfy_table::{Cell, Color, ContentArrangement, Table, presets};
 
 #[cfg(test)]
 #[path = "table_tests.rs"]
@@ -18,8 +18,7 @@ mod tests;
 pub fn aurora_table(headers: &[&str]) -> Table {
     let mut t = Table::new();
     if color_enabled_public() {
-        t.load_preset(presets::UTF8_FULL)
-            .apply_modifier(modifiers::UTF8_ROUND_CORNERS)
+        t.load_style(presets::UTF8_FULL.with_rounded_corners())
             .set_content_arrangement(ContentArrangement::Dynamic);
         let cyan = Color::Rgb {
             r: 41,
@@ -28,7 +27,7 @@ pub fn aurora_table(headers: &[&str]) -> Table {
         };
         t.set_header(headers.iter().map(|h| Cell::new(h).fg(cyan)));
     } else {
-        t.load_preset(presets::ASCII_FULL_CONDENSED);
+        t.load_style(presets::ASCII_FULL_CONDENSED);
         t.set_header(headers.to_vec());
     }
     t

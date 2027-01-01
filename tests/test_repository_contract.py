@@ -106,7 +106,7 @@ class RepositoryContractTests(unittest.TestCase):
         old_hook = lambda repo: [Finding("legacy", "", "old direction")]
         seen = []
         fleet = SimpleNamespace(Finding=Finding, check_symlinks=old_hook)
-        def upstream_check(repo, profile):
+        def upstream_check(repo, profile, *, allow_arm64=False):
             seen.append(profile)
             return fleet.check_symlinks(repo) + [Finding("other-check", "file", "must fail")]
         fleet.check = upstream_check
@@ -117,7 +117,7 @@ class RepositoryContractTests(unittest.TestCase):
 
     def test_preserves_upstream_exceptions(self):
         old_hook = lambda repo: []
-        def fail(repo, profile):
+        def fail(repo, profile, *, allow_arm64=False):
             raise RuntimeError("upstream failure")
         fleet = SimpleNamespace(Finding=Finding, check_symlinks=old_hook, check=fail)
         with self.assertRaisesRegex(RuntimeError, "upstream failure"):

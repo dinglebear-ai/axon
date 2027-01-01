@@ -34,7 +34,7 @@ axon-prune = { path = "../axon-prune" }
 axon-retrieval = { path = "../axon-retrieval" }
 anyhow = "1"
 async-trait = "0.1"
-base64 = "0.22"
+base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
 psl = "2"
 futures-util = "0.3"
@@ -44,8 +44,8 @@ reqwest = { version = "0.13", features = ["json", "rustls", "stream", "form"] }
 rusqlite = "0.41"
 percent-encoding = "2"
 sha2 = "0.10"
-rand_core = { version = "0.9", features = ["os_rng", "std"] }
-metrics = "0.24"
+getrandom = "0.4"
+metrics = "0.25"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
@@ -54,7 +54,7 @@ spider_agent = { version = "2.54.10", default-features = false, features = [
   "search_tavily",
   "openai",
 ] }
-ssh2-config = "0.9.0"
+ssh2-config = "0.10"
 sqlx = { version = "0.9.1", features = ["runtime-tokio", "tls-rustls", "sqlite", "uuid", "chrono"] }
 tokio = { version = "1", features = [
   "macros",
@@ -67,15 +67,15 @@ tokio = { version = "1", features = [
   "sync",
   "time",
 ] }
-tokio-tungstenite = { version = "0.29", features = ["rustls-tls-native-roots"] }
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
 tokio-util = { version = "0.7", features = ["compat", "io", "rt"] }
-toml = { version = "1.1", default-features = false, features = ["parse", "serde"] }
+toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
 toml_edit = "0.25.11"
 tracing = "0.1"
 utoipa = { version = "6", features = ["axum_extras", "chrono", "uuid"] }
 uuid = { version = "1", features = ["v4", "v5", "serde"] }
 regex = "1"
-scraper = "0.22"
+scraper = "0.29"
 dotenvy = "0.15"
 url = "2"
 libc = "0.2"
@@ -95,7 +95,7 @@ test-util = []
 
 [dev-dependencies]
 axon-core = { path = "../axon-core", features = ["test-util"] }
-httpmock = "0.8"
-serial_test = "3"
+httpmock = "0.9"
+serial_test = "4"
 proptest = "1"
 tokio = { version = "1", features = ["test-util"] }

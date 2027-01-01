@@ -17,7 +17,7 @@ axon-api = { path = "../axon-api" }
 axon-services = { path = "../axon-services" }
 axon-authz = { path = "../axon-authz" }
 axum = { version = "0.8", features = ["ws"] }
-base64 = "0.22"
+base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
 reqwest = { version = "0.13", features = ["json", "rustls", "stream", "form"] }
 serde = { version = "1", features = ["derive"] }
@@ -39,7 +39,7 @@ tracing = "0.1"
 uuid = { version = "1", features = ["v4", "v5", "serde"] }
 sha2 = "0.11"
 hex = "0.4"
-rmcp = { version = "=3.9.0", features = [
+rmcp = { version = "=3.17.1", features = [
   "server",
   "macros",
   "transport-io",
@@ -47,7 +47,7 @@ rmcp = { version = "=3.9.0", features = [
   "schemars",
   "elicitation",
 ] }
-lab-auth = { git = "https://github.com/dinglebear-ai/labby.git", rev = "87cec3241f9baef22335de9cc8629ebbcd8ba047", package = "lab-auth" }
+lab-auth = { git = "https://github.com/dinglebear-ai/labby.git", rev = "226ca70da9a2a464b3c2ec092019c04d641b5e34", package = "labby-auth", features = ["http-axum"] }
 url = "2"
 
 [package.metadata.docs.rs]
@@ -62,8 +62,8 @@ test-util = []
 
 [dev-dependencies]
 axon-jobs = { path = "../axon-jobs" }
-jsonschema = "0.37"
+jsonschema = { version = "0.68", default-features = false }
 axon-core = { path = "../axon-core", features = ["test-util"] }
-httpmock = "0.8"
-serial_test = "3"
+httpmock = "0.9"
+serial_test = "4"
 proptest = "1"
