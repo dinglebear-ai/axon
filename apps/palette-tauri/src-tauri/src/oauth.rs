@@ -396,7 +396,7 @@ async fn run_login(
     flow::require_secure_url(server_url)?;
     let oauth_client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
-        .timeout(std::time::Duration::from_secs(15))
+        .timeout(Duration::from_secs(15))
         .build()
         .map_err(|_| "failed to initialize OAuth HTTP client".to_string())?;
     let client = &oauth_client;
