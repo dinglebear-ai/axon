@@ -246,6 +246,9 @@ jobs:
         with:
           s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
           components: rustfmt
+      - name: Capture job-private Kache baseline
+        if: ${{ env.KACHE_CONFIG }}
+        run: ./scripts/kache-gate.sh --baseline
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 24
@@ -394,7 +397,12 @@ jobs:
         if: ${{ needs.changes.outputs.rust == 'true' }}
         env:
           KACHE_GATE_REQUIRE_DAEMON: "1"
-        run: ./scripts/kache-gate.sh
+        run: |
+          if [[ -n "${KACHE_CONFIG:-}" ]]; then
+            ./scripts/kache-gate.sh
+          else
+            echo "Kache is intentionally inactive on this credentialless runner; Cargo cache fallback selected."
+          fi
 
   # These structural tests use only std and invoke the Python classifier as a
   # subprocess. Compiling them directly avoids building the application
