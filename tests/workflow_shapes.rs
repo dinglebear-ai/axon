@@ -1095,6 +1095,221 @@ test "$(git ls-remote --heads origin refs/heads/main | awk 'NR == 1 {{ print $1 
     );
 }
 
+/// Runs the tag step for a commit whose version is already tagged elsewhere.
+/// `history` must set `tagged_sha` and leave the tested commit checked out.
+#[cfg(unix)]
+fn run_auto_tag_with_an_older_tag(tag: &str, history: &str) -> Output {
+    let workflow = include_str!("../.github/workflows/auto-tag.yml");
+    let release = workflow_job_block(workflow, "release");
+    let script = workflow_step_script(
+        release,
+        "Create and push tag",
+        "Ensure GitHub Release exists",
+    );
+    let harness = format!(
+        r#"
+root="$(mktemp -d)"
+trap 'rm -rf "$root"' EXIT
+git init --bare "$root/remote.git"
+git init "$root/checkout"
+cd "$root/checkout"
+git config user.name "Axon Test"
+git config user.email "axon-test@example.invalid"
+git remote add origin "$root/remote.git"
+mkdir shipping
+echo one > shipping/app
+git add .
+git commit -m "first"
+{history}
+git push origin HEAD:refs/heads/main
+git tag -a {tag} "$tagged_sha" -m "Release fixture"
+git push origin {tag}
+export GITHUB_OUTPUT="$root/output"
+touch "$GITHUB_OUTPUT"
+status=0
+CANDIDATE_TAG={tag} EXPECTED_SHA="$(git rev-parse HEAD)" bash -euo pipefail -c "$AUTO_TAG_SCRIPT" || status=$?
+test "$(git ls-remote --tags origin "refs/tags/{tag}^{{}}" | awk 'NR == 1 {{ print $1 }}')" = "$tagged_sha"
+echo "step-output:$(cat "$GITHUB_OUTPUT")"
+exit "$status"
+"#
+    );
+    command_without_git_local_env("bash")
+        .args(["-euo", "pipefail", "-c", &harness])
+        .env("AUTO_TAG_SCRIPT", script)
+        .env("SHIPPING_PATHS_JSON", r#"["shipping"]"#)
+        .output()
+        .expect("run auto-tag tag step with an older tag")
+}
+
+#[cfg(unix)]
+#[test]
+fn auto_tag_ends_well_when_an_older_main_commit_already_has_the_tag() {
+    let output = run_auto_tag_with_an_older_tag(
+        "v99.99.94-older",
+        r#"
+tagged_sha="$(git rev-parse HEAD)"
+echo docs > README.md
+git add .
+git commit -m "docs only"
+"#,
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success(),
+        "a version already tagged on an older main commit leaves nothing to do; stdout={stdout} stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(stdout.contains("::notice::v99.99.94-older is already tagged"));
+    assert!(stdout.contains("step-output:already_tagged=true"));
+
+    let workflow = include_str!("../.github/workflows/auto-tag.yml");
+    let release = workflow_job_block(workflow, "release");
+    for step in ["Ensure GitHub Release exists", "Dispatch release workflow"] {
+        assert!(
+            release.contains(&format!(
+                "- name: {step}\n        if: ${{{{ steps.tag.outputs.already_tagged != 'true' }}}}\n"
+            )),
+            "{step} must not run again for a version that is already tagged"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn auto_tag_warns_when_an_already_tagged_version_was_never_released() {
+    let workflow = include_str!("../.github/workflows/auto-tag.yml");
+    let release = workflow_job_block(workflow, "release");
+    let (_, step) = release
+        .split_once("- name: Warn when an already tagged version was never released\n")
+        .expect("auto-tag reports a tag without a release");
+    assert!(step.contains("if: ${{ steps.tag.outputs.already_tagged == 'true' }}"));
+    let script = step
+        .split_once("run: |\n")
+        .expect("the warning step runs a script")
+        .1
+        .lines()
+        .map(|line| line.strip_prefix("          ").unwrap_or(line))
+        .collect::<Vec<_>>()
+        .join("\n");
+
+    let fixture = TestTempDir::new("auto-tag-warning");
+    let gh = fixture.path().join("gh");
+    fs::write(
+        &gh,
+        r#"#!/usr/bin/env bash
+case "$2" in
+  */releases/tags/*) reply="$FAKE_RELEASE" ;;
+  *) reply="$FAKE_RUNS" ;;
+esac
+echo "$reply"
+[[ "$reply" != gh:* ]]
+"#,
+    )
+    .expect("write fake gh");
+    fs::set_permissions(&gh, fs::Permissions::from_mode(0o755)).expect("make fake gh executable");
+    let path = format!(
+        "{}:{}",
+        fixture.path().display(),
+        std::env::var("PATH").unwrap()
+    );
+
+    let not_found = "gh: Not Found (HTTP 404)";
+    let outage = "gh: Server Error (HTTP 500)";
+    for (release_reply, runs_reply, expected) in [
+        ("42", "1", &[][..]),
+        (
+            not_found,
+            "0",
+            &[
+                "v9 is tagged but has no GitHub release",
+                "v9 is tagged but has no run of release.yml",
+            ][..],
+        ),
+        (
+            "42",
+            "0",
+            &["v9 is tagged but has no run of release.yml"][..],
+        ),
+        (
+            outage,
+            "1",
+            &["could not check whether v9 has a GitHub release"][..],
+        ),
+    ] {
+        let output = Command::new("bash")
+            .args(["-euo", "pipefail", "-c", &script])
+            .env("PATH", &path)
+            .env("FAKE_RELEASE", release_reply)
+            .env("FAKE_RUNS", runs_reply)
+            .env("REPO", "owner/repo")
+            .env("TAG", "v9")
+            .env("RELEASE_WORKFLOW", "release.yml")
+            .output()
+            .expect("run auto-tag warning step");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success(),
+            "the warning must not fail the job: {stdout}"
+        );
+        assert_eq!(
+            stdout.matches("::warning::").count(),
+            expected.len(),
+            "{stdout}"
+        );
+        for warning in expected {
+            assert!(stdout.contains(warning), "missing {warning:?} in {stdout}");
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn auto_tag_rejects_a_tag_outside_main_history() {
+    let output = run_auto_tag_with_an_older_tag(
+        "v99.99.93-stray",
+        r#"
+base="$(git rev-parse HEAD)"
+git switch -c stray
+echo stray > stray.txt
+git add .
+git commit -m "never merged"
+tagged_sha="$(git rev-parse HEAD)"
+git switch --detach "$base"
+echo docs > README.md
+git add .
+git commit -m "docs only"
+"#,
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !output.status.success() && stderr.contains("v99.99.93-stray resolves to"),
+        "a tag outside main's history must stop the release; stdout={stdout} stderr={stderr}"
+    );
+    assert!(!stdout.contains("already_tagged=true"));
+}
+
+#[cfg(unix)]
+#[test]
+fn auto_tag_rejects_an_older_tag_when_shipping_paths_changed_since() {
+    let output = run_auto_tag_with_an_older_tag(
+        "v99.99.92-unbumped",
+        r#"
+tagged_sha="$(git rev-parse HEAD)"
+echo two > shipping/app
+git add .
+git commit -m "shipping change without a version bump"
+"#,
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !output.status.success() && stderr.contains("v99.99.92-unbumped resolves to"),
+        "an unreleased shipping change must not be hidden; stdout={stdout} stderr={stderr}"
+    );
+    assert!(!stdout.contains("already_tagged=true"));
+}
+
 #[test]
 fn auto_tag_tags_the_exact_tested_commit_after_main_advances() {
     let workflow = include_str!("../.github/workflows/auto-tag.yml");

@@ -204,6 +204,7 @@ jobs:
           fetch-tags: true
 
       - name: Create and push tag
+        id: tag
         env:
           CANDIDATE_TAG: ${{ matrix.candidate_tag }}
           EXPECTED_SHA: ${{ needs.plan.outputs.target_sha }}
@@ -221,6 +222,44 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
+          shipping_paths=()
+          while IFS= read -r path; do
+            shipping_paths+=("$path")
+          done < <(jq -er '
+            if type == "array" and length > 0 and all(.[]; type == "string" and length > 0)
+            then .[]
+            else error("shipping_paths must be a non-empty string array")
+            end
+          ' <<<"$SHIPPING_PATHS_JSON")
+
+          remote_refs="$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")"
+          # The braces below are awk regex literals.
+          # shellcheck disable=SC1083
+          remote_target="$(awk '
+            $2 ~ /\^\{\}$/ { peeled = $1 }
+            $2 !~ /\^\{\}$/ { direct = $1 }
+            END { if (peeled != "") print peeled; else if (direct != "") print direct }
+          ' <<<"$remote_refs")"
+
+          # Two merges can land so close together that the second one's CI writes
+          # its release plan before the first one's tag exists. Both plans then
+          # name the same version. Once the first is tagged there is nothing left
+          # to release, so stop here without an error. This needs all of: an
+          # annotated remote tag, on an older commit in main's history, and no
+          # shipping change since. Anything else falls through to the errors below.
+          # shellcheck disable=SC1083
+          if [ -n "$remote_target" ] && [ "$remote_target" != "$expected_sha" ] \
+            && awk '$2 ~ /\^\{\}$/ { found=1 } END { exit !found }' <<<"$remote_refs"; then
+            git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+            if git merge-base --is-ancestor "$remote_target" "$expected_sha" \
+              && git merge-base --is-ancestor "$expected_sha" refs/remotes/origin/main \
+              && git diff --quiet "$remote_target" "$expected_sha" -- "${shipping_paths[@]}"; then
+              echo "::notice::$tag is already tagged on the older main commit $remote_target and nothing it ships has changed since; nothing to release for $expected_sha"
+              echo "already_tagged=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
           local_target=""
           if git show-ref --verify --quiet "refs/tags/$tag"; then
             [[ "$(git cat-file -t "refs/tags/$tag")" == tag ]] || { echo "::error::existing local release tag must be annotated" >&2; exit 1; }
@@ -231,14 +270,6 @@ jobs:
             fi
           fi
 
-          remote_refs="$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")"
-          # The braces below are awk regex literals.
-          # shellcheck disable=SC1083
-          remote_target="$(awk '
-            $2 ~ /\^\{\}$/ { peeled = $1 }
-            $2 !~ /\^\{\}$/ { direct = $1 }
-            END { if (peeled != "") print peeled; else if (direct != "") print direct }
-          ' <<<"$remote_refs")"
           if [ -n "$remote_target" ] && [ "$remote_target" != "$expected_sha" ]; then
             echo "::error::remote tag $tag resolves to $remote_target, expected $expected_sha" >&2
             exit 1
@@ -259,15 +290,6 @@ jobs:
               echo "::error::workflow commit $expected_sha is not an ancestor of remote main $remote_main" >&2
               exit 1
             fi
-            shipping_paths=()
-            while IFS= read -r path; do
-              shipping_paths+=("$path")
-            done < <(jq -er '
-              if type == "array" and length > 0 and all(.[]; type == "string" and length > 0)
-              then .[]
-              else error("shipping_paths must be a non-empty string array")
-              end
-            ' <<<"$SHIPPING_PATHS_JSON")
             if ! git diff --quiet "$expected_sha" "$remote_main" -- "${shipping_paths[@]}"; then
               echo "::error::component shipping paths changed after tested commit $expected_sha" >&2
               exit 1
@@ -284,6 +306,7 @@ jobs:
           fi
 
       - name: Ensure GitHub Release exists
+        if: ${{ steps.tag.outputs.already_tagged != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -298,6 +321,7 @@ jobs:
           fi
 
       - name: Dispatch release workflow
+        if: ${{ steps.tag.outputs.already_tagged != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -305,3 +329,31 @@ jobs:
             --repo "${{ github.repository }}" \
             --ref "${{ matrix.candidate_tag }}" \
             -f publish=true
+
+      # A skipped version is normal when its first run finished. If that run died
+      # after setting the tag, this is the only later sign of it, so say so.
+      - name: Warn when an already tagged version was never released
+        if: ${{ steps.tag.outputs.already_tagged == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ matrix.candidate_tag }}
+          RELEASE_WORKFLOW: ${{ matrix.release_workflow }}
+        run: |
+          set -euo pipefail
+          missing=()
+          if ! release="$(gh api "repos/$REPO/releases/tags/$TAG" --jq '.id' 2>&1)"; then
+            if [[ "$release" == *"HTTP 404"* ]]; then
+              missing+=("no GitHub release")
+            else
+              echo "::warning::could not check whether $TAG has a GitHub release: ${release//$'\n'/ }"
+            fi
+          fi
+          if ! runs="$(gh api "repos/$REPO/actions/workflows/$RELEASE_WORKFLOW/runs?branch=$TAG&per_page=1" --jq '.total_count' 2>&1)"; then
+            echo "::warning::could not check whether $RELEASE_WORKFLOW ran for $TAG: ${runs//$'\n'/ }"
+          elif [ "$runs" = 0 ]; then
+            missing+=("no run of $RELEASE_WORKFLOW")
+          fi
+          for gap in "${missing[@]}"; do
+            echo "::warning::$TAG is tagged but has $gap. Finish it by re-running the failed auto-tag run that set the tag."
+          done
