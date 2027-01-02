@@ -33,7 +33,7 @@ cd axon
 npm --prefix apps/web ci
 npm --prefix apps/web run build
 cargo build --release --bin axon
-install -m 0755 target/release/axon ~/.local/bin/axon
+install -D -m 0755 target/release/axon ~/.local/bin/axon
 ```
 
 The 2 `npm` lines build the web page, which becomes part of the program. If `axon` isn't found afterwards, add `~/.local/bin` to your `PATH`.
@@ -113,5 +113,5 @@ Axon's parts come from crates.io. Check your connection and try `cargo fetch`.
 
 ### The web page doesn't open
 
-- Is Axon running? Start `axon serve`, or look for `axon` in `docker ps`.
+- Is Axon running? Look for `axon` in `docker ps`. If you don't run it in Docker, start `axon serve`.
 - Is another program using port 8001? `lsof -i :8001` tells you.

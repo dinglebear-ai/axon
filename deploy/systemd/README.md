@@ -76,7 +76,7 @@ systemctl restart axon
 |---|---|---|
 | Qdrant | `qdrant/qdrant:v1.18.2` | `53333`, and `53334` for gRPC |
 | TEI | `ghcr.io/huggingface/text-embeddings-inference:89-1.9` | `52000`. Needs an NVIDIA graphics card |
-| Chrome | built from `config/chrome/Dockerfile` | `6000` and `9222` |
+| Chrome | built from `config/chrome/Dockerfile` | `6000`, `9222` and `9223` |
 
 `just services-up` starts only these 3.
 

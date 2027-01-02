@@ -68,11 +68,11 @@ cd axon
 npm --prefix apps/web ci
 npm --prefix apps/web run build
 cargo build --release --bin axon
-install -m 0755 target/release/axon ~/.local/bin/axon
+install -D -m 0755 target/release/axon ~/.local/bin/axon
 axon setup
 ```
 
-The 2 `npm` lines build the web page that goes into the program. `axon setup` makes the settings, starts the helper programs in Docker, and checks that they answer. [Getting started](docs/guides/getting-started.md) explains each step.
+The 2 `npm` lines build the web page that goes into the program. `axon setup` makes the settings, starts the helper programs and Axon itself in Docker, and checks that they answer. After that, Axon is running on port 8001. [Getting started](docs/guides/getting-started.md) explains each step.
 
 ### Signed downloads, once they exist
 
@@ -201,7 +201,9 @@ There is a guide for each: [web pages](docs/guides/web-crawls.md), [local folder
 
 ## Use it in your AI app
 
-Start Axon with `axon serve` and add it to your app's MCP settings. The token is `AXON_HTTP_TOKEN` in `~/.axon/.env`:
+Axon has to be running. After `axon setup` it already is, in Docker. If you don't use Docker for Axon itself, start it with `axon serve`. Both use port 8001, so stop the one in Docker first with `docker stop axon`.
+
+Add Axon to your app's MCP settings. The token is `AXON_HTTP_TOKEN` in `~/.axon/.env`:
 
 ```json
 {
@@ -245,7 +247,7 @@ If you would rather have a tool for each thing, such as `query` and `jobs_get`, 
 
 ## Jobs, schedules and deleting
 
-Reading a source is a job. With `--wait true` you wait for it. Without it, you get a job ID right away and the work goes on in the background, **but only while `axon serve` or `axon jobs worker` is running**.
+Reading a source is a job. With `--wait true` you wait for it. Without it, you get a job ID right away and the work goes on in the background. If no Axon is running to do it, the command starts a worker that stops by itself when there is nothing left to do. To turn that off, set `auto-worker = false` under `[jobs]` in `config.toml`. Then a job waits until `axon serve` or `axon jobs worker` runs.
 
 ```bash
 axon jobs list                   # all jobs
@@ -259,7 +261,7 @@ axon jobs cleanup                # remove old finished jobs
 axon jobs worker                 # work on jobs without a server
 ```
 
-A watch reads a source again on a schedule:
+A watch reads a source again on a schedule, as long as Axon is running:
 
 ```bash
 axon watch create <source> --every-seconds 86400   # once a day
@@ -372,7 +374,7 @@ Axon doesn't use Postgres, Redis, RabbitMQ, Neo4j or separate worker services.
 
 ## Web page and REST API
 
-With `axon serve` running, you find at `http://127.0.0.1:8001`:
+While Axon runs, in Docker or with `axon serve`, you find at `http://127.0.0.1:8001`:
 
 - `/`: a web page to set up Axon, see how it is doing and run commands
 - `/v1/...`: the REST API, such as `/v1/sources`, `/v1/jobs`, `/v1/query` and `/v1/ask`. Work that takes long returns `202` with a job ID and an address to ask how it is going
@@ -405,7 +407,7 @@ incus exec axon -- systemctl status axon-native
 incus exec axon -- journalctl -u axon-native -f
 ```
 
-- **A job never gets going.** Nothing is working on jobs. Start `axon serve` or `axon jobs worker`, or use `--wait true`.
+- **A job never gets going.** Look with `axon jobs get <job_id>` and in `~/.axon/logs/axon.log`. If you set `auto-worker = false`, nothing works on jobs until you start `axon serve` or `axon jobs worker`, or use `--wait true`.
 - **The first start takes long.** TEI downloads its model first.
 - **The graphics card isn't found.** Check `nvidia-smi`, and the NVIDIA Container Toolkit on the machine that runs TEI.
 - **The AI isn't signed in.** For Gemini, sign in once with Gemini CLI itself. For a service like OpenAI's, set `AXON_LLM_BACKEND=openai-compat`, `AXON_OPENAI_BASE_URL` and `AXON_SYNTHESIS_OPENAI_MODEL`.
