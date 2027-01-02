@@ -24,7 +24,7 @@ Axon reads what a person gives it and answers questions about it. It works when 
 
 ## Positioning
 
-Every answer says where it comes from, and everything stays on the person's own hardware.
+Every answer says where it comes from, and what a person saves is stored on their own hardware.
 
 ## Operating Context
 
@@ -34,8 +34,9 @@ Every answer says where it comes from, and everything stays on the person's own 
 
 ## Capabilities and Constraints
 
-- Colors, type and words for a state are shared by all apps and the command line. They are in `docs/pipeline-unification/surfaces/presentation-contract.md`, and `cargo xtask presentation generate` writes them into each app.
-- Each app has a contract beside that file, which says what it must do.
+- Colors, type and words for a state are shared by all apps and the command line. They are in `xtask/src/presentation/source.json`, explained in `docs/pipeline-unification/surfaces/presentation-contract.md`, and `cargo xtask presentation generate` writes them into each app.
+- Each app has a contract beside that explanation, which says what it must do.
+- To write an answer, Axon sends the question and the parts it found to an AI, which is Gemini unless the person sets up another. Only with a local AI does everything stay at home, so don't promise that in general.
 - An answer without sources has to say that it has none.
 - Words: source, page, answer, search, save, job. The commands are still called `ask`, `query` and so on, in code type.
 

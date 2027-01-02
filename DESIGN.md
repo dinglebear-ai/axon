@@ -20,9 +20,9 @@ The look is [Aurora](https://github.com/dinglebear-ai/aurora), which all Dingleb
 
 ## Where it stands today
 
-Axon follows Aurora, but an older one. The shared values in `docs/pipeline-unification/surfaces/presentation-contract.md` still have darker blue-green surfaces, violet for what an AI does, large corners, and the fonts Inter and JetBrains Mono. Aurora has since moved to navy surfaces, orange for what an AI does (`axon-orange`), smaller corners, IBM Plex Sans and Geist Mono, and a pink main button.
+Axon follows Aurora, but an older one. The shared values in `xtask/src/presentation/source.json` still have darker blue-green surfaces, violet for what an AI does, large corners, and the fonts Inter and JetBrains Mono. Aurora has since moved to navy surfaces, orange for what an AI does (`axon-orange`), smaller corners, IBM Plex Sans and Geist Mono, and a pink main button.
 
-To bring it up to date, change the contract and run `cargo xtask presentation generate`, and update the copies of `aurora.css` in the apps in the same change. That touches every app and needs new versions of them, so it is a project of its own.
+To bring it up to date, change `source.json` and the contract that explains it, `docs/pipeline-unification/surfaces/presentation-contract.md`, then run `cargo xtask presentation generate`, and update the copies of `aurora.css` in the apps in the same change. That touches every app and needs new versions of them, so it is a project of its own.
 
 Until that change is made, a small fix keeps to what is on the screen. Don't restyle half a page in passing, and don't type a new color by hand.
 
@@ -69,7 +69,7 @@ Write for someone who has never run a server. If a friend would ask "what's that
 ## Do's and Don'ts
 
 - Do check a change in every app that shows it.
-- Do change a shared value in the contract, and generate the rest.
+- Do change a shared value in `source.json` and the contract, and generate the rest.
 - Don't give one app a color, a word or an icon that the others don't have.
 - Don't show a color without a word or an icon that says the same.
 - Don't add a number, a quote or a made-up result that looks real.
