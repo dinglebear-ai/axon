@@ -1,157 +1,117 @@
 ---
-title: "Setup Guide -- Axon"
+title: "Getting started"
 created: 2026-04-04
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
-# Setup Guide -- Axon
+# Getting started
 
-Step-by-step instructions to get Axon running locally or via Docker.
+This guide builds Axon from its source and gets it running on your own machine.
 
-## Prerequisites
+## What you need
 
-| Dependency | Version | Purpose |
-|------------|---------|---------|
-| Rust | 1.97.1 | Compiler and toolchain (see `rust-toolchain.toml`) |
-| Docker | 24+ | Infrastructure services |
-| Docker Compose | v2+ | Service orchestration |
-| just | latest | Task runner |
-| Node.js | 24+ | Web panel asset build |
-| npm | bundled with Node.js | Web panel package manager |
+| Program | Version | What for |
+|---|---|---|
+| Rust | 1.97.1, as in `rust-toolchain.toml` | Building Axon |
+| Node.js with npm | 24 or newer | Building the web page |
+| Docker with Compose | Docker 24, Compose v2, or newer | Running Qdrant, TEI and Chrome |
 
-Optional but recommended:
+TEI, the program that makes text comparable by meaning, needs an NVIDIA graphics card. If you have none, see [when TEI stops right away](#tei-stops-right-away).
 
-| Tool | Purpose |
-|------|---------|
-| kache | Compilation cache (mise-managed global `rustc-wrapper`) |
-| mold | Fast linker (auto-detected by Justfile) |
-| cargo-nextest | Faster parallel test runner |
+If you want to work on Axon, `just` (runs common tasks), `mold` (faster builds), `kache` (keeps earlier builds) and `cargo-nextest` (faster tests) help too. How to install them all is in [what you need to build Axon](../architecture/stack/pre-reqs.md).
 
-See [stack/PRE-REQS.md](../architecture/stack/pre-reqs.md) for detailed installation instructions.
-
-## 1. Clone the repository
+## 1. Get the source
 
 ```bash
-git clone https://github.com/dinglebear-ai/axon.git ~/workspace/axon
-cd ~/workspace/axon
+git clone https://github.com/dinglebear-ai/axon.git
+cd axon
 ```
 
-## 2. Initialize local Axon state
+## 2. Build and install
 
 ```bash
-./scripts/axon setup init
+npm --prefix apps/web ci
+npm --prefix apps/web run build
+cargo build --release --bin axon
+install -D -m 0755 target/release/axon ~/.local/bin/axon
 ```
 
-This creates or refreshes `~/.axon`, `~/.axon/config.toml`, `~/.axon/.env`, and
-Compose assets. It is non-destructive and safe to re-run.
+The 2 `npm` lines build the web page, which becomes part of the program. If `axon` isn't found afterwards, add `~/.local/bin` to your `PATH`.
 
-For local bearer-token operation, no manual env values are required. `setup init`
-defaults to loopback MCP HTTP, writes `AXON_AUTH_MODE=bearer`, and generates
-`AXON_HTTP_TOKEN`.
+If you change Axon often, use `./scripts/axon` in place of `axon`. It builds first when something changed.
 
-Optional features need their own credentials:
-
-| Feature | Required outside Axon |
-|---------|-----------------------|
-| LLM features (`ask`, `evaluate`, `suggest`, LLM fallback extract, research synthesis) | Gemini CLI authenticated under `~/.gemini`. |
-| Web search / research | `TAVILY_API_KEY`. |
-| GitHub ingest with higher rate limits | `GITHUB_TOKEN`. |
-| Reddit ingest | `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET`. |
-| OAuth MCP auth | `AXON_PUBLIC_URL`, `AXON_GOOGLE_CLIENT_ID`, `AXON_GOOGLE_CLIENT_SECRET`, and `AXON_AUTH_ADMIN_EMAIL`. |
-
-## 3. Inspect configuration
+## 3. Make the settings
 
 ```bash
-./scripts/axon config path
-./scripts/axon config list
+axon setup init
 ```
 
-The main generated files are:
+This makes `~/.axon` with `config.toml`, `.env` and the files for Docker. You can run it again at any time. It fills in what is missing and keeps what you have.
 
-- `~/.axon/.env` for URLs, secrets, auth, Docker interpolation, and runtime bootstrap values.
-- `~/.axon/config.toml` for non-secret tuning.
+For use on your own machine there is nothing to fill in. Axon listens only there, and makes its own token, `AXON_HTTP_TOKEN`.
 
-To expose Axon to external clients, run `axon serve` and point those clients at
-the first-party REST routes or MCP-over-HTTP endpoint. The bundled CLI runs
-commands in-process and no longer uses generic `AXON_SERVER_URL` forwarding.
+Some things need an account or a key of their own, in `~/.axon/.env`:
 
-See [CONFIG.md](configuration.md) for the full variable reference.
+| For | You need |
+|---|---|
+| Answers and summaries (`ask`, `research`, `evaluate`, `suggest`) | Gemini CLI, signed in. Or [another AI](configuration.md#llm-runtime) |
+| Searching the web | `AXON_SEARXNG_URL` or `TAVILY_API_KEY` |
+| Many or private GitHub repositories | `GITHUB_TOKEN` |
+| Reddit | `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` |
+| Signing in with Google | `AXON_PUBLIC_URL`, `AXON_GOOGLE_CLIENT_ID`, `AXON_GOOGLE_CLIENT_SECRET` and `AXON_AUTH_ADMIN_EMAIL` |
 
-## 4. Start the stack
+To see what is set and where:
 
 ```bash
-./scripts/axon compose up
+axon config path
+axon config list
 ```
 
-This pulls images, starts the Docker stack from `~/.axon/compose` with
-`docker compose up -d`, then follows compose logs. Press Ctrl-C when you are
-done watching startup; the services keep running.
-
-## 5. Run axon
+## 4. Start everything
 
 ```bash
-./scripts/axon scrape https://example.com --wait true
+axon compose up
 ```
 
-Axon uses SQLite-backed jobs and in-process workers. Qdrant and TEI are the only external services needed.
+This downloads and starts Qdrant, TEI, Chrome and Axon itself in Docker, and then shows their messages. Press Ctrl+C when you have seen enough. They keep running. `axon compose down` stops them.
 
-## 6. Verify
+The first start takes a while, because TEI downloads its model.
+
+`axon setup` does steps 3 and 4 in one go and checks the result.
+
+Docker is good for trying Axon out. On a server, run Axon itself [with systemd](../../deploy/systemd/README.md) and leave only the helper programs in Docker.
+
+## 5. Check and try it
 
 ```bash
-# Check prerequisites, auth config, and service readiness
-./scripts/axon preflight
-
-# Check service connectivity diagnostics
-./scripts/axon doctor
-
-# Test a scrape
-./scripts/axon scrape https://example.com --wait true
-
-# Run TEI prewarm + crawl/ask proof
-./scripts/axon smoke
-
-# Check the web panel
-# Open http://localhost:8001
+axon preflight
+axon doctor
+axon scrape https://example.com --wait true
+axon smoke
 ```
 
-## Job runtime
+`preflight` checks what this machine needs, `doctor` whether the helper programs answer, and `smoke` reads a test page and asks a question about it. The web page is at `http://localhost:8001`.
 
-Axon uses SQLite for job storage and runs workers in-process. Qdrant and TEI are required for embeddings.
+Next, try the [quickstart](quickstart.md), or [connect your AI apps](../reference/mcp/connect.md).
 
-## Docker deployment
+## When something doesn't work
 
-For production or containerized deployment:
+### A program can't be reached
 
-```bash
-./scripts/axon setup       # init + compose up + preflight
-./scripts/axon compose up    # start services
-./scripts/axon compose down  # stop services
-```
+- See whether everything runs: `docker ps`.
+- Check the addresses in `~/.axon/.env`.
 
-See [mcp/DEPLOY.md](../reference/mcp/deploy.md) for detailed Docker deployment patterns.
+### The build can't download something
 
-## Troubleshooting
+Axon's parts come from crates.io. Check your connection and try `cargo fetch`.
 
-### "doctor" reports service unreachable
+### TEI stops right away
 
-- Confirm infrastructure is running: `docker compose --env-file ~/.axon/.env -f docker-compose.prod.yaml ps`
-- Check that `~/.axon/.env` has the expected service URLs and token values
-- For local dev, Qdrant URLs auto-normalize to localhost ports
+- It needs an NVIDIA graphics card with its driver. `nvidia-smi` shows whether the card is found.
+- Without one, set `TEI_URL` to a TEI on another machine, or to one that runs on the processor.
+- It may still be downloading its model, or have failed to. See its messages: `docker compose --env-file ~/.axon/.env -f docker-compose.prod.yaml logs axon-tei`
 
-### Build fails fetching crates
+### The web page doesn't open
 
-`spider`/`spider_agent` come from crates.io; `lab-auth` is vendored locally via
-`[patch]` → `vendor/lab-auth` (no network needed for it). A fresh checkout builds
-without any local-path setup. If a build fails fetching crates, run `cargo fetch`
-and confirm crates.io connectivity.
-
-### TEI container exits immediately
-
-- TEI requires a GPU with NVIDIA drivers for the default image
-- CPU-only hosts: override the TEI image/settings or point `TEI_URL` at an external CPU endpoint
-- Check model download: `docker compose --env-file ~/.axon/.env -f docker-compose.prod.yaml logs axon-tei`
-
-### Web panel shows "connection refused"
-
-- Verify `axon serve` or the Compose `axon` service is running
-- Check port 8001 is not in use: `lsof -i :8001`
+- Is Axon running? Look for `axon` in `docker ps`. If you don't run it in Docker, start `axon serve`.
+- Is another program using port 8001? `lsof -i :8001` tells you.

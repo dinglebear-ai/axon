@@ -1,31 +1,23 @@
 ---
-title: "Session Sources"
+title: "AI sessions"
 created: 2026-07-15
-updated: 2026-09-29
+updated: 2027-01-02
 ---
 
-# Session Sources
+# AI sessions
 
-Last reviewed: 2026-09-29
-
-Claude, Codex, and Gemini CLI transcripts are inputs to the unified source
-pipeline. Use `axon sessions` for existing local provider roots or an explicit
-`session:<provider>:<path>` selector for one file/directory.
+Axon can read your past sessions with Claude, Codex and Gemini CLI, so that you can look up what was decided, and why.
 
 ```bash
-axon sessions --codex --wait true
+axon sessions --wait true                             # all 3
+axon sessions --codex --wait true                     # only Codex
 axon sessions --claude --codex --project axon --wait true
 ```
 
-The adapter validates the executing host's provider roots, discovers changed
-transcripts, and emits redacted semantic text. Shared services prepare, embed,
-and publish it under the same source job. Partial inventories must not delete
-unseen items. Item limits do not establish a per-file byte cap.
+`--project` picks sessions of one project.
 
-Public metadata uses opaque identities and an allowlist, not raw local paths
-or an assumed Git enrichment record. The distinction matters when using prior
-sessions to recover decisions, implementation context, or project evidence.
+- Axon reads the files on the machine where it runs.
+- Passwords and keys are removed from the text before it is stored, and the paths on your disk are not shown in results. Still, look at what is in your sessions before you let others search them.
+- A session you deleted stays searchable if Axon could only see part of the list.
 
-Use [Sessions Ingest](ingest/sessions.md) for formats, limits, privacy, remote
-submission, and troubleshooting; the [sessions action](../reference/actions/sessions.md)
-for CLI flags; and [jobs](../reference/runtime/jobs.md) to follow queued work.
+More: [folders, limits and problems](ingest/sessions.md), [all options](../reference/actions/sessions.md), and [following a job](../reference/runtime/jobs.md).

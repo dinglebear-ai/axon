@@ -1,192 +1,132 @@
-# Axon Incus deployment — host TEI, nested Chrome/qdrant, optional native axon
+# Run Axon in an Incus container
 
-The Incus host owns GPU-backed TEI. One Incus system container
-(`axon-container-profile`) runs:
+[Incus](https://linuxcontainers.org/incus/) runs small Linux systems next to each other on one machine. `bootstrap.sh` sets one up for Axon:
 
-- **Chrome and optional bundled qdrant as nested Docker containers**, using
-  `docker-compose.prod.yaml`;
-- **TEI externally on the Incus host by default**, reached through
-  `AXON_EXTERNAL_TEI_URL`; nested GPU TEI requires the explicit
-  `AXON_INCUS_TEI_MODE=bundled` override; and
-- **the axon binary deployed atomically into Incus**, with
-  `axon-native.service` disabled by default. Devhost's host service owns the
-  shared SQLite queue. Set `AXON_INCUS_RUN_SERVER=true` only when the guest
-  uses an Incus-exclusive database that host processes never open.
+- **Chrome**, and Qdrant if you like, run in Docker inside the container.
+- **TEI** runs outside, on the machine itself, because it needs the graphics card.
+- **Axon** is copied into the container, but its server there is **off** until you turn it on.
 
-The container base is Ubuntu 26.04, matching devhost's glibc baseline. This is
-intentional: host-built Axon binaries can be deployed directly into the native
-service, rather than maintaining a second binary built against an older guest
-glibc.
+If you don't know Incus, [systemd](../systemd/README.md) is easier.
 
-`bootstrap.sh` refuses to deploy to any other guest base. It deploys the
-host's validated `target/release-fast/axon` artifact atomically by default; set
-`AXON_INCUS_BINARY` only when deliberately selecting another already-built
-host artifact. It does not build Axon inside the guest.
+## Before you start
 
-See `docs/superpowers/plans/2026-07-07-incus-zabbly-upgrade.md` for the
-(retained, harmless) Incus 6.3+/Zabbly upgrade this deployment builds on, and
-`axon_rust-4m749` (beads epic) for the full architecture history — including
-the same-day pivot to native Incus OCI containers and revert back to nested
-Docker for qdrant/chrome. TEI now runs on the Incus host, avoiding the nested
-NVIDIA cgroup boundary entirely. The earlier nested-GPU diagnostic trail is
-retained in bead `axon_rust-4m749.2` for installations that explicitly opt in
-to `AXON_INCUS_TEI_MODE=bundled`.
+- **Ubuntu 26.04 on the machine itself.** The container has the same version, so that an Axon you build outside also runs inside. The script stops if they don't fit.
+- An Axon program, built with `cargo build --profile release-fast --bin axon`. Another one goes in `AXON_INCUS_BINARY`.
+- The address of TEI, and of Qdrant if you already have one.
 
-## Why axon is native, not nested-Docker
+**Change `profile.yaml` first.** It names 2 folders in the home of a certain user. Put your own there:
 
-Confirmed in production 2026-07-08 (bead `axon_rust-4m749.3`): a
-containerized axon reaching qdrant/tei/chrome over the nested "jakenet"
-bridge works fine, but publishing axon's *own* port back out to the host (for
-SWAG/Cloudflare to reach) requires an extra Docker port-proxy NAT hop —
-docker-proxy accepted external TCP connections and forwarded bytes to the
-container, but the connection was reset mid-relay, specifically for axon
-(qdrant/tei/chrome's identical docker-proxy-published ports worked
-correctly the entire time, ruling out a general nested-networking bug).
-Running axon as a native binary via systemd sidesteps that hop entirely.
-`bootstrap.sh` atomically installs a validated host-built binary and refreshes
-`axon-native.service`, but leaves the service disabled unless explicitly
-enabled. SQLite WAL files cannot coordinate a queue safely across an Incus bind
-mount: host and guest can retain different WAL inode generations. Devhost
-therefore runs Axon's server and TEI on the host. Chrome remains
-inside Incus and is exposed through loopback proxy devices.
+| On your machine | In the container | What it is for |
+|---|---|---|
+| `~/.axon-incus` | `/mnt/axon-data` | Axon's data and settings |
+| `~/.axon-incus-gemini` | `/mnt/axon-gemini`, read-only | Where Gemini CLI is signed in |
 
-## Migrating a legacy guest to Ubuntu 26.04
+## Set it up
 
-`bootstrap.sh` intentionally stops before deployment if the existing instance
-is not `ubuntu:26.04`; changing a launch image cannot change an existing
-Incus rootfs. Do not delete the legacy instance in place: its isolated idmap
-and any manually created proxy device are instance-specific.
+With your own Qdrant:
 
-From the repository root, snapshot and retain the old guest, then let the
-bootstrap create a new instance with the original name and profile:
+```bash
+AXON_EXTERNAL_QDRANT_URL=http://198.51.100.5:53333 \
+AXON_EXTERNAL_TEI_URL=http://198.51.100.5:52000 \
+  deploy/incus/bootstrap.sh external-qdrant
+```
+
+With Qdrant in the container:
+
+```bash
+AXON_EXTERNAL_TEI_URL=http://198.51.100.5:52000 \
+  deploy/incus/bootstrap.sh bundled-qdrant
+```
+
+You can run it again at any time, for example to bring in a new Axon. It keeps a profile that is already there, so changes to `profile.yaml` don't reach it by themselves. To load them:
+
+```bash
+incus profile edit axon-container-profile < deploy/incus/profile.yaml
+```
+
+`install-boot-service.sh` runs the script each time the machine starts.
+
+## Turn on Axon's server
+
+```bash
+AXON_INCUS_RUN_SERVER=true
+```
+
+Add this in front of `bootstrap.sh`, **but only if no Axon outside the container uses the same data.** 2 programs on both sides of the container can damage the jobs database. If you want the server outside, leave this off and use the container only for Chrome and Qdrant.
+
+To reach the server from outside, also set an address:
+
+```bash
+AXON_INCUS_PUBLISH_LISTEN=198.51.100.4:40090
+```
+
+**Use one certain address, never `0.0.0.0`**, or everybody on your network can reach it. Set it each time you run the script. If you make the container anew without it, Axon can't be reached.
+
+Chrome is always open on the machine itself, on `127.0.0.1:6000` and `127.0.0.1:9222`.
+
+## All options
+
+| Setting | Default | What it does |
+|---|---|---|
+| `AXON_EXTERNAL_QDRANT_URL` | none | Your Qdrant. Needed for `external-qdrant` |
+| `AXON_EXTERNAL_TEI_URL` | none | Your TEI. Needed unless TEI is in the container |
+| `AXON_INCUS_CONTAINER` | `axon` | Name of the container |
+| `AXON_INCUS_BINARY` | `target/release-fast/axon` | The Axon to copy |
+| `AXON_INCUS_RUN_SERVER` | `false` | Run Axon's server in the container |
+| `AXON_INCUS_PUBLISH_LISTEN` | none | Address and port to reach it |
+| `AXON_INCUS_TEI_MODE` | `external` | `bundled` runs TEI in the container |
+| `AXON_INCUS_READINESS_TIMEOUT_SECS` | `360` | How long to wait for everything to start |
+
+## Where your data is
+
+In `~/.axon-incus`, **not** in `~/.axon`. An `axon` command that you run outside the container uses `~/.axon` and doesn't see it. This is on purpose: Linux doesn't let the container write files as your own user.
+
+If something looks empty or old, first check which folder you are looking at.
+
+The container has users of its own. User 1000 in it has another number outside, and a new container gets a new number. So after you make the container anew, give it the folders again:
+
+```bash
+incus config get axon volatile.idmap.current    # shows the number that belongs to 0
+```
+
+Add 1000 to that number, and `chown -R` both folders to the result. Check that Axon can write before you go on.
+
+## When something doesn't work
+
+```bash
+incus exec axon -- axon doctor
+incus exec axon -- systemctl status axon-native
+incus exec axon -- journalctl -u axon-native -f
+```
+
+## Move from an older container
+
+If your container isn't Ubuntu 26.04, the script stops. Keep the old one until the new one works:
 
 ```bash
 container="${AXON_INCUS_CONTAINER:-axon}"
 retired="${container}-legacy-$(date +%Y%m%d)"
 
-# Preserve rollback state and record any instance-local devices, especially
-# mcp-publish. The profile owns axon-data and axon-gemini mounts.
+# save it, and write down its devices
 incus snapshot create "$container" pre-ubuntu-26-04
 incus config show "$container" --expanded > "${container}-legacy-expanded.yaml"
 incus config device show "$container" > "${container}-legacy-devices.yaml"
 incus stop "$container"
 incus rename "$container" "$retired"
 
-# Use the same explicit listener value if the recorded mcp-publish device had
-# one. Do not publish 0.0.0.0.
-AXON_INCUS_PUBLISH_LISTEN="198.51.100.4:40090" \
-  AXON_EXTERNAL_QDRANT_URL=http://198.51.100.5:53333 \
-    deploy/incus/bootstrap.sh external-qdrant
+# make the new one. Use the same address as before
+AXON_INCUS_PUBLISH_LISTEN=198.51.100.4:40090 \
+AXON_INCUS_RUN_SERVER=true \
+AXON_EXTERNAL_QDRANT_URL=http://198.51.100.5:53333 \
+AXON_EXTERNAL_TEI_URL=http://198.51.100.5:52000 \
+  deploy/incus/bootstrap.sh external-qdrant
 ```
 
-The committed profile recreates the dedicated `/mnt/axon-data` and read-only
-`/mnt/axon-gemini` mounts. The bootstrap reads the live `axon-data` device
-path from the profile, so a retained deployment may mount the same data at a
-different absolute guest path. Because `security.idmap.isolated` allocates a
-new host mapping, restore the mounted directories' ownership for the new
-container's UID/GID 1000 before treating the deployment as healthy. Read the
-new mapping from `volatile.idmap.current`—never reuse the retired instance's
-host IDs—then `chown` the two host directories to the mapped IDs. Verify
-write access at the live mount path before proceeding.
+Then give it the folders, as above. Delete the old container only when the new one has run well for a while. Until then, it is your way back.
 
-Keep `$retired` stopped until the new container has passed bootstrap and its
-health checks. The retained snapshot and instance are the rollback path; only
-delete them after the new deployment has been observed stable.
+## TEI in the container
 
-## Profile
-
-`profile.yaml` in this directory is the source of truth for a fresh
-deployment. Existing profiles are intentionally not overwritten by the
-bootstrap; it reads their live `axon-data` device path before installing the
-native service. When that device already exposes the host env file at the
-native path, the bootstrap detects the shared source and does not copy the
-file onto itself. To apply the committed profile fresh:
-
-```bash
-incus profile create axon-container-profile
-incus profile edit axon-container-profile < deploy/incus/profile.yaml
-```
-
-Key config, and why:
-
-- `limits.memory: 24GiB` (hard) — retains headroom for the optional bundled
-  qdrant and bundled-TEI modes. Devhost's normal external-qdrant/external-TEI
-  deployment uses materially less memory, but the conservative cap keeps the
-  explicit bundled modes available without silently changing the profile.
-- `nvidia.runtime: "true"` + `nvidia.driver.capabilities: all` retain the
-  GPU path only for the explicit `AXON_INCUS_TEI_MODE=bundled` fallback. The
-  normal deployment keeps TEI on the Incus host and skips nested NVIDIA setup.
-- `security.nesting: "true"`, `security.privileged: "false"`,
-  `security.syscalls.intercept.{mknod,setxattr}: "true"` — required for the
-  nested Docker Engine to function inside an unprivileged Incus container.
-- `security.idmap.isolated: "true"` — per-container isolated UID/GID range,
-  not a privileged or shared idmap. Container UID 1000 (what axon's Docker
-  images run as) maps to a host UID that's stable per-container-instance but
-  **not guaranteed identical across a fresh container recreate** — always
-  read it back via `incus config get <name> volatile.idmap.current` after
-  creating a container, never hardcode the number.
-- `gpu` device (bare, no extra options) — whole-GPU passthrough to the outer
-  container.
-
-## Storage
-
-`~/.axon` (the real host appdata root used by today's bare-host / local-dev
-deployment) is **NOT** shared directly with this Incus container. A real
-attempt to `raw.idmap` the container's UID 1000 onto the real host UID 1000
-(jmagar) fails: `/etc/subuid` deliberately excludes real system UIDs like
-1000 from root's delegation range (`newuidmap: uid range [1000-1001) ->
-[1000-1001) not allowed` — intentional Linux security policy, not a bug to
-work around).
-
-The resolution: two **separate**, dedicated host directories, chowned to
-whatever host UID the container's isolated idmap currently shifts container
-UID 1000 to:
-
-| Host path | Container path | Purpose |
-|---|---|---|
-| `~/.axon-incus` | `/mnt/axon-data` | jobs.db, config.toml, .env, optional bundled qdrant/TEI data, artifacts, logs, screenshots — everything the guest expects under `${AXON_HOME}` |
-| `~/.axon-incus-gemini` | `/mnt/axon-gemini` (read-only) | Gemini CLI auth (`oauth_creds.json`, `gemini-credentials.json`, etc.) |
-
-**This is a deliberate, permanent fork from `~/.axon`, not a temporary
-workaround.** Host-native CLI commands (`axon doctor`, `axon stats` run
-directly on the bare host, outside any Incus instance) will **not** see this
-deployment's data, and vice versa. If you're debugging and see stale/empty
-results, check which tree you're actually looking at before assuming
-something is broken.
-
-Both paths live under `/home/jmagar` (ZFS dataset `rpool/USERDATA/home_hon64g`),
-so they're automatically covered by whatever snapshot/replication policy
-already covers this host's home dataset — no new backup-side configuration
-needed.
-
-### Verified 2026-07-07 (real command output, not description)
-
-- Mount visibility: `incus exec axon-bootstrap-temp -- ls -la /mnt/axon-data
-  /mnt/axon-gemini` shows all files/dirs correctly owned by UID 1000 *as seen
-  from inside the container* (idmap-shifted; the same files show as UID
-  `1066536` from the host side).
-- UID 1000 read/write: `docker run --rm --user 1000:1000 -v
-  /mnt/axon-data:/data alpine sh -c 'touch /data/test.txt'` succeeds; the
-  resulting file lands on the host owned by `1066536:1066536`, not root.
-- Adversarial path-traversal test: `docker run --rm --user 1000:1000 -v
-  /mnt/axon-data:/data alpine sh -c 'touch /data/../escape.txt'` →
-  `Permission denied` (the bind mount is its own boundary; `..` doesn't
-  escape it).
-- Adversarial outer-container test: attempting to `touch
-  /home/jmagar/escape-test.txt` from inside the outer Incus container (as
-  root) → `No such file or directory` — the outer container's rootfs simply
-  has no visibility into the host filesystem outside its declared disk
-  devices at all.
-
-### Bundled TEI only — nvidia-procfs device
-
-A third device, `nvidia-procfs` (bind-mounting
-`/proc/driver/nvidia/gpus/<pci-address>` from host to the same path in the
-container), is required for nested-Docker GPU passthrough specifically — and
-does **not** reliably survive a container stop/start cycle. If nested Docker
-GPU access breaks after a restart with `nvidia-container-cli: mount error:
-stat failed: /proc/driver/nvidia/gpus/...: no such file or directory`,
-remove and re-add this device:
+This is only for `AXON_INCUS_TEI_MODE=bundled`. Docker in the container then needs the graphics card, and the script sets that up each time it runs. If TEI doesn't find the card after a restart (`nvidia-container-cli: mount error`), run the script again, or renew the device yourself:
 
 ```bash
 incus config device remove <container> nvidia-procfs
@@ -195,34 +135,10 @@ incus config device add <container> nvidia-procfs disk \
   path=/proc/driver/nvidia/gpus/0000:03:00.0
 ```
 
-This boot-time step runs only when `AXON_INCUS_TEI_MODE=bundled`; external
-host TEI skips it entirely.
+Put in the address of your own card, and in `AXON_GPU_PCI_ADDRESS` for the script.
 
-### Bundled TEI only — nvidia-container-toolkit inside the container
+## Why it is built this way
 
-The nested Docker Engine needs its own `nvidia-container-toolkit` + CDI
-registration to expose the GPU to `docker run --gpus all` — the outer
-`nvidia.runtime` profile setting only gives the *outer* container GPU
-visibility (`nvidia-smi` works directly in it), not the nested Docker Engine
-automatically. Confirmed missing from a from-scratch container build
-2026-07-08: `docker run --gpus all ...` failed with `failed to discover GPU
-vendor from CDI: no known GPU vendor found` even though the outer
-container's own `nvidia-smi` worked fine. A prior working deployment had this
-installed by hand outside any script; that state does not survive a
-container recreate. `bootstrap.sh` now installs it and regenerates the CDI
-spec on every run (the spec embeds nvidia-procfs device paths, which also
-don't survive a restart — see above).
-
-### Optional — exposing axon's port to the host
-
-When `AXON_INCUS_RUN_SERVER=true`, `bootstrap.sh` manages an Incus `proxy`
-device (`mcp-publish`) that forwards
-a host-side address to axon's `127.0.0.1:8001` inside the container, when
-`AXON_INCUS_PUBLISH_LISTEN` is set (e.g. `198.51.100.4:40090`, devhost's
-Tailscale IP — matching what SWAG's `axon.subdomain.conf` proxies to).
-**Scope this to a specific interface address, never `0.0.0.0`** — the point
-is to expose axon only on the address the reverse proxy actually reaches,
-not every interface on the shared host. This device does not survive a
-container recreate; losing it (recreating the container without setting the
-env var again) is exactly what took `axon.example.internal` down with a 502 after a
-2026-07-08 redeploy — SWAG had nothing left to reach.
+- **Axon doesn't run in Docker in the container.** When it did, connections from outside broke off on the way through Docker's port forwarding. Started directly, it works.
+- **The container isn't privileged, and has users of its own** (`security.privileged: "false"`, `security.idmap.isolated: "true"`), so a break-in there doesn't make anyone root on your machine. `security.nesting` and the `syscalls.intercept` settings let Docker run in it.
+- **24 GiB of memory** is enough for Qdrant and TEI in the container. Without them, it needs far less.

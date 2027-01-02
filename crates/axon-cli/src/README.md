@@ -9,7 +9,7 @@ CLI command routing and command handlers for the `axon` binary.
 - Provide shared command helpers for URL parsing, job control, and status output.
 
 ## Responsibilities
-- Command entrypoint modules under `commands/` (full command surface is documented in the repository [README Commands table](../../../README.md#commands)).
+- Command entrypoint modules under `commands/` (full command surface is documented in the repository [README command list](../../../README.md#all-commands)).
 - Subcommand lifecycle actions for async jobs (`status`, `cancel`, `errors`, `list`, `cleanup`, `clear`, `recover`, `worker`) where applicable.
 - Shared parsing and command wiring helpers in `commands/common.rs` and `commands/job_contracts.rs`.
 

@@ -6,93 +6,82 @@ Axon reads web pages, whole sites, code, packages, videos and your AI chats, and
 
 Version: 7.5.11
 
-Every source — a web page, a site, a local checkout, a Git repo, a package, a
-Reddit subreddit, a YouTube transcript, or an AI session export — enters
-through one unified pipeline backed by SQLite, Qdrant, Hugging Face TEI, and
-Chrome/CDP.
+It runs on your own hardware. You can use it from the command line, from AI apps such as Claude and Codex, from a web page, or from your own scripts.
 
-Axon runs as a **native binary under systemd**: an Incus system container is the
-preferred deployment, bare-metal systemd is a supported alternative. The
-infrastructure it depends on (Qdrant, TEI, Chrome) typically runs as containers
-or on external hosts; Axon reaches them by URL.
+## What you can do with it
 
-## The unified source pipeline
+- **Give it something to read.** One command takes a web page, a documentation site, a Git repository, a package, a subreddit, a YouTube video, a folder on your disk or your past AI sessions.
+- **Ask about it.** `axon ask` finds the right passages and lets an AI write an answer, with the sources next to it.
+- **Search it.** `axon query` shows you the passages themselves, found by meaning and by exact words.
+- **Keep it fresh.** Axon can check a source every day and read only what changed.
+- **Look things up on the web.** Search, read several pages and get a summary.
+- **Use it in your AI app.** Axon is an MCP server, a program that gives an AI app new tools, so Claude or Codex can read and search for you.
+- **Remember things.** Save facts and decisions, and find them again later.
 
-All source acquisition, refresh, watch, indexing, graph extraction, embedding,
-publishing, and cleanup flow through one pipeline. CLI, MCP, and REST are thin
-transport projections over the same `SourceRequest` DTO.
+## Contents
 
-```text
-SourceRequest
-  → resolve and route (`axon-route`)
-  → acquire (`axon-adapters`)
-  → ledger generation + manifest (`axon-ledger`)
-  → normalize / parse / prepare (`axon-document`, `axon-parse`, `axon-extract`)
-  → embed (`axon-embedding`)
-  → publish / query (`axon-vectors`, `axon-retrieval`)
-  → graph + cleanup debt (`axon-graph`, `axon-prune`)
+- [What you need](#what-you-need)
+- [Install it](#install-it)
+- [Quick start](#quick-start)
+- [What it can read](#sources-and-scopes)
+- [Ask and search](#retrieval-and-analysis)
+- [Use it in your AI app](#mcp)
+- [Jobs, schedules and deleting](#jobs-watches-and-cleanup)
+- [Memory](#memory)
+- [Settings](#configuration-home-and-setup)
+- [Run it as a server](#deploy)
+- [Web page and REST API](#http-api-and-surfaces)
+- [When something doesn't work](#troubleshooting)
+- [How Axon works](#the-unified-source-pipeline)
+- [Work on Axon](#development)
+- [More documentation](#documentation)
+- [License](#license)
+
+## What you need
+
+- **A Linux or Windows machine** (x86_64).
+- **3 helper programs**, which Axon starts for you in Docker or finds at an address you give it:
+  - **Qdrant** stores what Axon read, so that it can be found again.
+  - **TEI** (Text Embeddings Inference) turns text into numbers that can be compared by meaning. It is fast on an NVIDIA graphics card. Axon is tested with an RTX 4070.
+  - **Chrome** opens pages that need JavaScript.
+- **An AI to write answers.** Gemini CLI is the default. Codex, or any service that works like OpenAI's, is fine too. You need this only for commands that write text, such as `ask` and `research`.
+
+Axon keeps its own data in SQLite and needs no other database.
+
+## Install it
+
+### Let your AI app help
+
+```bash
+npx skills add dinglebear-ai/axon --skill install-axon
 ```
 
-One durable `job_id` crosses every stage — logs, events, ledger rows, graph
-updates, artifacts, vector payloads, and status all share it. There is no
-per-source-family pipeline and no per-family job store.
+Start a new chat and type `$install-axon`. It walks you through installing, running, signing in and connecting your AI apps.
 
-The design contract packet that produced this runtime lives in
-[`docs/pipeline-unification/`](docs/pipeline-unification/README.md); treat it as
-the historical design record, not as future work — the clean break is
-implemented.
+### Build it yourself
 
-## Deployment contract
+**This is the way to install Axon today.** There are no signed downloads yet, and the installer refuses a download it can't check. You need Rust (the version is in `rust-toolchain.toml`), Node.js 24 or newer, and Docker with Compose.
 
-**Supported ways to run the axon binary:**
+```bash
+git clone https://github.com/dinglebear-ai/axon.git
+cd axon
+npm --prefix apps/web ci
+npm --prefix apps/web run build
+cargo build --release --bin axon
+install -D -m 0755 target/release/axon ~/.local/bin/axon
+axon setup
+```
 
-- **Incus system container (preferred).** `deploy/incus/bootstrap.sh` brings up
-  one Incus system container that runs axon native under a systemd unit
-  (`axon-native.service`) and Qdrant/TEI/Chrome as nested containers, with GPU
-  passthrough. See [`deploy/incus/README.md`](deploy/incus/README.md) for the
-  profile, storage, and GPU details.
-- **Bare-metal systemd (supported).** Install the binary, drop in
-  [`deploy/systemd/axon.service`](deploy/systemd/axon.service), enable it. See
-  [`deploy/systemd/README.md`](deploy/systemd/README.md) for the walkthrough.
+The 2 `npm` lines build the web page that goes into the program. `axon setup` makes the settings, starts the helper programs and Axon itself in Docker, and checks that they answer. After that, Axon is running on port 8001. [Getting started](docs/guides/getting-started.md) explains each step.
 
-Both paths run `/usr/local/bin/axon serve`, which hosts the HTTP API (`/v1/*`),
-MCP-over-HTTP (`/mcp`), the web control panel, and the in-process worker runtime
-in one process on `127.0.0.1:8001` by default.
+### Signed downloads, once they exist
 
-**Not supported as an axon deployment path:** running the axon binary itself in
-a Docker container as the production deployment. (Container images are still
-published to GHCR for users who want them, and `docker-compose.prod.yaml`
-remains the canonical reference for infra image versions and ports — but the
-supported production deployments are the two above.)
+To be safe, the installer only accepts a download that is signed with Axon's own key. That key doesn't exist yet: releases through `v7.2.23` do not include signatures, and neither do the ones after it. A future release will publish the key in `security/axon-release.minisign.pub` and its fingerprint in `SECURITY.md`. Never use a key that you found next to the download.
 
-**Not supported at all:** Postgres, Redis, RabbitMQ, AMQP, external worker
-services, Neo4j graph retrieval, or multiple competing `.env`/`config.toml`
-locations. Jobs are stored in SQLite and workers run in the same Tokio runtime
-as `axon serve`.
+<details>
+<summary>Linux, once the key is there</summary>
 
-**Target hardware:** local NVIDIA RTX 4070 with NVIDIA Container Toolkit (for
-TEI GPU throughput). Axon itself is CPU-only.
-
-## Install the binary
-
-The first-class guided path is `npx skills add dinglebear-ai/axon --skill install-axon` followed by `$install-axon`. It respects the release trust boundary below, drives `axon setup`, and guides deployment/auth/client verification.
-
-The installers fetch a release binary and delegate the rest to `axon setup`.
-Deployment (Incus or systemd) is a separate step above.
-
-### Linux
-
-Prerequisites: Linux x86_64, `curl`, `sha256sum`, `minisign`, `install`, and (for GPU
-synthesis or a configured OpenAI-compatible endpoint) the relevant credentials.
-
-Release installation is fail-closed and is not yet available to the public:
-releases through `v7.2.23` do not include signatures, and no public release
-signing key has been provisioned. Build from reviewed source until a future
-release publishes the key fingerprint in `SECURITY.md` and the key itself at
-`security/axon-release.minisign.pub`. Do not substitute a key downloaded beside
-the release artifacts.
-
-After those two trust-anchor files exist, the authenticated flow will be:
+You need `curl`, `sha256sum`, `tar`, `install` and `minisign`, a program that checks signatures.
 
 ```bash
 curl -fLO https://github.com/dinglebear-ai/axon/releases/download/vX.Y.Z/install.sh
@@ -101,30 +90,27 @@ curl -fLO https://github.com/dinglebear-ai/axon/releases/download/vX.Y.Z/install
 sha256sum --check install.sh.sha256
 export AXON_UPDATE_MINISIGN_PUBKEY='<trusted release public key>'
 minisign -V -P "$AXON_UPDATE_MINISIGN_PUBKEY" -m install.sh -x install.sh.minisig
-AXON_VERSION=vX.Y.Z ./install.sh
+AXON_VERSION=vX.Y.Z sh ./install.sh
 ```
 
-The installer requires `AXON_UPDATE_MINISIGN_PUBKEY`, verifies the
-release's detached minisign signature and checksum, and installs `axon` to
-`~/.local/bin/axon`. Fetch a version-pinned installer from the reviewed release
-source instead of piping the mutable `main` branch directly to a shell.
+The installer checks the signature and the checksum of Axon and puts it in `~/.local/bin/axon`. Use a fixed version as shown. Don't pipe a script from `main` into your shell.
 
-```bash
-AXON_UPDATE_MINISIGN_PUBKEY='<trusted release public key>' AXON_INSTALL_DRY_RUN=1 ./install.sh
-AXON_UPDATE_MINISIGN_PUBKEY='<trusted release public key>' AXON_INSTALL_PREFIX=/opt/axon ./install.sh
-AXON_UPDATE_MINISIGN_PUBKEY='<trusted release public key>' AXON_VERSION=vX.Y.Z ./install.sh
-AXON_UPDATE_MINISIGN_PUBKEY='<trusted release public key>' AXON_INSTALL_SKIP_SETUP=1 ./install.sh
-AXON_INSTALL_METHOD=build ./install.sh    # local cargo build; no release download
-```
+These settings change what it does. Put them in front of `sh ./install.sh`:
 
-### Windows
+| Setting | What it does |
+|---|---|
+| `AXON_INSTALL_DRY_RUN=1` | Only shows what would happen |
+| `AXON_INSTALL_PREFIX=/opt/axon` | Installs somewhere else |
+| `AXON_VERSION=vX.Y.Z` | Installs this version |
+| `AXON_INSTALL_SKIP_SETUP=1` | Doesn't start `axon setup` afterwards |
+| `AXON_INSTALL_METHOD=build` | Builds from your copy of the source, without a download or a key |
 
-Prerequisites: Windows x86_64, PowerShell 5.1+ or PowerShell Core, `minisign`,
-and the provisioned key described above. Until that key is published, build
-from reviewed source instead of using the release installer.
+</details>
 
-Download the installer and integrity metadata from the versioned release,
-validate the checksum, inspect it locally, and then execute that pinned file:
+<details>
+<summary>Windows, once the key is there</summary>
+
+You need PowerShell 5.1 or newer and `minisign`. Get the installer of a fixed version, check it, look at it, and then run it:
 
 ```powershell
 Invoke-WebRequest 'https://github.com/dinglebear-ai/axon/releases/download/vX.Y.Z/install.ps1' -OutFile install.ps1
@@ -139,301 +125,109 @@ $env:AXON_UPDATE_MINISIGN_PUBKEY = $TrustedPublicKeyFile
 .\install.ps1
 ```
 
-Installs `axon.exe` to `%USERPROFILE%\.local\bin` and adds it to the user PATH.
-Controls: `AXON_INSTALL_DRY_RUN`, `AXON_INSTALL_PREFIX`, `AXON_VERSION`,
-`AXON_INSTALL_SKIP_SETUP`.
+It puts `axon.exe` in `%USERPROFILE%\.local\bin` and adds that folder to your PATH. `AXON_INSTALL_DRY_RUN`, `AXON_INSTALL_PREFIX`, `AXON_VERSION` and `AXON_INSTALL_SKIP_SETUP` work as on Linux.
 
-### Claude Code plugin
-
-```bash
-claude plugin install <path-to-this-repo>
-```
-
-The plugin ships no binary and registers no automatic hooks. Install `axon`
-first, then invoke `axon setup plugin-hook` explicitly for a probe-only
-`/readyz` check. Provisioning uses `axon setup` or `axon compose up` on the host.
-
-## Deploy
-
-### Incus (preferred)
-
-`deploy/incus/bootstrap.sh` is an idempotent 19-step bootstrap that: launches an
-`images:debian/bookworm` system container under `axon-container-profile`, applies
-GPU passthrough, builds axon from the repo's Dockerfile `runtime` stage, installs
-`axon-native.service`, brings up Qdrant/TEI/Chrome as nested containers, and
-optionally exposes axon's port to the host via an Incus `proxy` device. A host
-`axon-incus-bootstrap.service` unit re-runs it on host boot.
-
-```bash
-incus profile create axon-container-profile
-incus profile edit axon-container-profile < deploy/incus/profile.yaml
-AXON_EXTERNAL_QDRANT_URL=http://qdrant-host:53333 \
-AXON_ENV_FILE=/home/you/.axon/.env \
-./deploy/incus/bootstrap.sh
-```
-
-See [`deploy/incus/README.md`](deploy/incus/README.md) for the split-model
-rationale (axon native, infra nested), storage fork (`~/.axon-incus`), and the
-`nvidia-procfs` fragility note.
-
-### Bare-metal systemd
-
-```bash
-useradd --system --home /var/lib/axon --shell /usr/sbin/nologin axon
-install -d -o axon -g axon /var/lib/axon
-install -m 0755 axon /usr/local/bin/axon
-install -d /etc/axon && install -m 0600 your.env /etc/axon/axon.env
-install -m 0644 deploy/systemd/axon.service /etc/systemd/system/axon.service
-systemctl daemon-reload && systemctl enable --now axon
-```
-
-See [`deploy/systemd/README.md`](deploy/systemd/README.md) for the full
-walkthrough, hardening directives, and infra notes.
-
-## Configuration home and setup
-
-`~/.axon/` is the canonical home for persistent data on bare-metal (under Incus
-it's `/mnt/axon-data`, mapped from `~/.axon-incus` on the host). It is flat — no
-nested `axon/` subdirectory:
-
-```text
-~/.axon/
-├── .env              URLs, secrets, auth, runtime bootstrap
-├── config.toml       non-secret tuning (search, workers, chunking, providers)
-├── jobs.db           SQLite: unified jobs + source ledger + graph + memory
-├── output/           prepared docs, vectors, manifests
-├── logs/axon.log     rotated logs
-├── artifacts/        large/raw source outputs
-├── screenshots/      captured pages
-└── chrome-diagnostics/
-```
-
-`AXON_DATA_DIR` defaults to `~/.axon`. If you previously used
-`~/.local/share/axon`, axon does not auto-migrate — either `mv` it to
-`~/.axon` or set `AXON_DATA_DIR=~/.local/share/axon` to pin the old location.
-
-`axon setup init` creates `~/.axon`, `config.toml`, and `.env` idempotently,
-filling only missing runtime values and preserving secrets. Focused commands:
-
-```bash
-axon setup init        # create ~/.axon, config.toml, .env
-axon preflight         # check prerequisites, auth, service readiness
-axon doctor            # check Qdrant, TEI, LLM endpoint reachability
-axon smoke             # TEI prewarm + source/ask proof
-axon setup plugin-hook # probe-only SessionStart path (never deploys)
-```
-
-### Two-layer config
-
-| File | Purpose |
-|---|---|
-| `~/.axon/.env` | URLs, secrets, auth, runtime bootstrap values |
-| `~/.axon/config.toml` | non-secret tuning and behavior |
-
-Precedence: **CLI flags > env vars > `~/.axon/config.toml` > built-in defaults.**
-
-`.env` keeps endpoint URLs (`QDRANT_URL`, `TEI_URL`, `AXON_CHROME_REMOTE_URL`,
-`AXON_SEARXNG_URL`), secrets (`AXON_HTTP_TOKEN`, `TAVILY_API_KEY`,
-`GITHUB_TOKEN`, `GITLAB_TOKEN`, `GITEA_TOKEN`, Reddit credentials, `HF_TOKEN`,
-OAuth credentials), Docker/runtime bootstrap, and LLM runtime pointers. Optional
-ArtifactCandidate delivery uses the paired
-`AXON_ARTIFACT_CANDIDATE_DEPOT_URL` and
-`AXON_ARTIFACT_CANDIDATE_DEPOT_TOKEN` variables. Leave both absent to disable
-delivery; if either is present, both must be non-empty and valid or worker/server
-startup fails instead of falling back to a disabled sink.
-`config.toml` keeps search/ask tuning, worker and job limits, TEI client
-tuning, Qdrant batch sizing, chunking, and logging. See
-[`config.example.toml`](config.example.toml), [`.env.example`](.env.example),
-and [`docs/guides/configuration.md`](docs/guides/configuration.md) for the full
-surface.
+</details>
 
 ## Quick start
-
-For the full first-run walkthrough see
-[`docs/guides/quickstart.md`](docs/guides/quickstart.md) and
-[`docs/guides/getting-started.md`](docs/guides/getting-started.md). After deploy
-+ setup:
 
 ```bash
 axon doctor
 axon https://example.com --scope site --wait true
-axon query "provider cooling" --content-kind code
+axon query "example domain"
 axon ask "What did we index?"
 ```
 
-CLI and `axon mcp` (stdio) run actions in-process against Qdrant and TEI.
-`axon serve` exposes the same operations over HTTP for deployed instances.
+1. `axon doctor` checks that Axon reaches its helper programs.
+2. The second line reads a site. `--wait true` waits until it is done.
+3. `query` shows you the passages that fit.
+4. `ask` writes an answer with its sources.
 
-## Sources and scopes
+There is more in [the quickstart](docs/guides/quickstart.md).
 
-One command acquires any source; scope selects the acquisition strategy:
+<a id="sources-and-scopes"></a>
 
-```bash
-axon https://example.com/page          --scope page      # one page (default)
-axon https://example.com/docs          --scope site      # crawl a site
-axon /home/you/project                                    # local checkout
-axon github.com/owner/repo             --scope repo      # hosted git
-axon pypi.org/project/django                             # package registry
-axon reddit.com/r/rust                 --scope subreddit # Reddit
-```
+## What it can read
 
-Adapter families: `web`, `local`, `github`, `gitlab`, `gitea`/`git`, `crates`,
-`npm`, `pypi`, `docker`, `reddit`, `youtube`, `feed`, `sessions`,
-`cli_tool`, `mcp_tool`. Each emits `SourceDocument` through the same pipeline.
-Per-source walkthroughs live under [`docs/guides/`](docs/guides/):
-[web](docs/guides/web-crawls.md), [local](docs/guides/local-sources.md),
-[GitHub repos](docs/guides/github-repos.md),
-[package registries](docs/guides/package-registries.md),
-[sessions](docs/guides/sessions.md),
-[CLI tool sources](docs/guides/cli-tool-sources.md),
-[MCP tool sources](docs/guides/mcp-tool-sources.md).
-
-- **`axon <source>`** — canonical acquisition. `--scope page|site|docs|repo|package|subreddit`,
-  `--refresh if_stale|force|never`, `--watch disabled|ensure|enabled`,
-  `--no-embed`, `--wait true`.
-- **`axon scrape <url>`** — retained one-page projection: `scope=page`,
-  `embed=true`, `limits.max_pages=1`, clean content output, no site fanout.
-  Same pipeline as `axon <url> --scope page`.
-- **`axon map <url>`** — discover URLs on a site without scraping (`embed=false`).
-- **`axon sessions <export>`** — index Claude/Codex/Gemini session exports.
-
-Vertical extractors auto-route known URLs (GitHub, PyPI, npm, crates.io, Reddit,
-YouTube, …) to structured per-site extractors instead of generic HTML→markdown.
-Disable with `AXON_ENABLE_VERTICALS=false` or the `[crawl.verticals]` config
-section.
-
-## Jobs, watches, and cleanup
-
-**One durable job model** in SQLite owns lifecycle, attempts, stages, events,
-heartbeats, artifacts, and provider reservations. Source jobs keep one job id
-across resolve, acquire, prepare, embed, publish, graph, and cleanup. Job kinds:
-`source`, `extract`, `watch`, `map`, `research`, `ask`, `query`, `retrieve`,
-`memory`, `graph`, `prune`, `provider_probe`, `reset`.
+Give `axon` an address or a folder. `--scope` says how much to read:
 
 ```bash
-axon <source> --wait true        # foreground: enqueue, run workers, block to terminal
-axon <source>                    # detached: enqueue, return job id, exit
-axon jobs list                   # all jobs
-axon jobs get <job_id>           # status, stages, counts, errors
-axon jobs events <job_id>        # paged event log
-axon jobs stream                 # live event stream for consumers
-axon jobs cancel <job_id>
-axon jobs retry <job_id>
-axon jobs recover                # reclaim stale running jobs (admin)
-axon jobs cleanup                # remove old terminal jobs
-axon jobs worker                 # run a standalone worker process
+axon https://example.com/docs                             # a whole site
+axon https://example.com/page          --scope page      # one page
+axon /home/you/project                                   # a folder on your disk
+axon github.com/owner/repo             --scope repo      # a Git repository
+axon pypi.org/project/django           --scope page      # a package
+axon reddit.com/r/rust                 --scope subreddit # a subreddit
 ```
 
-**Detached work needs workers.** A source/extract/watch/retry call returns a
-job id when detached. A process must be running with workers for detached jobs
-to advance — that's `axon serve` (or `jobs worker`). Use `--wait true` for
-foreground completion.
+Axon knows web pages, local folders, GitHub, GitLab, Gitea and other Git servers, packages on crates.io, npm, PyPI and Docker Hub, Reddit, YouTube, feeds and AI sessions. For many well-known sites it picks out the useful parts and leaves the rest. To turn that off, set `AXON_ENABLE_VERTICALS=false`.
 
-**Watches** persist a canonical source request and schedule. Each due tick
-leases the watch, enqueues one `source` job, and records the run.
-
-```bash
-axon watch create <source> --every 1d
-axon watch list / get / status / update
-axon watch exec <id>        # run one tick now
-axon watch pause / resume / delete
-axon watch history <id>
-```
-
-**Cleanup is plan-first.** `axon-prune` owns it; cleanup debt in the source
-ledger records work that must be retried or reconciled.
-
-```bash
-axon prune plan <target>         # dry-run reviewable plan
-axon prune exec <plan_id> --confirm   # destructive execution
-axon reset plan                  # dry-run reset of local stores
-axon reset exec --confirm        # destructive reset
-```
-
-`axon migrate --from <old> --to <new>` is the one-time upgrade path that scrolls
-an unnamed-mode Qdrant collection and re-upserts it as named-mode (dense + BM42
-sparse) for hybrid RRF search.
-
-## Retrieval and analysis
-
-See [`docs/guides/ask-query-retrieve-search.md`](docs/guides/ask-query-retrieve-search.md)
-for how `ask`, `query`, `retrieve`, and `search` differ.
-
-| Command | Purpose |
+| Command | What it does |
 |---|---|
-| `axon query <text>` | Hybrid vector search (RRF over dense + BM42 sparse) |
-| `axon retrieve <url>` | Fetch a source's chunks/documents |
-| `axon ask <question>` | RAG: retrieve relevant context, then answer with LLM |
-| `axon chat <message>` | Direct LLM prompt (no retrieval) |
-| `axon summarize <url>...` | Summarize one or more sources |
-| `axon evaluate <question>` | RAG vs baseline with independent LLM judge |
-| `axon suggest [focus]` | Suggest sources to index next |
-| `axon train` | Collect human preference votes on RAG candidates |
-| `axon search <query>` | Web search (SearXNG/Tavily); `--auto-source` also indexes the results |
-| `axon research <query>` | Multi-source web research with LLM synthesis; `--auto-source` also indexes the results |
-| `axon extract <url>...` | LLM-powered structured extraction (+ lifecycle) |
-| `axon brand <url>` | Brand identity: colors, fonts, logos, favicon |
-| `axon diff <a> <b>` | What changed between two URLs |
-| `axon endpoints <url>` | Discover API endpoints from HTML/JS bundles |
-| `axon screenshot <url>` | Full-page screenshot |
+| `axon <source>` | Reads a source. Run it again to read what changed. `--max-pages` limits a site, and `--skip-embed` reads it without making it searchable |
+| `axon scrape <url>` | Reads exactly one page and shows its text |
+| `axon map <url>` | Lists the addresses on a site without reading the pages |
+| `axon sessions` | Reads your Claude, Codex and Gemini sessions |
 
-New Qdrant collections are created with named `dense` + `bm42` sparse vectors and
-queried with Reciprocal Rank Fusion. Legacy unnamed collections fall back to
-dense-only cosine; run `axon migrate` to upgrade, then point
-`server.default-collection` at the new collection. Tune via `[search]` and
-`[retrieval]` in `config.toml`.
+There is a guide for each: [web pages](docs/guides/web-crawls.md), [local folders](docs/guides/local-sources.md), [GitHub](docs/guides/github-repos.md), [packages](docs/guides/package-registries.md), [Reddit](docs/guides/ingest/reddit.md), [YouTube](docs/guides/ingest/youtube.md), [AI sessions](docs/guides/sessions.md), [command-line tools](docs/guides/cli-tool-sources.md) and [MCP tools](docs/guides/mcp-tool-sources.md).
 
-## Memory
+<a id="retrieval-and-analysis"></a>
 
-```bash
-axon memory remember "..."        # store a memory record
-axon memory list / search / show
-axon memory link <a> <b>          # relate / supersede
-axon memory supersede <old> <new>
-axon memory context               # recall relevant memories for a query
+## Ask and search
+
+| Command | What it does |
+|---|---|
+| `axon ask <question>` | Finds the right passages and writes an answer with sources |
+| `axon query <text>` | Shows the passages that fit best |
+| `axon retrieve <url>` | Shows what Axon stored from one source |
+| `axon search <query>` | Searches the web. `--auto-source` also reads the results |
+| `axon research <query>` | Searches the web, reads several pages and sums them up. `--auto-source` also keeps them |
+| `axon summarize <url>...` | Sums up one or more pages |
+| `axon extract <url>...` | Pulls certain facts out of pages, with an AI |
+| `axon chat <message>` | Asks the AI directly, without looking anything up |
+| `axon diff <a> <b>` | Shows what changed between 2 pages |
+| `axon brand <url>` | Finds the colors, fonts and logos of a site |
+| `axon endpoints <url>` | Finds the API addresses a site uses |
+| `axon screenshot <url>` | Takes a picture of a whole page |
+| `axon evaluate <question>` | Compares an answer with and without your sources, and lets an AI judge |
+| `axon suggest [focus]` | Suggests what to read next |
+| `axon train` | Asks you which of several results is better, to learn from it |
+
+[Ask, query, retrieve and search](docs/guides/ask-query-retrieve-search.md) says when to use which.
+
+`query` and `ask` look both for meaning and for exact words, and combine the two. A collection from a very old version has only the first. `axon migrate --from <old> --to <new>` copies it into the new form. Then set `server.default-collection` to the new one.
+
+<a id="mcp"></a>
+
+## Use it in your AI app
+
+Axon has to be running. After `axon setup` it already is, in Docker. If you don't use Docker for Axon itself, start it with `axon serve`. Both use port 8001, so stop the one in Docker first with `docker stop axon`.
+
+Add Axon to your app's MCP settings. The token is `AXON_HTTP_TOKEN` in `~/.axon/.env`:
+
+```json
+{
+  "mcpServers": {
+    "axon": {
+      "url": "http://127.0.0.1:8001/mcp",
+      "headers": { "Authorization": "Bearer your-axon-token" }
+    }
+  }
+}
 ```
 
-Memory lives in its own Qdrant collection (`axon_memory`, or
-`AXON_MEMORY_COLLECTION`) with a decay model: `base_score` blended from
-semantic/confidence/salience/scope/reinforcement, multiplied by a
-half-life decay unless pinned. Run `axon memory context` explicitly for session
-recall; the Claude plugin does not register a `SessionStart` hook.
+An app on the same machine can also start Axon itself, with the command `axon` and the argument `mcp`. See [connecting apps](docs/reference/mcp/connect.md).
 
-## CLI
-
-The full command registry is **generated**, not hand-maintained, so it can't
-drift. Headline groups:
+For Claude Code there are 2 plugins. From a copy of this repository:
 
 ```bash
-axon <source>          # index a source (the canonical command)
-axon scrape / map / sessions
-axon query / ask / retrieve / search / research / summarize / evaluate
-axon jobs / watch / prune / reset
-axon memory / sources / domains / stats / status
-axon serve / mcp / doctor / preflight / smoke / config
+claude plugin install <path-to-this-repo>/plugins/install-axon
+claude plugin install <path-to-this-repo>/plugins/axon
 ```
 
-For the authoritative, always-current full registry — 113 commands across 49
-groups with summaries and async/mutates markers — see the generated
-[`docs/reference/cli/commands.md`](docs/reference/cli/commands.md) and the
-machine-readable [`docs/reference/cli/commands.json`](docs/reference/cli/commands.json).
-Regenerated by `cargo xtask schemas cli`; cross-checked against the live clap
-tree. Per-command flags: `axon <cmd> --help`.
+The first connects Claude to your Axon server, the second adds skills for using it. Neither installs Axon, and neither runs anything on its own. To check from a script whether Axon is up, run `axon setup plugin-hook`.
 
-## MCP
-
-Axon supports three MCP tool projections controlled by
-`AXON_MCP_TOOL_PROJECTION=legacy|atomic|both`, or
-`--mcp-tool-projection` on `axon mcp` / `axon serve mcp`. The default,
-`legacy`, exposes the compatible `axon` aggregate with `action`/`subaction`
-routing. `atomic` exposes unprefixed canonical operations such as `query`,
-`jobs_get`, `jobs_cancel` and `uploads_create`; their fixed routing fields
-are not caller arguments. `both` publishes both forms, using the same
-scope checks, task admission and dispatcher. The dedicated
-`axon_status_dashboard` tool remains unchanged in every mode.
-CLI selection overrides `AXON_MCP_TOOL_PROJECTION`, which overrides the
-deprecated `AXON_MCP_PROJECTION` fallback. See the
-[MCP reference](docs/reference/mcp/overview.md).
+Your app sees one tool named `axon`, and its `action` says what to do:
 
 ```json
 { "action": "doctor" }
@@ -445,254 +239,272 @@ deprecated `AXON_MCP_PROJECTION` fallback. See the
 { "action": "prune", "subaction": "plan" }
 ```
 
-Response modes (`response_mode`): `path` (artifact ref), `inline`, `both`,
-`auto_inline` — MCP responses never expose a server filesystem path; clients
-follow the returned `artifact_id`. The generated wire contract is
-[`docs/reference/mcp/tool-schema.md`](docs/reference/mcp/tool-schema.md).
+If you would rather have a tool for each thing, such as `query` and `jobs_get`, set `AXON_MCP_TOOL_PROJECTION` to `atomic`. `both` gives you both, and `legacy` is the default. `--mcp-tool-projection` does the same for one start of `axon mcp` or `axon serve mcp`, and wins over the setting. There is also a tool `axon_status_dashboard` that shows a small status page in apps that can show one.
 
-HTTP auth: static bearer token (`AXON_HTTP_TOKEN`) or OAuth/lab-auth
-(`AXON_AUTH_MODE=oauth`). Tokenless HTTP is allowed only for loopback
-development binds; non-loopback binds require OAuth or a static token. `/mcp`
-and `/v1/*` share the same auth policy.
+`response_mode` decides how large answers come back: `path` gives you an `artifact_id` to fetch them with, `inline` the answer itself, `both` gives you both, and `auto_inline` lets Axon decide. Your app never sees a file path of the server. All fields are in the [tool reference](docs/reference/mcp/tool-schema.md), and there is an [overview](docs/reference/mcp/overview.md).
 
-## HTTP API and surfaces
+<a id="jobs-watches-and-cleanup"></a>
 
-`axon serve` starts one Axum HTTP server on `AXON_HTTP_HOST:AXON_HTTP_PORT`
-(default `127.0.0.1:8001`) mounting:
+## Jobs, schedules and deleting
 
-- `/v1/*` — REST API (`/v1/sources`, `/v1/jobs`, `/v1/query`, `/v1/ask`,
-  `/v1/memories`, `/v1/watches`, `/v1/prune/plan`, …). Async starts return
-  `202` with `{ job_id, status, status_url }`.
-- `/mcp` — MCP streamable HTTP.
-- `/docs` — OpenAPI/Swagger UI (OpenAPI JSON at `/openapi.json`).
-- The Aurora-styled web control panel (first-run setup, config/stack
-  inspection, command runner).
-- OAuth metadata + auth routes when `AXON_AUTH_MODE=oauth`.
+Reading a source is a job. With `--wait true` you wait for it. Without it, you get a job ID right away and the work goes on in the background. If no Axon is running to do it, the command starts a worker that stops by itself after 5 minutes without work. To turn that off, set `auto-worker = false` under `[jobs]` in `config.toml`. Then a job waits until `axon serve` or `axon jobs worker` runs.
 
-Companion apps (each is a separate release component with its own README under
-`apps/`): **Palette** (`apps/palette-tauri`, Tauri desktop app), **Android**
-(`apps/android`, APK), **Chrome extension** (`apps/chrome-extension`), and the
-bundled **web panel** (`apps/web`).
+```bash
+axon jobs list                   # all jobs
+axon jobs get <job_id>           # how far it is, and errors
+axon jobs events <job_id>        # what happened, step by step
+axon jobs stream                 # follow along live
+axon jobs cancel <job_id>
+axon jobs retry <job_id>
+axon jobs recover                # pick up jobs that got stuck (admin)
+axon jobs cleanup                # remove old finished jobs
+axon jobs worker                 # work on jobs without a server
+```
 
-## LLM, search, and adapter configuration
+A watch reads a source again on a schedule, as long as Axon is running:
 
-**LLM synthesis** is selected by `AXON_LLM_BACKEND`:
+```bash
+axon watch create <source> --every-seconds 86400   # once a day
+axon watch list
+axon watch exec <id>             # do it now
+axon watch pause <id>
+axon watch resume <id>
+axon watch history <id>
+axon watch delete <id>
+```
 
-| Backend | Setting |
+`get`, `status` and `update` are there too.
+
+Deleting always starts with a plan. You see what would go, and nothing is deleted until you confirm it with `--confirm` or `--yes`. **What you delete can't be brought back.**
+
+```bash
+axon prune plan <target>              # what would be deleted
+axon prune exec <plan_id> --confirm   # delete it
+axon reset                            # what a full reset would delete
+axon reset --plan-id <plan_id> --yes  # delete everything Axon stored
+```
+
+## Memory
+
+```bash
+axon memory remember "..."        # save something
+axon memory list
+axon memory search "..."
+axon memory show <id>
+axon memory link <a> <b>          # these 2 belong together
+axon memory supersede <old> <new> # this one replaces that one
+axon memory context "..."         # what matters for this question
+```
+
+Memories are kept apart from everything else, in a collection named `axon_memory` (or `AXON_MEMORY_COLLECTION`). Ones you don't use slowly count for less, unless you pin them.
+
+<a id="configuration-home-and-setup"></a>
+
+## Settings
+
+Everything is in `~/.axon`:
+
+```text
+~/.axon/
+├── .env              addresses, tokens and passwords
+├── config.toml       everything else you can tune
+├── jobs.db           jobs, sources, connections and memory
+├── output/           prepared texts
+├── logs/axon.log     what Axon did
+├── artifacts/        large results
+├── screenshots/      pictures of pages
+└── chrome-diagnostics/
+```
+
+If you set a thing in several places, the first wins: **a flag on the command line, an environment variable, `config.toml`, the default.**
+
+- **`.env`** holds the addresses of the helper programs (`QDRANT_URL`, `TEI_URL`, `AXON_CHROME_REMOTE_URL`, `AXON_SEARXNG_URL`), the token for signing in (`AXON_HTTP_TOKEN`), and keys for other services. Keep it private.
+- **`config.toml`** holds everything about how Axon searches, how many jobs run at once, how text is split, and logging.
+
+`AXON_DATA_DIR` picks another folder. If you used `~/.local/share/axon` before, Axon doesn't move it for you. Move it to `~/.axon`, or set `AXON_DATA_DIR=~/.local/share/axon`.
+
+```bash
+axon setup init        # make ~/.axon, config.toml and .env
+axon preflight         # check what Axon needs on this machine
+axon doctor            # check that the helper programs answer
+axon smoke             # read a test page and ask about it
+```
+
+`axon setup init` is safe to run again. It fills in what is missing and keeps your secrets. Put tokens and keys in `.env` or in environment variables, not on the command line, where other programs can see them.
+
+[Configuration](docs/guides/configuration.md) has every setting, and [`config.example.toml`](config.example.toml) and [`.env.example`](.env.example) are templates.
+
+<a id="llm-search-and-adapter-configuration"></a>
+
+### Which AI writes the answers
+
+| `AXON_LLM_BACKEND` | What else to set |
 |---|---|
-| `gemini-headless` (default) | Gemini CLI under `~/.gemini` (OAuth) or `GEMINI_API_KEY` |
-| `openai-compat` | `AXON_OPENAI_BASE_URL` (API root, not `/chat/completions`), `AXON_SYNTHESIS_OPENAI_MODEL` |
-| `codex-app-server` | `codex app-server` over stdio in an isolated `CODEX_HOME`; `AXON_SYNTHESIS_CODEX_MODEL` |
+| `gemini-headless` (default) | Sign in once with Gemini CLI, or set `GEMINI_API_KEY` |
+| `openai-compat` | `AXON_OPENAI_BASE_URL` (the main address, without `/chat/completions`) and `AXON_SYNTHESIS_OPENAI_MODEL` |
+| `codex-app-server` | Codex signed in on this machine, and `AXON_SYNTHESIS_CODEX_MODEL` if you want a certain model |
 
-Each backend has `AXON_SYNTHESIS_*_MODEL` and `AXON_CHAT_*_MODEL` overrides.
-Completion concurrency/timeout are tuning knobs in `[providers.llm]`.
+The `AXON_SYNTHESIS_*_MODEL` settings are for answers, and `AXON_CHAT_*_MODEL` for `axon chat`. How many run at once and how long they may take is in `[providers.llm]` in `config.toml`.
 
-**Web search/research** uses a self-hosted SearXNG (`AXON_SEARXNG_URL`) when
-configured, falling back to Tavily (`TAVILY_API_KEY`). Full-content vs.
-snippet-only research is `providers.search.research-full-content` in
-`config.toml`.
+### Keys for other services
 
-**Adapter credentials:** `GITHUB_TOKEN`, `GITLAB_TOKEN`, `GITEA_TOKEN`,
-`REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET`, `HF_TOKEN`. These remain adapter
-credentials even though every such target now enters through `SourceRequest`.
+- **Web search**: your own SearXNG (`AXON_SEARXNG_URL`), or Tavily (`TAVILY_API_KEY`) if you have none. `providers.search.research-full-content` decides whether research reads whole pages or only the short texts from the search.
+- **Private or many repositories**: `GITHUB_TOKEN`, `GITLAB_TOKEN`, `GITEA_TOKEN`.
+- **Reddit**: `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET`.
+- **Hugging Face**: `HF_TOKEN`.
+- **Sending what Axon finds to Depot**: `AXON_ARTIFACT_CANDIDATE_DEPOT_URL` and `AXON_ARTIFACT_CANDIDATE_DEPOT_TOKEN`. Set both or neither: with only one, or a wrong one, Axon doesn't start.
 
-## Development
+<a id="deployment-contract"></a>
+<a id="deploy"></a>
 
-Start with [AGENTS.md](AGENTS.md), the canonical repository instructions.
-`CLAUDE.md` and `GEMINI.md` are direct relative symlinks to it; scoped guides
-use the same arrangement. See [contributing](docs/development/contributing.md)
-and [documentation maintenance](docs/development/documentation.md) for
-setup, sources of truth, and verification proportional to the changed files.
+## Run it as a server
 
-```bash
-cargo build --bin axon                 # debug
-cargo build --release --bin axon       # release
-cargo check                            # fast type check
-```
+`axon serve` is one program with the web page, the REST API, MCP and the background work. It listens on `127.0.0.1:8001`, so only on this machine.
 
-Test and lint:
+For a server that always runs, use systemd:
 
-```bash
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --features test-helpers -- -D warnings
-cargo test --workspace --features test-helpers
-```
+- **On the machine itself.** Install the program, add [`deploy/systemd/axon.service`](deploy/systemd/axon.service) and turn it on. [The systemd guide](deploy/systemd/README.md) has the steps.
+- **In an Incus container.** [`deploy/incus/bootstrap.sh`](deploy/incus/README.md) sets up one Ubuntu 26.04 container with Chrome and, if you like, Qdrant, and puts an Axon you built into it. TEI runs on the machine around it. Axon's own service in the container is off until you set `AXON_INCUS_RUN_SERVER=true`. Read the guide first: it says which database Axon may use there.
 
-`just --list` and the Justfile own the current recipe definitions.
-`just verify` is the broad integration gate (including operational and
-structural checks); `just fix` applies formatter/Clippy fixes; `just precommit`
-is the broad staged gate. Use scoped documentation checks for prose-only
-changes rather than rebuilding every product surface.
+`axon setup` and `axon compose up` also start Axon in Docker. That is fine for trying it out. For everyday use, run the program itself as above and use Docker only for Qdrant, TEI and Chrome. `docker-compose.prod.yaml` has their versions and ports.
 
-Local dev infra is explicit about Qdrant ownership. `just services-up` (an alias
-for `just services-up-local`) starts a self-contained Qdrant/TEI/Chrome stack;
-`just services-up-external-qdrant` requires `AXON_EXTERNAL_QDRANT_URL` and starts
-only TEI/Chrome. `just services-down` removes the local infrastructure services.
-Published Qdrant and TEI ports bind to host loopback only; remote access must go
-through a separately secured network path rather than an unauthenticated LAN
-listener. Production startup also creates the configured external Docker network
-idempotently before Compose starts, and production images are pinned by digest.
-The dev compose file runs the locally built debug binary from `target/debug`
-inside the `axon:dev-runtime` image — this is a dev convenience, not the axon
-deployment path.
+Axon doesn't use Postgres, Redis, RabbitMQ, Neo4j or separate worker services.
 
-`axon setup init` accepts only non-secret bootstrap values on its command line.
-Set tokens, API keys, and OAuth client secrets through the protected process
-environment or the mode-0600 `~/.axon/.env`; Axon never places those values in
-process arguments.
+<a id="http-api-and-surfaces"></a>
 
-**Module layout:** Rust 2018+ file-per-module — no `mod.rs`. Module roots live
-in `foo.rs`; submodules in `foo/bar.rs`. Tests live in sibling `foo_tests.rs`
-sidecar files declared via `#[cfg(test)] #[path = "foo_tests.rs"] mod tests;`
-inside `foo.rs`. See `AGENTS.md` for the full convention.
+## Web page and REST API
 
-**Monolith policy:** changed `.rs` files are enforced at CI and via lefthook
-pre-commit — file size ≤ 500 lines (hard fail), function size warn at 80 / hard
-fail at 120. Exemptions: `tests/**`, `benches/**`, `config/**`, `**/config.rs`,
-and `**/*_tests.*`. `./scripts/install-git-hooks.sh` installs lefthook once.
+While Axon runs, in Docker or with `axon serve`, you find at `http://127.0.0.1:8001`:
 
-## Release gates
+- `/`: a web page to set up Axon, see how it is doing and run commands
+- `/v1/...`: the REST API, such as `/v1/sources`, `/v1/jobs`, `/v1/query` and `/v1/ask`. Work that takes long returns `202` with a job ID and an address to ask how it is going
+- `/mcp`: for AI apps
+- `/docs`: the REST API explained, to try in your browser. The same as a file is at `/openapi.json`
 
-Required before a production release:
+`AXON_HTTP_HOST` and `AXON_HTTP_PORT` change the address. Before other machines can reach Axon, it needs a sign-in: a token (`AXON_HTTP_TOKEN`) or Google sign-in (`AXON_AUTH_MODE=oauth`). Without either, it only accepts its own machine. The same sign-in counts for `/mcp` and `/v1`. Read [security](docs/operations/security.md) before you open it up.
 
-- CI fmt / check / clippy / test.
-- MCP schema doc sync (`python3 scripts/generate_mcp_schema_doc.py --check`).
-- CLI help contract tests and generated registry drift checks.
-- Docker image build + GHCR publish workflow.
-- Compose smoke workflow.
-- Self-hosted RTX 4070 smoke for Qwen3 TEI cold/warm timing.
+There are also apps, each with its own README: a desktop app called [Palette](apps/palette-tauri/README.md), an [Android app](apps/android/README.md) and a [Chrome extension](apps/chrome-extension/README.md).
 
-Releases are per-component. Three of four (`palette`, `android`, `chrome`) are
-release-please-driven; `cli` is bumped manually with
-`cargo xtask bump-version patch|minor|major --component cli` (release-please can't handle
-`version.workspace = true`; see [release-please#2111](https://github.com/googleapis/release-please/issues/2111)). Ordinary
-release-please-driven app PRs leave version files alone for release-please;
-auto-tag selects only the Axon-native CLI and creates its tag and GitHub
-Release before dispatching artifact builds. The PR gate is:
+<a id="cli"></a>
 
-```bash
-cargo xtask check-release-versions --base origin/main --head HEAD --mode pr
-```
+## All commands
 
-See `AGENTS.md` for the full release pipeline and version-bearing-file rules.
+`axon <command> --help` explains a command. There are 113, in the [list of commands](docs/reference/cli/commands.md), which is made from the program itself ([as JSON](docs/reference/cli/commands.json)). To try something small first, `axon status` and `axon stats` show how Axon is doing, and `axon sources` shows what it has read.
 
 ## Troubleshooting
 
-Fast checks:
-
 ```bash
-# Bare-metal
 axon preflight
 axon doctor
+
+# if Axon runs under systemd
 systemctl status axon
 journalctl -u axon -f
 
-# Incus
+# if it runs in Incus
 incus exec axon -- axon doctor
 incus exec axon -- systemctl status axon-native
 incus exec axon -- journalctl -u axon-native -f
 ```
 
-Important paths:
+- **A job never gets going.** Look with `axon jobs get <job_id>` and in `~/.axon/logs/axon.log`. If you set `auto-worker = false`, nothing works on jobs until you start `axon serve` or `axon jobs worker`, or use `--wait true`.
+- **`axon serve` stops with `worker_already_active`.** A background worker is still there from an earlier command. Wait until it stops, 5 minutes after its last job, and start Axon again. The same happens when Axon already runs in Docker.
+- **The first start takes long.** TEI downloads its model first.
+- **The graphics card isn't found.** Check `nvidia-smi`, and the NVIDIA Container Toolkit on the machine that runs TEI.
+- **The AI isn't signed in.** For Gemini, sign in once with Gemini CLI itself. For a service like OpenAI's, set `AXON_LLM_BACKEND=openai-compat`, `AXON_OPENAI_BASE_URL` and `AXON_SYNTHESIS_OPENAI_MODEL`.
+- **An app can't sign in.** Its token has to be the same as `AXON_HTTP_TOKEN` in `~/.axon/.env`.
+- **The command line doesn't see what the server read.** In Incus, Axon's data is in `/mnt/axon-data` in the container, which is `~/.axon-incus` outside. The `axon` on your machine uses `~/.axon`. They stay apart on purpose.
 
-- Bare-metal: `~/.axon/` (`.env`, `config.toml`, `jobs.db`, `logs/`,
-  `artifacts/`, `output/`, `screenshots/`).
-- Incus: `/mnt/axon-data/` inside the container ↔ `~/.axon-incus/` on the host.
-  Host-native CLI commands do **not** see the Incus deployment's data, and vice
-  versa — a deliberate, permanent fork (see `deploy/incus/README.md`).
+<a id="the-unified-source-pipeline"></a>
 
-Common failures:
+## How Axon works
 
-- **GPU unavailable:** verify `nvidia-smi` and NVIDIA Container Toolkit on the
-  TEI host. Under Incus, the `nvidia-procfs` device may need re-adding after a
-  container restart (see `deploy/incus/README.md`).
-- **TEI slow on first boot:** model download/cache warmup is the cold path.
-- **LLM unauthenticated:** for Gemini, run the Gemini CLI login outside Axon;
-  for OpenAI-compatible, set `AXON_LLM_BACKEND=openai-compat` +
-  `AXON_OPENAI_BASE_URL` + `AXON_SYNTHESIS_OPENAI_MODEL`.
-- **Detached jobs never advance:** no worker is running — start `axon serve`
-  (or `axon jobs worker`).
-- **Auth failures:** make sure Claude/plugin config uses the same token as
-  `AXON_HTTP_TOKEN` in `~/.axon/.env`.
+Everything you give Axon goes the same way, no matter what it is or how you ask for it:
 
-## Documentation
+```text
+your request
+  → find out what it is            (axon-route)
+  → fetch it                       (axon-adapters)
+  → note what is new or changed    (axon-ledger)
+  → read and split the text        (axon-document, axon-parse, axon-extract)
+  → turn it into numbers           (axon-embedding)
+  → store it, so it can be found   (axon-vectors, axon-retrieval)
+  → link it, and clean up          (axon-graph, axon-prune)
+```
 
-Beyond this README, the live doc tree (under [`docs/`](docs/)):
+One job ID follows the work through all of it, so logs, results and status belong together. The design behind it is in [`docs/pipeline-unification/`](docs/pipeline-unification/README.md). It is built, and kept as a record. [The architecture overview](docs/architecture/overview.md) describes the code as it is.
 
-**Guides** ([`docs/guides/`](docs/guides/)) — [quickstart](docs/guides/quickstart.md),
-[getting-started](docs/guides/getting-started.md),
-[configuration](docs/guides/configuration.md), and per-source walkthroughs
-([web](docs/guides/web-crawls.md), [local](docs/guides/local-sources.md),
-[GitHub](docs/guides/github-repos.md),
-[packages](docs/guides/package-registries.md), [sessions](docs/guides/sessions.md),
-[CLI tools](docs/guides/cli-tool-sources.md),
-[MCP tools](docs/guides/mcp-tool-sources.md),
-[ask/query/retrieve/search](docs/guides/ask-query-retrieve-search.md)).
+<a id="development"></a>
 
-**Operations** ([`docs/operations/`](docs/operations/)) —
-[deployment guide](docs/operations/deployment.md),
-[operations runbook](docs/operations/operations.md),
-[security model](docs/operations/security.md),
-[performance tuning](docs/operations/performance.md).
+## Work on Axon
 
-**Contributing** ([`docs/development/`](docs/development/)) —
-[contributing](docs/development/contributing.md),
-[adding a source adapter](docs/development/adding-source-adapter.md),
-[adding an MCP action](docs/development/adding-mcp-action.md),
-[adding a REST route](docs/development/adding-rest-route.md).
+Start with [AGENTS.md](AGENTS.md), which has the rules for this code (`CLAUDE.md` and `GEMINI.md` are links to it), and [contributing](docs/development/contributing.md). If you change documentation, read [this](docs/development/documentation.md) too.
 
-**Architecture** — [`docs/architecture/overview.md`](docs/architecture/overview.md).
+```bash
+cargo build --bin axon                 # quick build for testing
+cargo build --release --bin axon       # fast program
+cargo check                            # only check the types
 
-**Generated references** ([`docs/reference/`](docs/reference/)) — the
-machine-readable source of truth, regenerated by `cargo xtask schemas`:
-[CLI command registry](docs/reference/cli/commands.json),
-[OpenAPI](docs/reference/rest/openapi.json),
-[MCP tool schema](docs/reference/mcp/tool-schema.json),
-[API DTOs](docs/reference/api/schemas.json),
-[config/env schemas](docs/reference/config/config.schema.json),
-[database schema](docs/reference/runtime/database-schema.json),
-[graph](docs/reference/sources/graph.schema.json),
-[vector payload](docs/reference/sources/vector-payload.schema.json),
-[events](docs/reference/runtime/events.schema.json),
-[provider capabilities](docs/reference/runtime/provider-capabilities.schema.json).
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --features test-helpers -- -D warnings
+cargo test --workspace --features test-helpers
+```
 
-**Per-crate agent contracts** — `crates/<name>/src/CLAUDE.md` (with
-`AGENTS.md`/`GEMINI.md` symlinks) for each workspace crate.
+`just --list` shows the common tasks. `just verify` runs the large check, `just fix` repairs format and lint, and `just precommit` checks what you are about to commit. `./scripts/install-git-hooks.sh` sets up the checks before each commit.
 
-**Design contract packet** — [`docs/pipeline-unification/`](docs/pipeline-unification/README.md)
-is the historical design record for the source-pipeline unification effort
-(issue #298). It's retained as a permanent archive; the live docs above
-supersede it for current usage.
+To get the helper programs for testing:
 
-## Related files
+- `just services-up` starts Qdrant, TEI and Chrome.
+- `just services-up-external-qdrant` starts only TEI and Chrome, and uses the Qdrant in `AXON_EXTERNAL_QDRANT_URL`.
+- `just services-down` removes them.
 
-- `install.sh` / `install.ps1` — verified one-line installers.
-- `deploy/incus/` — Incus deployment (profile, bootstrap, host unit).
-- `deploy/systemd/` — bare-metal systemd unit + walkthrough.
-- `docker-compose.prod.yaml` — canonical infra reference (Qdrant/TEI/Chrome
-  image versions and ports); also the dev stack base.
-- `.env.example` / `config.example.toml` — env and tuning templates.
-- `plugins/axon/.claude-plugin/plugin.json` — Claude plugin manifest.
-- `docs/reference/cli/commands.md` / `.json` — generated CLI command registry.
-- `docs/reference/mcp/tool-schema.md` — generated MCP wire contract.
-- `docs/` — full documentation tree: guides, `reference/`, architecture,
-  operations, and the `pipeline-unification/` design contract packet.
+Their ports are open only on your own machine. Don't open them on your network, because they have no sign-in.
+
+Rules for Rust files: no `mod.rs`, tests in a `foo_tests.rs` next to `foo.rs`, at most 500 lines in a file and 120 in a function (a warning from 80). Tests, benchmarks and configuration are exempt.
+
+<a id="release-gates"></a>
+
+### Releases
+
+Before a release, CI has to pass: format, lint, tests, the generated references, the Docker image, a start of the whole Compose setup, and a speed test of TEI on an RTX 4070.
+
+Each part has its own version. release-please takes care of the desktop, Android and Chrome apps, so leave their version files alone. The `axon` program is different: a pull request that changes its code raises the version itself, and merging it puts out a release.
+
+```bash
+cargo xtask bump-version patch --component cli    # or minor, or major
+cargo xtask check-release-versions --base origin/main --head HEAD --mode pr
+```
+
+`AGENTS.md` has the details.
+
+<a id="documentation"></a>
+
+## More documentation
+
+| For | Read |
+|---|---|
+| First steps | [Quickstart](docs/guides/quickstart.md), [getting started](docs/guides/getting-started.md), [configuration](docs/guides/configuration.md) |
+| Running it | [Deployment](docs/operations/deployment.md), [everyday work](docs/operations/operations.md), [security](docs/operations/security.md), [speed](docs/operations/performance.md) |
+| Changing it | [Contributing](docs/development/contributing.md), adding a [source](docs/development/adding-source-adapter.md), an [MCP action](docs/development/adding-mcp-action.md) or a [REST route](docs/development/adding-rest-route.md) |
+| Exact references, made from the code | [REST API](docs/reference/rest/openapi.json), [its data types](docs/reference/api/schemas.json), [MCP tool](docs/reference/mcp/tool-schema.json), [settings](docs/reference/config/config.schema.json), [database](docs/reference/runtime/database-schema.json), [graph](docs/reference/sources/graph.schema.json), [stored passages](docs/reference/sources/vector-payload.schema.json), [events](docs/reference/runtime/events.schema.json), [helper programs](docs/reference/runtime/provider-capabilities.schema.json) |
+| Everything | [The list of all documents](docs/README.md), and [what changed in each version](CHANGELOG.md) |
+
+Each crate has a guide for AI agents in `crates/<name>/src/CLAUDE.md`.
 
 ## Related servers
 
-- [soma](https://github.com/jmagar/soma) — RMCP runtime for provider-backed MCP servers.
-- [unifi-rmcp](https://github.com/jmagar/unifi-rmcp) — UniFi controller REST API bridge.
-- [tailscale-rmcp](https://github.com/jmagar/tailscale-rmcp) — Tailscale API bridge.
-- [unraid-rmcp](https://github.com/jmagar/unraid-rmcp) — Unraid GraphQL bridge.
-- [apprise-rmcp](https://github.com/jmagar/apprise-rmcp) — Apprise notification fan-out.
-- [gotify-rmcp](https://github.com/jmagar/gotify-rmcp) — Gotify push notification bridge.
-- [arcane-rmcp](https://github.com/jmagar/arcane-rmcp) — Arcane Docker management bridge.
-- [yarr](https://github.com/jmagar/yarr) — media-stack bridge (Sonarr/Radarr/Prowlarr/Plex).
-- [ytdl-rmcp](https://github.com/jmagar/ytdl-rmcp) — media download and metadata workflow.
-- [synapse-rmcp](https://github.com/jmagar/synapse-rmcp) — local Synapse workflow server.
-- [cortex](https://github.com/jmagar/cortex) — syslog and homelab log aggregation.
-- [labby](https://github.com/jmagar/labby) — homelab control plane and MCP gateway.
-- [lumen](https://github.com/jmagar/lumen) — local semantic code search.
+- [labby](https://github.com/dinglebear-ai/labby): one place to connect all your MCP servers
+- [cortex](https://github.com/dinglebear-ai/cortex): find out what went wrong on your machines
+- [unraid](https://github.com/dinglebear-ai/unraid): Unraid
+- [runifi](https://github.com/dinglebear-ai/runifi): UniFi networks
+- [rtailscale](https://github.com/dinglebear-ai/rtailscale): Tailscale
+- [rarcane](https://github.com/dinglebear-ai/rarcane): Docker through Arcane
+- [rapprise](https://github.com/dinglebear-ai/rapprise) and [rgotify](https://github.com/dinglebear-ai/rgotify): notifications
+- [yarr](https://github.com/dinglebear-ai/yarr): Sonarr, Radarr, Prowlarr and Plex
+- [synapse](https://github.com/dinglebear-ai/synapse): your servers and containers
+- [soma](https://github.com/jmagar/soma): a base for building MCP servers
+- [ytdl-rmcp](https://github.com/jmagar/ytdl-rmcp): downloading media
+- [lumen](https://github.com/jmagar/lumen): searching code on your machine by meaning
 
 ## License
 

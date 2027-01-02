@@ -1,70 +1,49 @@
 ---
-title: "Web Sources"
+title: "Web pages"
 created: 2026-07-15
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
-# Web Sources
-Last Modified: 2026-07-15
+# Web pages
 
-Web acquisition is handled through the unified source pipeline.
-
-## Site Scope
-
-Use site or docs scope for multi-page acquisition:
-
-```text
-axon https://example.com/docs --scope site
+```bash
+axon https://example.com/docs                 # the whole site, from this page on
+axon https://example.com/docs --scope page    # only this page
+axon scrape https://example.com/page          # only this page, and show its text
 ```
 
-The web adapter owns URL discovery, render-mode behavior, sitemap backfill,
-manifest items, document preparation, and embedding handoff.
+For a whole site, Axon follows the links and also uses the site's own list of pages (its sitemap). It opens pages that need JavaScript in Chrome. On a large site, set `--max-pages` and `--max-depth`, or it can take very long.
 
-## Page Scope
+Everything it reads can be searched afterwards. To only see the text, add `--skip-embed`.
 
-Use page scope or the retained `scrape` command for exactly one page. Page
-scope does not fan out to sibling links or sitemap-discovered pages.
+## Be gentle with a site
 
-## Polite Reading
+2 settings in `config.toml` make Axon read slowly:
 
-`crawl.respect-robots` and `providers.fetch.delay-ms` in `config.toml` now take
-effect for web sources. Earlier versions ignored them, so check them if you
-already have them set. Either one makes Axon read one page at a time per site,
-stop when the site refuses, and skip vertical extractors.
+- `crawl.respect-robots` follows the rules a site gives in its `robots.txt`.
+- `providers.fetch.delay-ms` waits between pages.
 
-With `respect-robots`, a site whose robots.txt cannot be read is not read. A
-Crawl-delay above 60 seconds fails the site with
-`web.robots.crawl_delay_too_long`. Axon remembers both for one hour after its
-last request to the site.
+With either one, Axon reads one page at a time from each site, stops when the site says no, and doesn't use its special readers for well-known sites. Older versions ignored both settings, so check them if you set them long ago.
 
-## Excluded Hosts
+With `respect-robots`, Axon doesn't read a site whose `robots.txt` it can't get. If a site asks for more than 60 seconds between pages, the job fails with `web.robots.crawl_delay_too_long`. Axon remembers the rules and the waiting time for 1 hour after it last used the site.
 
-`exclude_hosts` lists hosts that must not be contacted. For a strict guarantee,
-use render mode `http`. Chrome filters the page, its redirects and what the page
-itself loads, but not WebSockets, or frames and workers that it runs in a
-separate process. A page that Chrome sees redirected to an excluded host reports
-`web.render.empty`; other render modes report `web.fetch.excluded_host`.
+## Keep away from certain hosts
+
+`exclude_hosts` is an option of the REST API and MCP, with names of computers that Axon must not contact. **To be sure, also use the render mode `http`.** Chrome checks the page, where it is sent on to, and what the page loads, but not WebSockets or parts of a page that run in a process of their own.
+
+If a page leads to such a host, you see `web.render.empty` from Chrome and `web.fetch.excluded_host` otherwise.
 
 ## PDFs
 
-A PDF is indexed as plain text that keeps its lines and columns. It is
-recognized by a `.pdf` path, an `application/pdf` type or its leading bytes.
-PDFs up to 25 MiB are read even when `max-page-bytes` is lower. The longer
-120-second download timeout applies only to addresses ending in `.pdf`; other
-PDFs get the normal request timeout. This needs `pdftotext` on `PATH`: the
-container image includes it; elsewhere install `poppler-utils` (Debian, Ubuntu,
-Fedora) or `poppler` (Homebrew). On Linux it runs under `prlimit` (util-linux)
-with a 2 GiB memory limit.
+Axon stores a PDF as plain text and keeps its lines and columns.
 
-Scans without a text layer, password-protected files and broken files are
-reported as `web.pdf.*` warnings and not indexed. There is no OCR.
-When only some pages lack text, the rest is indexed and
-`web.pdf.pages_without_text` lists the pages that are missing.
+- **You need `pdftotext`.** The container has it. Elsewhere, install `poppler-utils` (Debian, Ubuntu, Fedora) or `poppler` (Homebrew).
+- **The limit is 25 MiB**, even if `max-page-bytes` is lower.
+- **Downloads may take 120 seconds** if the address ends in `.pdf`. Others get the normal time.
+- On Linux, reading a PDF may use up to 2 GiB of memory.
 
-## Output
+Axon can't read text in pictures. Scans, files with a password and broken files are skipped with a warning that starts with `web.pdf`. If only some pages have no text, the rest is stored, and `web.pdf.pages_without_text` says which pages are missing.
 
-Clean content may be returned or written according to output policy, while
-embedding is enabled by default unless the caller opts out.
+## Keep the original HTML
 
-With format `html` or `rawHtml`, the stored content is the whole page;
-`root_selector` and `exclude_selector` do not filter it.
+With the format `html` or `rawHtml`, Axon stores the whole page. `root_selector` and `exclude_selector`, which normally pick out parts of a page, do nothing then.

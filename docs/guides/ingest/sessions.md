@@ -1,157 +1,60 @@
 ---
-title: "Sessions Ingest"
+title: "AI sessions in detail"
 created: 2026-02-23
-updated: 2026-09-29
+updated: 2027-01-02
 ---
 
-# Sessions Ingest
+# AI sessions in detail
 
-Last reviewed: 2026-09-29
+Axon reads your sessions with Claude, Codex and Gemini CLI. The [short guide](../sessions.md) shows how to start.
 
-Index local Claude, Codex, and Gemini CLI session history through the unified
-source pipeline. The [session adapter](../../../crates/axon-adapters/src/sessions.rs)
-discovers transcripts, decodes semantic turns, redacts their text, and emits
-`SourceDocument` values. Shared preparation, embedding, and publication then
-make committed content searchable. There is no separate session ingest queue
-or adapter-owned vector writer.
+## Where Axon looks
 
-See the [CLI reference](../../reference/actions/sessions.md) for flags and
-[session source overview](../sessions.md) for navigation.
-
-## Supported providers and roots
-
-| Provider | Default root under the executing process HOME | Transcript format |
+| App | Folder | Files |
 |---|---|---|
-| Claude | `~/.claude/projects/` | JSONL |
+| Claude Code | `~/.claude/projects/` | JSONL |
 | Codex | `~/.codex/sessions/` | JSONL |
-| Gemini | `~/.gemini/history/` and `~/.gemini/tmp/` | JSON |
+| Gemini CLI | `~/.gemini/history/` and `~/.gemini/tmp/` | JSON |
 
-These are agent CLI history formats, not a promise that an arbitrary consumer
-chat application export has the same schema. Provider selection and root
-validation live in
-[`sessions/selection.rs`](../../../crates/axon-adapters/src/sessions/selection.rs).
-Roots come from the executing process HOME. A client path does not become a
-server-readable path merely because it appears in a request.
-
-## Submit and follow a job
+These are the folders on the machine where Axon runs. If Axon runs on a server, it can't see the sessions on your laptop. A download of your chats from claude.ai or ChatGPT looks different and can't be read.
 
 ```bash
-# Existing roots for all three providers
-axon sessions --wait true
+axon sessions --wait true                            # every folder that is there
+axon sessions --codex --project axon --wait true     # one app and one project
 
-# One provider, with an optional project filter
-axon sessions --codex --project axon --wait true
-
-# One explicit export under an approved provider root
-axon "session:codex:${HOME}/.codex/sessions/2026/07/15/session.jsonl" --wait true
-
-# Inspect a returned durable job
-axon jobs get <job_id>
-axon jobs events <job_id>
+# one file
+axon "session:codex:$HOME/.codex/sessions/2026/07/15/session.jsonl" --wait true
 ```
 
-Replace the example transcript path with an existing local export. Without a
-provider flag, `axon sessions` selects every existing provider root. Gemini
-history and temporary roots are separate source submissions. Consequently a
-command can return more than one source result/job, not one job for the whole
-fleet of roots. JSON output groups these under `sessions`.
+Each folder is a job of its own, so you can get several results. Without `--wait true`, the work goes on in the background. Follow it with `axon jobs get <job_id>` and `axon jobs events <job_id>`.
 
-Without `--wait true`, the CLI enqueues source jobs and attempts to ensure a
-worker process exists. A job ID is not completion. With `--wait true`, each
-selected source is executed with active workers and waited to terminal state.
-Use [unified jobs](../../reference/runtime/jobs.md) for cancellation, retry,
-and recovery. The CLI implementation is
-[`commands/sessions.rs`](../../../crates/axon-cli/src/commands/sessions.rs).
+Apps use the same name, `session:<app>:<path>`, with `POST /v1/sources` or the MCP action `source`.
 
-A transport-neutral selector is `session:<provider>:<path>`. REST callers use
-`POST /v1/sources` with that selector in `SourceRequest.source`; MCP callers
-use the corresponding source request. Authorization and provider-root checks
-still apply on the executing host. Do not use the removed prepared-session
-endpoint or assume an upload is automatically decoded as a session export.
+## What is stored
 
-## Discovery, refresh, and limits
+- What you and the AI wrote, as plain text. Passwords and keys that Axon recognizes are removed first.
+- Which app it was, and a made-up ID for the session. Not the path, the project or the Git branch. `--project` only chooses which files are read.
 
-Discovery checks provider-specific extensions, walks without following links,
-computes content fingerprints, and emits manifest entries. Acquisition reads
-added and modified files; unchanged content can reuse the existing generation
-projection. The semantic document version participates in freshness so decoder
-changes can invalidate previously prepared output.
+Axon reads each file as a whole, and there is no limit on its size. Very large sessions need a lot of memory.
 
-A configured effective item limit caps the selected manifest inventory. A
-truncated inventory is marked partial, so omitted transcripts are not evidence
-of deletion. The directory walk can still inspect additional entries while
-selecting a deterministic bounded set. Item-count bounds are not a guarantee
-that discovery time or each transcript's byte size is bounded.
+## Reading them again
 
-The old `AXON_SESSION_INGEST_MAX_BYTES` variable is **not read by the current
-session adapter**. Do not rely on the previously documented 20 MiB limit.
-The current acquisition implementation reads each selected transcript into
-text; choose a bounded export/file set and account for memory use when
-indexing large sessions. This is an implementation limitation, not a
-configurable fail-closed byte cap.
+Run the same command again. Only new and changed sessions are read. Nothing happens by itself: the Claude Code plugin doesn't read sessions when you start a chat. `axon memory context` looks up [memories](../../reference/runtime/memory.md), not sessions.
 
-Selection rejects symlink roots, unsupported types/extensions, secret path
-components, and paths outside the matching provider's approved roots. The
-[discovery implementation](../../../crates/axon-adapters/src/sessions/discovery.rs)
-and [selection implementation](../../../crates/axon-adapters/src/sessions/selection.rs)
-are the source of truth for these checks.
+## When something doesn't work
 
-## Searchable text and metadata
+- **Nothing is found.** Check that the folders are there, and that Axon runs as the same user.
+- **A file is refused.** It has to be in one of the folders above, have the right ending, and not be a link. Don't read it as an ordinary file instead, because then passwords in it are treated less carefully.
+- **The text is empty or odd.** The app may have changed how it saves sessions. Please report it.
+- **The job doesn't move.** See [jobs](../../reference/runtime/jobs.md).
 
-[Provider decoders](../../../crates/axon-adapters/src/sessions/decode.rs)
-project semantic conversation text and redact it before preparation.
-Normalized documents are plain text with the session-turn chunk profile; raw
-JSON/JSONL transport is not sent through a second transcript parser.
+## For developers
 
-The [metadata projection](../../../crates/axon-adapters/src/sessions/metadata.rs)
-uses stable opaque session/document identities and a strict field allowlist.
-Canonical source fields, `session_provider`, opaque `session_id`, generation,
-visibility, and redaction state are retained. Optional session turn/tool/skill
-fields are allowed when present. Raw local paths and export IDs must not be
-reconstructed from public vector metadata.
+- [The adapter](../../../crates/axon-adapters/src/sessions.rs), [finding files](../../../crates/axon-adapters/src/sessions/discovery.rs) and [checking them](../../../crates/axon-adapters/src/sessions/selection.rs)
+- [Reading each format](../../../crates/axon-adapters/src/sessions/decode.rs) and [the fields that may be stored](../../../crates/axon-adapters/src/sessions/metadata.rs)
+- [The command](../../../crates/axon-cli/src/commands/sessions.rs) and [its options](../../reference/actions/sessions.md)
+- How passwords are removed: [redaction](../../reference/runtime/redaction.md). Stored fields: [fields reference](../../reference/sources/metadata-payload.md)
 
-Do not depend on the old `project`, `project_path`, or `gh_repo` enrichment
-contract. Decoder observations such as workspace path, model, tool summaries,
-and Git branch are not automatically retained in the normalized vector
-payload. A project filter is input selection, not a promise of a corresponding
-searchable payload field.
+If a list of sessions was cut off, sessions that are missing from it must not be removed. `AXON_SESSION_INGEST_MAX_BYTES` is no longer read.
 
-Successfully normalized, redacted semantic text is marked `clean` for normal
-retrieval. The `redacted` visibility state is not a success flag to set on all
-session vectors. See [redaction](../../reference/runtime/redaction.md) and
-[metadata payload](../../reference/sources/metadata-payload.md).
-
-## Capture and recall
-
-The usage plugin registers no automatic SessionStart ingest hook.
-`axon memory context` is explicit recall; it does not scan session roots.
-Recurring capture belongs to the unified source/watch lifecycle, not the
-retired session-specific watcher, setup service, or status/smoke helpers.
-
-## Troubleshooting and extension
-
-**No selected roots:** Check HOME and the provider history directories on the
-executing host. An empty selected-root result is not proof that a remote
-client's transcripts were inspected. Do not invent an export command or move
-files outside the approved roots to bypass selection.
-
-**Selection denied:** Check provider, extension, canonical root, symlink use,
-and permissions. Use the appropriate session selector, not generic local-file
-indexing, when session-specific decoding/redaction is required.
-
-**Unexpected or empty text:** Compare a small redacted fixture with the
-provider decoder and inspect job events. Provider format changes need decoder
-coverage; they are not corrected by changing the file suffix.
-
-**Queued but not progressing:** Inspect the returned source job and worker
-state. Check data-plane/provider diagnostics before retrying; preserve the
-job ID and inspect completed stages.
-
-To add a format, extend the session provider/selection and decoder modules in
-`axon-adapters`, update its adapter declarations and transport selectors, and
-follow [source onboarding](../../development/adding-source.md). Test semantic
-text, redaction, metadata allowlisting, path denial, partial inventories, and
-added/modified/removed/unchanged refresh behavior. Existing coverage includes
-[adapter tests](../../../crates/axon-adapters/src/sessions_tests.rs),
-[decoder tests](../../../crates/axon-adapters/src/sessions/decode_tests.rs), and
-[CLI tests](../../../crates/axon-cli/src/commands/sessions_tests.rs).
+To add an app, extend finding, checking and reading in `axon-adapters`, and follow [adding a source](../../development/adding-source.md). Test the text, hidden passwords, allowed fields, refused paths, cut-off lists, and new, changed, removed and unchanged files. Tests: [adapter](../../../crates/axon-adapters/src/sessions_tests.rs), [formats](../../../crates/axon-adapters/src/sessions/decode_tests.rs), [command](../../../crates/axon-cli/src/commands/sessions_tests.rs).

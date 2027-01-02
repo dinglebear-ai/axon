@@ -1,27 +1,24 @@
 ---
-title: "Package Registries"
+title: "Packages"
 created: 2026-07-15
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
-# Package Registries
-Last Modified: 2026-07-15
+# Packages
 
-Package registry targets are source adapter inputs.
+Give Axon the page of the package:
 
-## Inputs
+```bash
+axon https://www.npmjs.com/package/react --scope page --wait true
+axon https://pypi.org/project/django --scope page --wait true
+axon https://crates.io/crates/serde --scope page --wait true
+axon https://hub.docker.com/_/postgres --scope page --wait true
+```
 
-Registry sources may use explicit prefixes such as npm, crates, PyPI, or other
-adapter-supported package namespaces.
+Axon knows these sites and keeps what matters: the description or README, the version, and where the code is. Without `--scope page`, it also follows links on the page.
 
-## Behavior
+To read the code itself, give Axon the address of the repository.
 
-The adapter resolves package metadata, versions, README/content, repository
-links, and dependency facts where available. Documents are associated with the
-package source identity and generation.
+## Short names
 
-## Review Points
-
-- Preserve package name, registry, version, and canonical URL in metadata.
-- Do not invent repository links when the registry does not provide them.
-- Respect source limits for versions and related pages.
+`npm:react` and `pypi:django` work too. They ask the registry itself and don't open the page. `crates:serde` gives you only the short description, so use the page for crates.io. There is no short name for Docker images.

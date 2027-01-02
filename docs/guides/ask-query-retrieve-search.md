@@ -1,54 +1,38 @@
 ---
-title: "Ask, Query, Retrieve, And Search"
+title: "Ask, query, retrieve and search"
 created: 2026-07-15
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
-# Ask, Query, Retrieve, And Search
-Last Modified: 2026-07-15
+# Ask, query, retrieve and search
 
-These commands have intentionally separate responsibilities.
+4 commands sound alike, but each does something else:
 
-## Commands
+| Command | Use it when | What you get |
+|---|---|---|
+| `axon search` | Axon may not have read about it yet | Results from the web. `--auto-source` also reads them |
+| `axon query` | You want to see the passages yourself | The best passages from what Axon has read |
+| `axon retrieve` | You know the page or source | What Axon stored from it |
+| `axon ask` | You want an answer | An answer written by an AI, with its sources |
 
-| Command | Purpose |
-|---|---|
-| `search` | external web discovery, optionally followed by indexing |
-| `query` | vector and metadata retrieval from indexed content |
-| `retrieve` | fetch stored chunks for a known source or URL |
-| `ask` | retrieval plus LLM synthesis with citations |
+## What the score means
 
-## Guidance
+`query` shows a score for each passage. It is only good for comparing passages of the same search. **It doesn't say how likely a passage is to be right.**
 
-Use `search` when the answer may not be indexed yet. Use `query` when you want
-ranked evidence. Use `retrieve` when you already know the source identity. Use
-`ask` when you want a synthesized answer grounded in indexed context.
+In JSON, `score_kind` says how the score was made: `dense_similarity` (how close the meaning is), `hybrid_fusion` (meaning and exact words together) or `code_search`. There is also a `rerank_score`. It is the same number, kept for older programs.
 
-The commands must not bypass source identity, freshness, vector filters, or
-authorization rules.
+## Why results aren't always in order of score
 
-## Query score interpretation
+To show you more than one source, `query` takes at most 2 passages from each page for the first places in every 10 results, and then fills up with the rest. So a lower score can stand above a higher one. Nothing is left out. If you search in one document only, the order stays as it is. `ask` picks its passages in [its own way](context-injection.md).
 
-Ordinary query output labels its provider value as `score`. Dense search returns
-similarity and hybrid search returns a fusion score. Structured hits identify
-this with `score_kind` (`dense_similarity`, `hybrid_fusion`, or `code_search`);
-neither is an answer
-probability. The serialized `rerank_score` field is retained for compatibility
-and currently mirrors the retrieval score in this path. Its presence does not
-mean a separate reranking model ran.
+Passages with the same score can change places from one search to the next.
 
-## Query evidence diversity
+## Search only some kinds of sources
 
-After committed-generation reconciliation, plain `query` diversifies each fixed ten-result window, keeping up to two chunks from each stable source/document identity in its first pass. Remaining chunks follow in provider order within that same window. Every ten-result evidence set stays intact; single-document searches retain their order and complementary spans remain available. Small public limits fetch at least one complete diversity window so the complete first window is available before public truncation. Pagination applies after this ordering. Provider scores remain the original similarities or fusion scores; they need not decrease monotonically after diversity ordering. This does not change the `ask` context-selection path.
+In the REST API and MCP, `query` and `ask` take a list `source_kinds`:
 
-Equal provider scores may arrive in different orders across live searches. A fixed provider result order produces deterministic diversity ordering.
+```json
+{ "query": "Unraid parity", "source_kinds": ["web", "git"] }
+```
 
-## Limit retrieval to source kinds
-
-REST and MCP `query` and `ask` accept an optional `source_kinds` array, including
-streamed answers. For example, `{"query":"Unraid parity", "source_kinds":["web","git"]}`
-searches indexed web pages and Git sources. The filter applies before dense/sparse
-candidate selection and ranking, so session transcripts cannot consume the result
-window for a document-only search. Use `["session"]` for an intentional session
-search; omitting the array or passing `[]` preserves the existing eligible corpus.
-Memory records still use the dedicated memory retrieval path.
+This looks only at web pages and repositories, so your AI sessions can't crowd them out. `["session"]` looks only at sessions. Without the list, or with an empty one, Axon looks at everything. Memories have [their own search](../reference/runtime/memory.md).

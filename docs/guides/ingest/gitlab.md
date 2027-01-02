@@ -1,43 +1,21 @@
 ---
-title: "GitLab Ingest"
+title: "GitLab"
 created: 2026-05-20
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
-# GitLab Ingest
-Last Modified: 2026-05-21
-
-GitLab ingest indexes project metadata, repository files, issues, merge requests, and wiki pages into Qdrant.
-
-## Targets
+# GitLab
 
 ```bash
 axon https://gitlab.com/gitlab-org/gitlab-runner --wait true
 axon https://gitlab.com/group/subgroup/project --wait true
-axon gitlab:gitlab.example.com/group/project --wait true
+axon https://gitlab.example.com/group/project --wait true
 ```
 
-Bare `owner/repo` remains GitHub shorthand. Use a full GitLab URL or the `gitlab:` prefix for GitLab targets, especially for self-hosted instances.
+Axon reads the files of the newest version. It doesn't read issues, merge requests or the wiki.
 
-## Authentication
+Always give the full address. Your own GitLab is recognized if its address starts with `gitlab.`. If it doesn't, add `.git` to the end of the address.
 
-`GITLAB_TOKEN` is optional for public GitLab projects and required for private projects. The token is sent to the GitLab REST API with the `PRIVATE-TOKEN` header. Repository clone authentication is passed through a temporary Git HTTP header so the token is not embedded in the clone URL.
+For private projects, put a `GITLAB_TOKEN` in `~/.axon/.env`. Axon doesn't write it into the address.
 
-## Indexed Content
-
-| Content | Notes |
-|---------|-------|
-| Project metadata | Name, description, visibility, stars, forks, default branch, feature flags |
-| Files | Documentation files always; source files unless `--no-source` is set |
-| Issues | Sorted by most recently updated; limited by `--max-issues` |
-| Merge requests | Sorted by most recently updated; limited by `--max-prs` |
-| Wiki | Uses the GitLab Project Wikis API with `with_content=1` |
-
-## Limits
-
-```bash
-axon https://gitlab.com/group/project --max-issues 25 --max-prs 25
-axon https://gitlab.com/group/project --no-source
-```
-
-The existing ingest flags are shared with GitHub: `--max-issues`, `--max-prs`, `--no-source`, and `--include-source`.
+Everything else works as on [GitHub](github.md).

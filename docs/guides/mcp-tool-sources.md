@@ -1,62 +1,63 @@
 ---
-title: "MCP Tool Sources"
+title: "MCP tools"
 created: 2026-07-15
-updated: 2026-08-24
+updated: 2027-01-02
 ---
 
-# MCP Tool Sources
-Last Modified: 2026-08-24
+# MCP tools
 
-MCP tool sources let Axon index MCP tool contracts and, with explicit execution authorization, materialize MCP call results through the shared source pipeline.
+An app can have Axon keep what an MCP tool is for, or what it answers, so that you can search it.
 
-## Source Shape
+The name of such a source is `mcp:<server>/<tool>`, for example `mcp:labby/search`. Like [command-line tools](cli-tool-sources.md), this is refused on the `axon` command line and needs an app with the permission `axon:execute`.
 
-Use an `mcp:` source identifier for a specific logical MCP target, for example `mcp:labby/search`. The router canonicalizes the source to `mcp://<server>/tools/<tool>`, then the service dispatch layer runs the `mcp_tool` adapter.
+**By default, Axon doesn't call the tool.** It only records that the tool exists, and stores nothing to search.
 
-## Current Behavior
+## Let Axon call a tool
 
-The current default path is metadata-only. It records a ledger generation and one adapter-owned schema/metadata document without executing an upstream tool or writing vectors.
+You need all of this:
 
-The current call mode is available only on `scope=api` with `execution_mode=call`. It re-checks `axon:execute`, validates an exact MCP target allowlist, and then uses a configured local caller command. That command-caller bridge is transitional and is being superseded by the Labby-backed provider design below.
+1. `AXON_ALLOW_TOOL_EXECUTION=true`
+2. The exact tool in `AXON_MCP_TOOL_ALLOWLIST`
+3. A program on the server that makes the call, in `AXON_MCP_CALLER_COMMAND`, and the same program in `AXON_MCP_CALLER_ALLOWLIST`
+4. A request with the scope `api` and the option `execution_mode=call`
 
-## Target: Labby-backed MCP Ingestion
+## The plan: let Labby make the call
 
-Axon should not own OAuth with each upstream MCP server. Labby is the gateway and auth boundary:
+The rest of this page is for people who work on Axon. It describes a design that isn't built yet.
 
-```text
-Axon mcp_tool adapter
-  -> Labby service identity
-  -> Labby gateway / snippet
-  -> OAuth-authenticated upstream MCP server
-  -> axon.mcp-ingest/v1 snapshot
-  -> Axon manifest/diff/SourceDocument pipeline
-```
-
-Labby owns upstream discovery, OAuth authorization/refresh, route/loadout/tool policy, and invocation. Axon owns source identity, durable generations, diffing, normalization, parsing, graphing, embedding, publication, retrieval, and cleanup.
-
-Labby's outbound upstream OAuth credentials are subject-scoped. A single-user or homelab deployment may use a dedicated Axon ingestion service identity whose Labby subject has already authorized the desired upstreams. Multi-user deployments must preserve or explicitly delegate the authorized Labby subject rather than silently sharing one user's upstream OAuth state.
-
-The Labby-backed provider should be injected into `McpToolSourceAdapter` by `axon-services`; `axon-adapters` remains independent of Labby transport/auth details.
-
-## One-call Materialization
-
-For ingestion profiles such as Asana or Linear, the Labby snippet/tool may return a bounded complete snapshot. `McpToolSourceAdapter::materialize` should call Labby once and write the returned `axon.mcp-ingest/v1` envelope to an OS-created, unpredictable temporary directory. Create the directory owner-only (`0700`) and the dump with exclusive creation and owner-only permissions (`0600`); never follow a caller-selected symlink or log the raw path or contents. A scope guard must remove the dump and directory on success, error, cancellation, and unwind. `discover`, `acquire`, and `normalize` then operate against that same materialized snapshot.
-
-This follows the existing Axon pattern used by registry, Reddit, and feed adapters and preserves the canonical pipeline order:
+Axon should not sign in to every MCP server itself. Labby should do that:
 
 ```text
-materialize once
-  -> discover item manifest
-  -> ledger diff
-  -> acquire only added/modified records from snapshot
-  -> normalize to SourceDocument
-  -> parse / graph / prepare / embed / publish
+Axon's mcp_tool adapter
+  → Axon's own account in Labby
+  → a Labby tool or snippet
+  → the MCP server, signed in through Labby
+  → an axon.mcp-ingest/v1 snapshot
+  → Axon's normal steps: compare, prepare, store
 ```
 
-A complete snapshot may infer removals. Partial or paginated results must not infer removals unless the envelope explicitly carries tombstones or completion semantics.
+- **Labby** finds the servers, signs in, decides who may use which tool, and makes the call.
+- **Axon** decides what a source is, compares it with the last time, and prepares, stores, searches and cleans up.
 
-## Execution Policy
+Labby keeps sign-ins apart for each person. On a server with one user, Axon may have an account of its own in Labby that is allowed to use the servers you want. With several users, Axon must pass on who is asking, or have been given that right. It must not quietly use one person's sign-in for everybody.
 
-MCP ingestion remains security-sensitive even though Labby performs the upstream call. Axon should retain `axon:execute`, an Axon-side exact target allowlist, durable authorization audit, timeout/result-size bounds, redaction, and artifact capture as defense in depth. Labby independently enforces its own route, loadout, upstream, OAuth, and tool policies.
+`axon-services` should hand the Labby connection to `McpToolSourceAdapter`. `axon-adapters` stays free of anything about Labby.
 
-Axon should remove the local `mcp_caller_command` / `mcp_caller_allowlist` execution path once the Labby provider is implemented. See [Adding a Source Adapter](../development/adding-source-adapter.md#labby-backed-mcp-migration-code-impact) for the code migration map.
+### One call, one snapshot
+
+For sources such as Asana or Linear, the Labby tool may return everything at once, up to a limit. `McpToolSourceAdapter::materialize` should call Labby once and write the `axon.mcp-ingest/v1` answer to a temporary folder:
+
+- The system makes the folder, with a name nobody can guess, open only to its owner (`0700`).
+- The file must be new, and open only to its owner (`0600`).
+- It must never follow a link that the caller chose, and never log the path or the contents.
+- File and folder must be removed on success, error, cancel and crash.
+
+`discover`, `acquire` and `normalize` then all work on that one file. Registries, Reddit and feeds already work like this.
+
+If the snapshot is complete, what is missing from it may be treated as deleted. If it is only a part, nothing may be treated as deleted unless the answer says so.
+
+### Safety
+
+Axon keeps its own checks although Labby makes the call: `axon:execute`, the exact list of tools, a record of who was allowed what, limits on time and size, and removing passwords. Labby checks its own rules on top.
+
+Once this is built, the settings `mcp_caller_command` and `mcp_caller_allowlist` should go. [Adding a source adapter](../development/adding-source-adapter.md#labby-backed-mcp-migration-code-impact) lists the code to change.

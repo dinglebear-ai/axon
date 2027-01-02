@@ -1,27 +1,27 @@
 ---
-title: "Local Sources"
+title: "Local folders and files"
 created: 2026-07-15
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
-# Local Sources
-Last Modified: 2026-07-15
+# Local folders and files
 
-Local paths are first-class sources in the unified pipeline.
+```bash
+axon ./my-project --wait true
+axon ~/notes/plan.md --scope file --wait true
+```
 
-## Inputs
+Run the same command again to read only what changed. Files you deleted also leave the search.
 
-Local source requests may point at files or directories. The adapter resolves
-and classifies paths before acquisition, then applies local-source auth and
-redaction rules.
+## What Axon leaves out
 
-## Behavior
+- What your `.gitignore` leaves out
+- Files that look like they hold passwords or keys, such as `.env`, `id_rsa` and `.pem` files
+- Files over 16 MiB, and files that aren't text
+- Files made by other programs, such as lock files
+- Links to other places. Axon doesn't follow them
+- Very short files, of less than about 200 characters
 
-Local files become source items, then documents. Directory sources may emit many
-items but still belong to one source identity and one generation.
+## When someone else asks
 
-## Safety
-
-Local hidden files, secrets, environment files, and denylisted paths must not be
-indexed unless policy explicitly allows them. Auth is checked before dispatch
-and again during execution.
+On the command line you can read anything that you can open yourself. Apps that use Axon over the network can't read any folder of the server until you allow it with `AXON_SOURCE_LOCAL_ALLOWED_ROOTS`. See [configuration](configuration.md#mcp-server).
