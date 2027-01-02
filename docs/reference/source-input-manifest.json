@@ -752,7 +752,7 @@
         {
           "path": "docs/pipeline-unification/surfaces/presentation-contract.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:87da21ddb195cdd5be58b0f762c1afed7759a05085028b43df10f1f8e167005e"
+          "checksum": "sha256:68c180468c6193ea181dbdaf32c99c37bf2b9ad810fd91dd31c50c4fa3d3736d"
         },
         {
           "path": "xtask/src/presentation/emit_docs.rs",
@@ -770,7 +770,7 @@
           "checksum": "sha256:b0d52d4c5b22247fd682473e30891719191d4c1e8f25d74614a828133488374c"
         }
       ],
-      "manifest_checksum": "sha256:3521ad445496b7c89df5c4cdefc9134caf61b5473f1fa52ab1430d3d3fcccef7"
+      "manifest_checksum": "sha256:c30f0a449652617bb8c8cbf72a5cde0ed16742691cf25193da370ee91d945a89"
     },
     {
       "family": "providers",
