@@ -4,7 +4,7 @@ created: 2026-03-10
 updated: 2026-09-30
 ---
 
-# API tokens and panel Credentials
+# API tokens and panel credentials
 
 Last reviewed: 2026-09-29
 

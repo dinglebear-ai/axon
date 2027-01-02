@@ -48,6 +48,18 @@ jobs:
       commit: ${{ steps.resolve.outputs.commit }}
       tag: ${{ steps.resolve.outputs.tag }}
     steps:
+      # Builds take 40 minutes and carry this key inside, so stop first if the
+      # key is missing or of a kind that minisign 0.11 can't read. minisign 2.x
+      # makes a readable one with `minisign -G -E`.
+      - name: Check the public signing key
+        env:
+          AXON_UPDATE_MINISIGN_PUBKEY: ${{ vars.AXON_UPDATE_MINISIGN_PUBKEY }}
+        run: |
+          set -euo pipefail
+          [[ "$AXON_UPDATE_MINISIGN_PUBKEY" =~ ^RW[A-Za-z0-9+/]{54}$ ]] || {
+            echo "::error::the variable AXON_UPDATE_MINISIGN_PUBKEY must be the one line of an Ed25519 minisign public key, which starts with RW (make it with: minisign -G -E)"
+            exit 1
+          }
       # The resolver always checks out protected main, never the caller-selected ref.
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
         with:

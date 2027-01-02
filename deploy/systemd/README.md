@@ -5,7 +5,7 @@ This keeps Axon running on a Linux machine, also after a restart. One program, `
 ## What you need
 
 - Linux with systemd.
-- An `axon` program. [Build it](../../docs/guides/getting-started.md), because there are no signed downloads yet.
+- An `axon` program. [Download it](../../README.md#download-it) or [build it](../../docs/guides/getting-started.md).
 - Qdrant, TEI and Chrome, in Docker on this machine or on another one. Axon only needs their addresses. See [the helper programs](#the-helper-programs).
 
 ## Install
@@ -66,7 +66,12 @@ install -m 0755 target/release/axon /usr/local/bin/axon
 systemctl restart axon
 ```
 
-`axon update` will do this for you once there are signed downloads.
+If you use the downloads, this gets the newest version, checks its signature and replaces the program, without a build:
+
+```bash
+AXON_UPDATE_INSTALL_PATH=/usr/local/bin/axon axon update --no-container
+systemctl restart axon
+```
 
 ## The helper programs
 
