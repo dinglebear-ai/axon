@@ -11,7 +11,9 @@ fn every_way_to_write_a_video_is_the_same_source() {
         "https://m.youtube.com/watch?v=dQw4w9WgXcQ&list=PLabc123",
         "https://youtu.be/dQw4w9WgXcQ",
         "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+        "https://www.youtube.com/shorts/dQw4w9WgXcQ?list=PLabc123",
         "https://www.youtube.com/embed/dQw4w9WgXcQ",
+        "youtube.com/shorts/dQw4w9WgXcQ",
         "https://www.youtube.com/v/dQw4w9WgXcQ",
     ] {
         assert_eq!(
@@ -28,6 +30,16 @@ fn every_way_to_write_a_video_is_the_same_source() {
 #[test]
 fn playlists_and_channels_go_to_youtube_and_not_to_the_web() {
     for (raw, uri, scope) in [
+        (
+            "youtube.com/playlist?list=PLabc123",
+            "youtube://playlist/PLabc123",
+            SourceScope::Playlist,
+        ),
+        (
+            "https://www.youtube.com/embed/videoseries?list=PLabc123",
+            "youtube://playlist/PLabc123",
+            SourceScope::Playlist,
+        ),
         (
             "https://www.youtube.com/playlist?list=PLabc123",
             "youtube://playlist/PLabc123",

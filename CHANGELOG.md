@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Read packages by name again. `npm:` and `pypi:` failed for every package with an author, a license, keywords or a homepage.
 - Read YouTube playlists, channels and Shorts as videos. They were treated as ordinary web pages.
+- Repair the release builds for ARM and Windows, and build the key for checking updates into the program. Releases still need the signing key before they get files.
 
 ### Changed
 

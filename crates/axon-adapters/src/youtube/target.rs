@@ -28,13 +28,18 @@ fn err(code: &str, message: impl Into<String>) -> ApiError {
     )
 }
 
+/// The same hosts as `axon-route` sends to this adapter.
+fn is_youtube_host(host: &str) -> bool {
+    host == "youtube.com" || host.ends_with(".youtube.com")
+}
+
 /// Extract an 11-character YouTube video ID from a URL or bare ID string.
 /// Mirrors `axon-ingest::youtube::extract_video_id`.
 pub fn extract_video_id(input: &str) -> Option<String> {
     if let Ok(url) = Url::parse(input) {
         let host = url.host_str().unwrap_or("");
 
-        if host == "www.youtube.com" || host == "youtube.com" || host == "m.youtube.com" {
+        if is_youtube_host(host) {
             for (key, value) in url.query_pairs() {
                 if key == "v" {
                     return Some(value.into_owned());
@@ -84,29 +89,30 @@ pub fn is_playlist_or_channel_url(url: &str) -> bool {
         return false;
     };
     let host = parsed.host_str().unwrap_or("");
-    if !matches!(host, "www.youtube.com" | "youtube.com" | "m.youtube.com") {
+    if !is_youtube_host(host) {
         return false;
     }
-    if parsed.query_pairs().any(|(k, _)| k == "list")
-        && !parsed.query_pairs().any(|(k, _)| k == "v")
-    {
-        return true;
-    }
-    if let Some(first_seg) = parsed.path_segments().and_then(|mut s| s.next()) {
-        if matches!(first_seg, "c" | "channel" | "user") {
-            return true;
+    let mut segments = parsed.path_segments().into_iter().flatten();
+    let first = segments.next().unwrap_or("");
+    match (first, segments.next().unwrap_or("")) {
+        ("playlist" | "c" | "channel" | "user", _) | ("embed", "videoseries") => true,
+        // These name one video, also when the address says which list it is in.
+        ("embed" | "shorts" | "v", id) if !id.is_empty() => false,
+        (handle, _) if handle.starts_with('@') => true,
+        _ => {
+            parsed.query_pairs().any(|(k, _)| k == "list")
+                && !parsed.query_pairs().any(|(k, _)| k == "v")
         }
-        if first_seg.starts_with('@') {
-            return true;
-        }
     }
-    false
 }
 
 fn normalize_target(target: &str) -> String {
     let trimmed = target.trim();
     if trimmed.starts_with('@') {
         format!("https://www.youtube.com/{trimmed}")
+    } else if !trimmed.contains("://") && trimmed.contains('.') {
+        // `axon-route` also takes `youtube.com/...` without the scheme.
+        format!("https://{trimmed}")
     } else {
         trimmed.to_string()
     }

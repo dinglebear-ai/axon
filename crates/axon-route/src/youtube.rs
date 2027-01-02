@@ -21,12 +21,11 @@ pub(crate) fn canonical_youtube(raw: &str) -> Option<CanonicalSource> {
     let first = segments.next()?;
     match first {
         "watch" => video(&query_value(&url, "v")?),
-        "embed" | "shorts" | "v" => video(segments.next()?),
-        "playlist" => list(
-            "playlist",
-            &query_value(&url, "list")?,
-            SourceScope::Playlist,
-        ),
+        "playlist" => playlist(&url),
+        "embed" | "shorts" | "v" => match segments.next()? {
+            "videoseries" if first == "embed" => playlist(&url),
+            id => video(id),
+        },
         "channel" => list("channel", segments.next()?, SourceScope::Channel),
         "c" | "user" => list(
             "channel",
@@ -38,6 +37,14 @@ pub(crate) fn canonical_youtube(raw: &str) -> Option<CanonicalSource> {
         }
         _ => None,
     }
+}
+
+fn playlist(url: &Url) -> Option<CanonicalSource> {
+    list(
+        "playlist",
+        &query_value(url, "list")?,
+        SourceScope::Playlist,
+    )
 }
 
 fn query_value(url: &Url, name: &str) -> Option<String> {
