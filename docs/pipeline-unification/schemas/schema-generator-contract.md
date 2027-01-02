@@ -472,5 +472,5 @@ Implementation should proceed in this order:
 - aggregate checks validate cross-schema references
 - CI fails on stale generated artifacts
 - implementation requires no hand-maintained generated markdown tables
-- schema contracts are sufficient for an engineer to implement generators
+- schema contracts are enough for an engineer to implement generators
   without inventing architecture

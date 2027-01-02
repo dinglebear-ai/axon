@@ -4,7 +4,7 @@ created: 2026-04-04
 updated: 2026-07-30
 ---
 
-# Knowledge Persistence -- Axon
+# Knowledge persistence
 
 Axon uses `bd` (beads) for issue tracking and persistent knowledge, not markdown TODO lists or MEMORY.md files.
 

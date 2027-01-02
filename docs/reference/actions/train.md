@@ -35,12 +35,12 @@ axon train [OPTIONS] [TEXT]...
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--best <RANK>` | — | Record this 1-based candidate rank as the preferred result without prompting interactively. |
-| `--notes <NOTES>` | — | Optional note stored alongside the preference event. |
+| `--best <RANK>` | none | Record this 1-based candidate rank as the preferred result without prompting interactively. |
+| `--notes <NOTES>` | none | Optional note stored alongside the preference event. |
 | `--collection <name>` | `axon` | Qdrant collection name. |
 | `--limit <n>` | `10` | Maximum candidates to retrieve (clamped 2–50). |
-| `--since <date>` | — | Filter to content indexed on or after this date. |
-| `--before <date>` | — | Filter to content indexed on or before this date. |
+| `--since <date>` | none | Filter to content indexed on or after this date. |
+| `--before <date>` | none | Filter to content indexed on or before this date. |
 | `--no-hybrid-search` | `false` | Force dense-only retrieval (disable BM42 sparse + RRF). |
 | `--json` | `false` | Machine-readable JSON output. |
 
@@ -67,5 +67,5 @@ axon train "chunking strategy" --json
 
 ## See also
 
-- [`ask`](ask.md) — the underlying RAG retrieval + synthesis.
-- [`evaluate`](evaluate.md) — RAG vs baseline with an independent LLM judge.
+- [`ask`](ask.md): the underlying RAG retrieval + synthesis.
+- [`evaluate`](evaluate.md): RAG vs baseline with an independent LLM judge.

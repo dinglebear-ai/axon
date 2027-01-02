@@ -54,4 +54,4 @@ axon sync pending --json
 ## See also
 
 - [Archived server-mode routing contract](../../archive/server-mode-routing-contract.md)
-- [`serve`](serve.md) — run the long-running HTTP server.
+- [`serve`](serve.md): run the long-running HTTP server.

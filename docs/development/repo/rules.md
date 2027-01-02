@@ -4,7 +4,7 @@ created: 2026-04-04
 updated: 2026-09-29
 ---
 
-# Coding Rules -- Axon
+# Coding rules
 
 Last reviewed: 2026-09-29
 
@@ -17,7 +17,7 @@ affected source scope.
 
 Work on a focused branch, preserve unrelated uncommitted changes, and submit
 a PR. Use the repository's conventional commit and release rules. Do not
-commit credentials, `.env` secrets, dependency/build caches, or accidental
+commit passwords and keys, `.env` secrets, dependency/build caches, or accidental
 binary artifacts. Inspect the staged diff and generated outputs before push.
 
 ## Version bumping
@@ -31,7 +31,7 @@ separate version contracts.
 
 The usage plugin at `plugins/axon/` ships no Axon binary, and its manifest
 must not gain a `version` key. Installer/setup behavior lives in the separate
-installer plugin. Hook installation does not imply plugin provisioning.
+installer plugin. Hook installation does not imply plugin setting up.
 
 ## Monolith policy (enforced)
 

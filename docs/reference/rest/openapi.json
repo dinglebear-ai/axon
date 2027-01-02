@@ -2360,7 +2360,7 @@
         "path": "crates/axon-web/src/schema_registry/memory_routes.rs"
       },
       {
-        "checksum": "sha256:b6b77f73e8b7f0ace2ab340b338ddf2a911273a5258928bf32070aeaceb8c0c7",
+        "checksum": "sha256:d5b57093bb6bfc5a12d3c8e55a30965a3169dbcc3a0d97641fa9d0c5c76da350",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/schemas/openapi-schema.md"
       },

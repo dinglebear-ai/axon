@@ -30,29 +30,29 @@ have an owner, a stability rule, and a redaction rule.
 ## Current Implementation Snapshot
 
 Implemented today (pipeline-unification / #298 has shipped for the vector-payload
-write path — see `crates/axon-vectors/src/payload.rs`,
+write path; see `crates/axon-vectors/src/payload.rs`,
 `crates/axon-vectors/src/point/point_payload.rs`):
 
 - Every vector point is built and validated through
   `VectorPayload::try_from_metadata`, which enforces the full
-  `VECTOR_REQUIRED_FIELDS` set — `vector_namespace`, `source_family`,
+  `VECTOR_REQUIRED_FIELDS` set, `vector_namespace`, `source_family`,
   `source_id`, `source_kind`, `source_adapter`, `source_scope`,
   `source_canonical_uri`, `source_generation`, `document_id`, `chunk_id`,
   `chunk_hash`, `chunk_text`, `visibility`, `redaction_status`, `job_id`,
   `document_status`, `embedding_model`, `embedding_dimensions`,
   `embedding_provider`, `embedding_profile`, `embedded_at`,
   `chunking_profile`, `chunking_method`, and more (see "Required Vector Payload
-  Fields" below) — is emitted universally, not left as an adapter-specific
+  Fields" below), is emitted universally, not left as an adapter-specific
   extra. This is a shipped guarantee, not a plan: a payload missing any
   required field is rejected before it reaches Qdrant.
 - The old core fields `url`, `domain`, `source_type`, `content_type`,
   `seed_url`, `scraped_at`, `payload_schema_version`, `title`, and
   `extractor_name` belonged to the pre-unification payload shape and are no
-  longer part of the current contract — see
+  longer part of the current contract: see
   `docs/reference/qdrant-payload-schema.md`'s legacy-schema section.
 - Local code payloads add fields such as `local_checkout`, `local_path_key`,
   `local_git_remote`, and `local_git_commit` (the `local` source family; see
-  "Source Family Classification" below — these differ from the
+  "Source Family Classification" below: these differ from the
   `local_project_key`/`local_root_label`/`local_relative_path`-style names
   documented later in this file's "Local File and Workspace Fields" section,
   which have not shipped).
@@ -69,12 +69,12 @@ Still genuinely open (not shipped, not just under-documented):
   that emits them yet (declared-only in `payload_families.rs`).
 - The `social` (Reddit) and `media` (YouTube) families ship with their
   original `reddit_*`/`yt_*` field names rather than the promoted
-  `social_*`/`transcript_*` names this contract otherwise specifies — see the
+  `social_*`/`transcript_*` names this contract otherwise specifies: see the
   promotion-rule notes under "Reddit, Feed, and Social Fields" and "YouTube
   and Transcript Fields".
 - `UploadSourceAdapter` (`crates/axon-adapters/src/upload.rs`) stamps
   `source_family = "upload"`, now the 14th `VECTOR_SOURCE_FAMILIES` entry (see
-  "Source Family Classification" below) — resolved as a genuine family rather
+  "Source Family Classification" below): resolved as a genuine family rather
   than a remap bridge, since uploaded content is provenance-tracked
   separately from a caller-specified local path by design. The adapter is
   still unwired into `index_source` dispatch (no `axon-services` caller
@@ -115,8 +115,8 @@ Field names use snake_case. Shared fields use stable prefixes:
 | `package_*` | registry adapters | package registry and release metadata |
 | `session_*` | session adapter/parser | Claude/Codex/Gemini session metadata |
 | `tool_*` | cli/mcp adapters and session parser | CLI/MCP tool identity and execution metadata |
-| `docker_*` | Docker/Compose manifest parser (planned) | `docker_image`, `docker_service`, `docker_port`, `docker_volume` — declared in the `docker` payload source family (`payload_families.rs`) but not yet emitted by any adapter. |
-| `env_*` | env-file parser (planned) | `env_key`, `env_locator` only, never a raw value — declared in the `env` payload source family but not yet emitted by any adapter. |
+| `docker_*` | Docker/Compose manifest parser (planned) | `docker_image`, `docker_service`, `docker_port`, `docker_volume`: declared in the `docker` payload source family (`payload_families.rs`) but not yet emitted by any adapter. |
+| `env_*` | env-file parser (planned) | `env_key`, `env_locator` only, never a raw value: declared in the `env` payload source family but not yet emitted by any adapter. |
 
 Adapters may add namespaced fields, but new shared fields must be promoted here
 before implementation. No transport-specific names such as `mcp_*` or `rest_*`
@@ -127,7 +127,7 @@ belong in document payloads unless the source itself is an MCP object.
 `source_family` is a required vector payload field (`VECTOR_REQUIRED_FIELDS` in
 `crates/axon-vectors/src/payload.rs`) that classifies which source-specific
 metadata fields a chunk's payload may carry. It is a narrower,
-payload-validation-facing axis than `source_kind` — `source_family` exists
+payload-validation-facing axis than `source_kind`: `source_family` exists
 purely to scope `axon-vectors`'s per-family field allowlist
 (`VECTOR_SOURCE_FAMILY_FIELDS` in `payload_families.rs`), not to describe the
 resolved adapter or ledger source type. The two enums are deliberately not
@@ -141,27 +141,27 @@ Allowed values (`VECTOR_SOURCE_FAMILIES`, 14 total):
 | `web` | `web` | Generic scrape/crawl chunks. |
 | `package` | `registry` | The `registry_sources` adapter itself stamps `source_family = "registry"`, which is **not** a valid family; `axon-services`'s bridge boundary (`registry_source_adapter::remap_to_vector_payload_contract`) remaps it to `package` (and `pkg_*` fields to `package_*`) before the vector payload contract sees it. |
 | `session` | `session` | Claude/Codex/Gemini transcripts. |
-| `graph` | — | Declared for graph-aware chunks; no adapter emits it yet. |
+| `graph` | none | Declared for graph-aware chunks; no adapter emits it yet. |
 | `memory` | `memory` | Persistent agent memory records. |
 | `feed` | `feed` | RSS/Atom/JSON feed entries. |
-| `social` | `reddit` | Field names are still `reddit_*`, not the promoted `social_*` names below — see the promotion-rule note in "Reddit, Feed, and Social Fields". |
-| `media` | `youtube` | Field names are still `yt_*`, not the promoted `transcript_*` names below — see the promotion-rule note in "YouTube and Transcript Fields". |
+| `social` | `reddit` | Field names are still `reddit_*`, not the promoted `social_*` names below: see the promotion-rule note in "Reddit, Feed, and Social Fields". |
+| `media` | `youtube` | Field names are still `yt_*`, not the promoted `transcript_*` names below: see the promotion-rule note in "YouTube and Transcript Fields". |
 | `local` | `local` | Local code-index checkouts; a distinct field set (`local_checkout`, `local_path_key`, `local_git_remote`, `local_git_commit`) from `code`. |
 | `tool` | `cli_tool`, `mcp_tool` | CLI/MCP tool execution records. |
-| `docker` | — | Declared for Docker/Compose manifest facts; no adapter emits it yet. |
-| `env` | — | Declared for `.env`-shaped key/locator facts; no adapter emits it yet. |
+| `docker` | none | Declared for Docker/Compose manifest facts; no adapter emits it yet. |
+| `env` | none | Declared for `.env`-shaped key/locator facts; no adapter emits it yet. |
 | `upload` | `upload` | Staged/prepared uploads (`UploadSourceAdapter`); a distinct field set (`staged_upload`) from `local`/`code` because uploaded content is provenance-tracked separately from a caller-specified local path. |
 
 `source_kind` has no `code`, `package`, `graph`, `social`, `media`, or `tool`
 value of its own (see `SourceKind` in `crates/axon-api/src/source/enums.rs`);
 `docker`/`env` have no `source_kind` at all yet since no adapter emits them.
 `upload` is the one `source_family` that is also a literal `SourceKind`
-variant — `UploadSourceAdapter` (`crates/axon-adapters/src/upload.rs`) stamps
+variant: `UploadSourceAdapter` (`crates/axon-adapters/src/upload.rs`) stamps
 `source_family = "upload"`, which is now a recognized `VECTOR_SOURCE_FAMILIES`
 entry (previously an unrecognized gap; see the "Current Implementation
 Snapshot" note above). That adapter still has no caller in any current
 service/CLI/MCP path, so this has not yet been exercised by a live payload
-write — wiring it into `index_source` dispatch is a separate follow-up.
+write: wiring it into `index_source` dispatch is a separate follow-up.
 
 ## Visibility Classes
 
@@ -171,14 +171,14 @@ Every field must be classified before it is emitted.
 |---|---|---|
 | `public` | REST/MCP/CLI, vector payloads, citations | safe by default |
 | `internal` | ledger, jobs, logs, traces, status | may reveal local topology or operational internals |
-| `sensitive` | encrypted/controlled stores only | credentials, raw headers, tokens, private env values |
+| `sensitive` | encrypted/controlled stores only | passwords and keys, raw headers, tokens, private env values |
 | `redacted` | public/internal after scrubbing | original exists only in a safer store or not at all |
 | `derived` | anywhere allowed by source fields | computed from other fields; must be reproducible |
 
 Public document/chunk payloads must not contain:
 
 - absolute local home paths unless explicitly allowed by the user
-- raw request/response headers that may contain credentials
+- raw request/response headers that may contain passwords and keys
 - bearer tokens, API keys, cookies, session ids, or signed URLs
 - unredacted environment variables
 - raw tool inputs marked sensitive
@@ -418,7 +418,7 @@ rejects a payload missing any of them.
 | `content_language` | string | no | yes | Language filter. |
 | `content_hash` | string | yes | no | Drift/dedupe evidence. |
 | `chunk_hash` | string | yes | no | Dedupe evidence. |
-| `chunk_text` | string | yes | no | The chunk's own text. Required and non-empty — a chunk without text is not valid; see `payload_shape.rs::validate_shapes` and the `missing_chunk_text.invalid.json` fixture. Not further length-bounded here beyond the active chunking policy. |
+| `chunk_text` | string | yes | no | The chunk's own text. Required and non-empty: a chunk without text is not valid; see `payload_shape.rs::validate_shapes` and the `missing_chunk_text.invalid.json` fixture. Not further length-bounded here beyond the active chunking policy. |
 | `chunk_locator` | string | yes | no | Citation locator. |
 | `source_range` | object | yes | no | Citation range. |
 | `visibility` | string | yes | yes | Shared `Visibility`: `public`, `internal`, `sensitive`, `redacted`, `derived`. |
@@ -449,7 +449,7 @@ rejects a payload missing any of them.
 | `tenant_id` | string | Future multi-tenant boundary; optional for local single-user runtime. |
 
 `visibility` and `redaction_status` moved to Required Vector Payload Fields
-above — both are in `VECTOR_REQUIRED_FIELDS` and rejected when missing or
+above: both are in `VECTOR_REQUIRED_FIELDS` and rejected when missing or
 unrecognized (`validate_visibility`/`validate_redaction_status` in
 `payload.rs`).
 
@@ -722,7 +722,7 @@ un-promoted `reddit_*` field names directly (`reddit_author`,
 `reddit_created_utc`, `reddit_score`, `reddit_num_comments`,
 `reddit_upvote_ratio`, `reddit_subreddit`, `reddit_domain`, `reddit_is_video`,
 `reddit_distinguished`, `reddit_gilded`, `reddit_flair`, `reddit_permalink`,
-`reddit_kind`) — `crates/axon-adapters/src/reddit/metadata.rs` stamps them and
+`reddit_kind`): `crates/axon-adapters/src/reddit/metadata.rs` stamps them and
 `axon-vectors` validates against them, not against `social_*`. Feed entries
 similarly ship as `feed_title`, `feed_link`, `feed_entry_id`,
 `feed_entry_link`, `feed_entry_published`, `feed_entry_author`, and
@@ -772,7 +772,7 @@ this reconciliation.**
 | `session_turn_index` | integer | no | Turn index. |
 | `session_role` | string | no | `user`, `assistant`, `tool`, `system`. |
 | `session_model` | string | no | Model name if known. |
-| `session_skill_names` | string[] | no | Skills invoked during turn/job. |
+| `session_skill_names` | string[] | no | Skills called during turn/job. |
 | `session_agent_ids` | string[] | no | Agents/subagents involved. |
 | `session_tool_call_ids` | string[] | no | Tool calls referenced by chunk/turn. |
 
@@ -789,10 +789,10 @@ and must be safety-scoped.
 | `tool_command` | string | no | Redacted command label, not necessarily full argv. |
 | `tool_arg_fingerprint` | string | no | Hash of argv/options. |
 | `tool_working_directory_key` | string | no | Safe key for working directory. |
-| `tool_exit_code` | integer | when executed | Process exit code. |
+| `tool_exit_code` | integer | when run | Process exit code. |
 | `tool_status` | string | yes | `discovered`, `schema`, `executed`, `failed`, `skipped`. |
 | `tool_side_effect_class` | string | yes | `read_only`, `local_mutation`, `network_read`, `network_mutation`, `filesystem_mutation`, `unknown`. |
-| `tool_allowlist_policy` | string | when executed | Policy id that allowed execution. |
+| `tool_allowlist_policy` | string | when run | Policy id that allowed execution. |
 | `tool_stdout_hash` | string | no | Hash of stdout after redaction. |
 | `tool_stderr_hash` | string | no | Hash of stderr after redaction. |
 | `tool_output_artifact_id` | string | no | Artifact holding full output. |
@@ -985,11 +985,10 @@ to this contract and update both adapters to the shared name. Do not preserve
 backwards-compatible aliases in the clean-break implementation.
 
 **Known, deliberately-deferred exception:** the shipped `social` and `media`
-payload source families (Reddit's `reddit_*` fields, YouTube's `yt_*` fields —
-see the notes under "Reddit, Feed, and Social Fields" and "YouTube and
+payload source families (Reddit's `reddit_*` fields, YouTube's `yt_*` fields; see the notes under "Reddit, Feed, and Social Fields" and "YouTube and
 Transcript Fields") have not been promoted to this contract's `social_*`/
 `transcript_*` names, because those fields are already indexed and embedded in
 production Qdrant collections and renaming them is a breaking payload-schema
 change, not a clean-break-implementation rename. Promoting them requires a
-migration plan (see `axon migrate`), not just an adapter edit — track it as a
+migration plan (see `axon migrate`), not just an adapter edit: track it as a
 follow-up decision rather than treating the current field names as a doc bug.

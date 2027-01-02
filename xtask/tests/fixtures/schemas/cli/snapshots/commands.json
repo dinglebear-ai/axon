@@ -1489,7 +1489,7 @@
         "path": "crates/axon-core/src/config/cli/setup_args.rs"
       },
       {
-        "checksum": "sha256:e542f512c3329c4f102fc3b93f57415906a00de3b302d1d836b5d9131e5d1a08",
+        "checksum": "sha256:4b3032a111524d3e85f8aeb7c23c296c9ce4b3df1de2915e781627d4cf1b05a2",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/schemas/cli-schema.md"
       },

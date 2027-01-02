@@ -33,9 +33,9 @@ axon evaluate --query "<question>" [FLAGS]
 
 | Argument | Description |
 |----------|-------------|
-| `<question>` | Evaluation question (positional, or via `--query`). |
+| `<question>` | Evaluation question (positional, or through `--query`). |
 
-## Environment Variables
+## Environment variables
 
 | Variable | Description |
 |----------|-------------|
@@ -55,13 +55,13 @@ All global flags apply. Key flags:
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--query <text>` | — | Question text (alternative to positional argument). |
+| `--query <text>` | none | Question text (alternative to positional argument). |
 | `--diagnostics` | `false` | Print retrieval diagnostics alongside the evaluation. |
 | `--responses-mode <mode>` | `side-by-side` | Human-output rendering for `rag_answer` vs `baseline_answer`: `inline`, `side-by-side`, or `events`. |
 | `--retrieval-ab` | `false` | Replace the no-context baseline with a second RAG run that has hybrid retrieval disabled. The judge then compares hybrid-RAG vs dense-only-RAG. |
-| `--collection <name>` | `axon` | Qdrant collection to retrieve from. Also settable via `AXON_COLLECTION`. |
-| `--since <date>` | — | Filter retrieved context to content indexed on or after this date. Accepts `7d`, `30d`, `1w`, `YYYY-MM-DD`, or RFC3339. |
-| `--before <date>` | — | Filter retrieved context to content indexed on or before this date. Same formats as `--since`. |
+| `--collection <name>` | `axon` | Qdrant collection to retrieve from. Also settable through `AXON_COLLECTION`. |
+| `--since <date>` | none | Filter retrieved context to content indexed on or after this date. Accepts `7d`, `30d`, `1w`, `YYYY-MM-DD`, or RFC3339. |
+| `--before <date>` | none | Filter retrieved context to content indexed on or before this date. Same formats as `--since`. |
 | `--json` | `false` | Machine-readable JSON output (overrides `--responses-mode`). |
 
 Note: `evaluate` runs synchronously and does not enqueue jobs.

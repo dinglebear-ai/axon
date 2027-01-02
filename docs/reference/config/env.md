@@ -15,7 +15,7 @@ See the family contract for declared output paths.
 | Path | SHA-256 |
 |---|---|
 | `docs/pipeline-unification/configuration/config-contract.md` | `sha256:76d4b050eb45d3bf08f3dfccd35fd0fc43ee285e4a3b02faeb41ce18ab8d8792` |
-| `docs/pipeline-unification/schemas/config-schema.md` | `sha256:94689a80107aba459b8f57b9e631498a670e6dc6e1f48577411964c5dbfc594c` |
+| `docs/pipeline-unification/schemas/config-schema.md` | `sha256:b710f6f1fd512889c83b74330177bdf5d5c218253e655aff1953ea40ed42a449` |
 | `xtask/src/schemas/config_schema_registry.rs` | `sha256:bd09add629af1905fcade322e08bcc1daeda703f6a7551cad9e64861efdbb5f5` |
 
 ## Root Shape

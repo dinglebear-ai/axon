@@ -1,4 +1,4 @@
-# Memory Decay
+# Memory decay
 Last Modified: 2026-07-15
 
 Memory decay governs when durable memories should be reviewed, superseded, or

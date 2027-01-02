@@ -4,7 +4,7 @@ created: 2026-04-04
 updated: 2026-09-29
 ---
 
-# Repository Structure -- Axon
+# Repository structure
 
 Last reviewed: 2026-09-29
 

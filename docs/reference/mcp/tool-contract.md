@@ -1,4 +1,4 @@
-# MCP Tool Contract
+# MCP tool contract
 
 Last reviewed: 2026-09-29
 
@@ -52,7 +52,7 @@ Example arguments for the legacy aggregate:
 
 This submits work when actually called; it is not a read-only capability
 probe. Host-local inputs require server-side allowed roots and acquisition
-authorization. CLI/MCP tool-source discovery is not permission to execute
+authorization. CLI/MCP tool-source discovery is not permission to run
 the discovered tool. See [source scopes](../sources/adapter-scopes.md).
 
 ## Response modes and artifacts
@@ -116,7 +116,7 @@ Web-panel password/session unlock is not an API/MCP token. See
 
 Input-shape and unsupported-operation failures must identify the invalid
 field/selector. Authorization failures must name the missing scope or
-prerequisite without revealing credentials. Runtime failures retain safe
+prerequisite without revealing passwords or keys. Runtime failures retain safe
 `ApiError`/typed-cause context through MCP error or result envelopes.
 
 Do not flatten provider failures into generic strings, report a failed stage

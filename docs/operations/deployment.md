@@ -4,7 +4,7 @@ created: 2026-02-25
 updated: 2026-09-29
 ---
 
-# Deployment Guide
+# Deployment guide
 
 Last reviewed: 2026-09-29
 
@@ -92,7 +92,7 @@ durable-state changes. Follow [backup and restore](../reference/operations/backu
 
 Install the verified binary at the path actually referenced by the service.
 Preserve the previous binary and effective non-secret configuration record.
-Apply only required key changes, keeping existing credentials and permissions.
+Apply only required key changes, keeping existing passwords and keys and permissions.
 Restart the identified native service only after target/effects are approved.
 A generic service name copied from another host is not a safe substitute.
 
@@ -163,7 +163,7 @@ recovery guidance rather than repeating an unknown write or deleting files.
 Read the release/component contract and verify the platform asset before
 installation. `axon update` checks release integrity and has installation
 and optional container-sync behavior; inspect its reported destination.
-For an update that must not invoke the legacy container-sync path:
+For an update that must not call the legacy container-sync path:
 
 ```bash
 axon update --no-container

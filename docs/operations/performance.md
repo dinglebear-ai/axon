@@ -11,7 +11,7 @@ embedding capacity, Qdrant writes, provider reservations, and the durable job
 scheduler. Tune one constrained boundary at a time and keep correctness gates
 enabled.
 
-## Table of Contents
+## Table of contents
 
 1. Scope
 2. Throughput Model
@@ -22,7 +22,7 @@ enabled.
 7. Ask/RAG Tuning
 8. Server-Mode HTTP Tuning
 9. Benchmark Workflow
-10. Symptom -> Tuning Matrix
+10. Symptom to Tuning Matrix
 11. Safety Limits
 12. Source Map
 
@@ -30,7 +30,7 @@ enabled.
 
 This document describes available performance controls in Axon and how to tune them safely.
 
-## Throughput Model
+## Throughput model
 
 Overall throughput is constrained by the slowest stage:
 
@@ -42,7 +42,7 @@ Overall throughput is constrained by the slowest stage:
 
 Tune one bottleneck at a time.
 
-## Global Performance Profiles
+## Global performance profiles
 
 Use `--performance-profile`:
 
@@ -67,7 +67,7 @@ Override at runtime:
 - `--fetch-retries`
 - `--retry-backoff-ms`
 
-## Crawl Tuning
+## Crawl tuning
 
 Primary flags:
 
@@ -85,11 +85,11 @@ Guidance:
 - Start with `http` when sites are static; use `auto-switch` for mixed sites.
 - Use `delay-ms` to reduce target pressure and avoid defensive throttling.
 - Keep `drop-thin-markdown=true` for higher-quality embedding corpus.
-- Sitemap backfill cap defaults to `512` and is configurable via `crawl.max-sitemaps` in `~/.axon/config.toml` (no CLI flag). Restrict backfill by recency with `--sitemap-since-days <n>`.
+- Sitemap backfill cap defaults to `512` and is configurable through `crawl.max-sitemaps` in `~/.axon/config.toml` (no CLI flag). Restrict backfill by recency with `--sitemap-since-days <n>`.
 
-### Adaptive Crawl Concurrency
+### Adaptive crawl concurrency
 
-Adaptive crawl concurrency is opt-in via TOML:
+Adaptive crawl concurrency is opt-in through TOML:
 
 ```toml
 [crawl.adaptive-concurrency]
@@ -102,7 +102,7 @@ Defaults are unchanged when it is disabled. Adaptive mode applies to the main Sp
 
 Shrinking the target limits future admission and does not cancel already in-flight requests. Use adaptive mode with polite crawl settings such as robots, delay, max pages, path budgets, or a URL whitelist.
 
-### Docs Markdown-alternate dedupe proof
+### Docs markdown-alternate dedupe proof
 
 For docs discovery, Axon prefers an extensionless HTML route's Markdown
 representation **only when that Markdown URL was explicitly advertised by
@@ -112,7 +112,7 @@ advertised-alternate lookup and the map dedupe, including trailing-slash and
 query handling.
 
 The preserved 2026-08-12 `code.claude.com` baseline manifest provides an
-exact coverage proof for the 370 -> 187 document reduction:
+exact coverage proof for the 370 to 187 document reduction:
 
 - 370 original manifest items = 185 Markdown + 185 non-Markdown routes
 - 183 exact extensionless/Markdown route pairs
@@ -133,7 +133,7 @@ Unit tests additionally assert that advertised alternate replacement preserves
 the complete semantic route set, while unadvertised HTML/Markdown siblings are
 kept independently.
 
-## Worker and Queue Tuning
+## Worker and queue tuning
 
 Worker controls:
 
@@ -150,13 +150,13 @@ Operational guidance:
 - Increase lanes only when SQLite, Qdrant, and TEI headroom exists.
 - If watchdog reclaim triggers frequently, reduce concurrency or raise stale timeout.
 
-## Embedding and Qdrant Tuning
+## Embedding and Qdrant tuning
 
 TEI behavior:
 
 - batch embedding with automatic split on payload-too-large patterns
 - retry on transient overload (`429` or any `5xx`) with exponential backoff
-- client batch sizing via `providers.embedding.batch-size` in `~/.axon/config.toml`
+- client batch sizing through `providers.embedding.batch-size` in `~/.axon/config.toml`
 
 Measured RTX 4070 + `Qwen/Qwen3-Embedding-0.6B` docs-chunk profile:
 
@@ -196,11 +196,11 @@ Qdrant controls:
 
 - `server.default-collection` in `~/.axon/config.toml`
 - `QDRANT_URL`
-- upsert batching via `providers.vector.upsert-batch-points` in
+- upsert batching through `providers.vector.upsert-batch-points` in
   `~/.axon/config.toml` (env override: `AXON_QDRANT_UPSERT_BATCH_SIZE`; default
   `1024`). Legacy `pipeline.qdrant-point-buffer` and
   `AXON_QDRANT_POINT_BUFFER` are compatibility fallbacks only.
-- upsert fanout via `providers.vector.write-concurrency` in `~/.axon/config.toml`
+- upsert fanout through `providers.vector.write-concurrency` in `~/.axon/config.toml`
   (env override: `AXON_QDRANT_UPSERT_PARALLELISM`; default `2`). This is a
   process-shared point/generation-write request ceiling for stores using the
   same Qdrant endpoint/admission profile; durable vector scheduler slots govern
@@ -210,20 +210,20 @@ Qdrant controls:
   `2-4` parallel streams; on the local `code.claude.com` docs corpus,
   `1024/1` measured faster, so treat `256/2-4` as a large-import tuning profile
   to validate with `bench-embed`
-- payload-index creation fanout via `providers.vector.payload-index-parallelism`; requests
+- payload-index creation fanout through `providers.vector.payload-index-parallelism`; requests
   are bounded client-side even though Qdrant may serialize index work internally
-- fresh-collection bulk indexing profile via `providers.vector.bulk-load=true`
+- fresh-collection bulk indexing profile through `providers.vector.bulk-load=true`
   (env override: `AXON_QDRANT_BULK_LOAD=true`): Axon creates the collection
   with `providers.vector.bulk-indexing-threshold-kb` and restores
   `providers.vector.indexing-threshold-kb` after the embed pipeline finishes
-- HNSW build cost for new collections via `providers.vector.hnsw-m` and
+- HNSW build cost for new collections through `providers.vector.hnsw-m` and
   `providers.vector.hnsw-ef-construct`; lower values can speed indexing but must be
   validated with exact-vs-approx recall before becoming a quality default
-- fresh payload-index cost via `providers.vector.payload-index-profile=core`, which
+- fresh payload-index cost through `providers.vector.payload-index-profile=core`, which
   creates only URL/domain/source/schema/time indexes for docs-style collections;
   keep `full` for mixed code/package/social collections unless evaluated
 
-## Ask/RAG Tuning
+## Ask/RAG tuning
 
 Core `ask` tuning lives in `~/.axon/config.toml`:
 
@@ -245,9 +245,9 @@ Tuning strategy:
 2. To reduce latency, lower candidate/chunk limits and context chars.
 3. For low answer quality on long docs, increase `FULL_DOCS` and backfill chunks gradually.
 
-## Server-Mode HTTP Tuning
+## Server-mode HTTP tuning
 
-`axon serve` exposes MCP, `/v1/ask`, direct `/v1` REST routes, and the setup/config panel
+`axon serve` offers MCP, `/v1/ask`, direct `/v1` REST routes, and the setup/config panel
 on one Axum listener. External HTTP/MCP clients call those routes directly.
 The bundled CLI no longer performs generic server-mode forwarding.
 
@@ -257,7 +257,7 @@ For high-latency LLM or embedding paths:
 - reduce ask context/candidate limits before increasing worker lanes
 - compare HTTP/MCP latency against the same command run locally in-process
 
-## Benchmark Workflow
+## Benchmark workflow
 
 Baseline:
 
@@ -339,8 +339,8 @@ The JSON artifact records:
 - Discovered items, prepared documents, chunks, and stored vector points
 - Completion/degradation status and warning counts by stable warning code
 - TEI inputs, requests, input tokens, embedding time, and queue time when the
-  service exposes Prometheus metrics
-- Qdrant upsert request/time deltas when the service exposes matching metrics
+  service offers Prometheus metrics
+- Qdrant upsert request/time deltas when the service offers matching metrics
 - Min, median, and max distributions, plus baseline percentage changes for
   time, pages, documents, chunks, and vector points
 
@@ -394,7 +394,7 @@ Failed runs still retain a structured report with terminal/error evidence and
 verified SQLite/Qdrant cleanup. Heavy mode rejects loopback and the
 `axon-qdrant` Compose-service hostname.
 
-## Symptom -> Tuning Matrix
+## Symptom to tuning matrix
 
 | Symptom | Likely bottleneck | First knobs |
 |---|---|---|
@@ -405,14 +405,14 @@ verified SQLite/Qdrant cleanup. Heavy mode rejects loopback and the
 | `ask` too slow | context size/LLM latency | lower candidate/chunk/context limits |
 | HTTP/MCP action appears slow | upstream TEI/Qdrant/LLM or network latency | compare with local CLI, lower ask context, verify service endpoints |
 
-## Safety Limits
+## Safety limits
 
 Do not remove SSRF checks, authorization, redaction, cancellation polling,
 generation publication rules, provider reservation cleanup, or cleanup-debt
 handling to gain throughput. Those boundaries are part of correctness and the
 benchmark/stress harnesses are expected to keep them enabled.
 
-## Source Map
+## Source map
 
 - `README.md` (profiles and tuning flags)
 - `crates/axon-core/src/config/` (runtime configuration and tuning)

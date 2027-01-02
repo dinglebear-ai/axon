@@ -214,7 +214,7 @@ in [../crates/axon-extract/README.md](../crates/axon-extract/README.md).
 
 ## Crate Public API Contracts
 
-Each crate exposes a small stable surface:
+Each crate offers a small stable surface:
 
 | Crate | Required Public Surface |
 |---|---|
@@ -302,7 +302,7 @@ Purpose: transport-neutral contract types.
 surface (synced 2026-07-12 from `crates/axon-api/src/lib.rs`), not this
 contract's minimal target list.** `axon-api` is one of five pre-existing
 crates (with `axon-cli`, `axon-mcp`, `axon-services`, `axon-web`) that keep
-their current-behavior module surface until the #298 cutover — see
+their current-behavior module surface until the #298 cutover: see
 `xtask/src/checks/crate_contracts_spec.rs`'s module doc comment. This list is
 enforced by `cargo xtask check-crate-contracts`.
 
@@ -422,7 +422,7 @@ Purpose: shared observability event model, tracing, metrics, and heartbeat
 helpers.
 
 Required public modules (synced to `crates/axon-observe/src/lib.rs`,
-2026-07-09 audit — see `axon-observe/README.md` for the full module list and
+2026-07-09 audit; see `axon-observe/README.md` for the full module list and
 public API):
 
 ```text
@@ -504,7 +504,7 @@ Must not own:
 
 ### `axon-extract`
 
-Purpose: vertical-extractor implementation catalog — per-site structured
+Purpose: vertical-extractor implementation catalog, per-site structured
 extraction functions consumed one-way by `axon-adapters`. Retained rather than
 dispersed; see the "Restored-Crate Note" in
 [../crates/axon-extract/README.md](../crates/axon-extract/README.md) for why
@@ -542,7 +542,7 @@ Must not own:
 Purpose: acquisition/discovery/fetch for every source family.
 
 Required public modules (synced to `crates/axon-adapters/src/lib.rs`,
-2026-07-09 audit — see `axon-adapters/README.md` for the full module list):
+2026-07-09 audit; see `axon-adapters/README.md` for the full module list):
 
 ```text
 lib.rs
@@ -695,8 +695,8 @@ Must expose:
 - node/edge/evidence models
 - candidate ingestion
 - merge/conflict rules
-- graph query APIs (`GraphStore::query()`, `GraphQueryRequest`/`GraphQueryResult`
-  — not a standalone `query.rs` module)
+- graph query APIs (`GraphStore::query()`, `GraphQueryRequest`/`GraphQueryResult`,
+  not a standalone `query.rs` module)
 - in-memory fake
 
 Must not own:
@@ -1004,11 +1004,11 @@ Purpose: orchestration facade.
 surface (synced 2026-07-12 from `crates/axon-services/src/lib.rs`), not this
 contract's minimal target list.** `axon-services` is one of five pre-existing
 crates (with `axon-api`, `axon-cli`, `axon-mcp`, `axon-web`) that keep their
-current-behavior module surface until the #298 cutover — see
+current-behavior module surface until the #298 cutover: see
 `xtask/src/checks/crate_contracts_spec.rs`'s module doc comment. `pub(crate)
 mod` internals (e.g. `web_source`, `git_source`, `feed_source`,
 `reddit_source`, `registry_source`, `sessions_source`, `local_source`,
-`contract_write`) are intentionally excluded — they aren't public API. This
+`contract_write`) are intentionally excluded: they aren't public API. This
 list is enforced by `cargo xtask check-crate-contracts`.
 
 ```text
@@ -1095,9 +1095,9 @@ Purpose: MCP transport projection.
 surface (synced 2026-07-12 from `crates/axon-mcp/src/lib.rs`), not this
 contract's minimal target list.** `axon-mcp` is one of five pre-existing
 crates (with `axon-api`, `axon-cli`, `axon-services`, `axon-web`) that keep
-their current-behavior module surface until the #298 cutover — see
+their current-behavior module surface until the #298 cutover: see
 `xtask/src/checks/crate_contracts_spec.rs`'s module doc comment. The private
-`cors` module is intentionally excluded — it isn't public API. This list is
+`cors` module is intentionally excluded: it isn't public API. This list is
 enforced by `cargo xtask check-crate-contracts`.
 
 ```text
@@ -1131,7 +1131,7 @@ Purpose: REST/OpenAPI/panel transport projection.
 surface (synced 2026-07-12 from `crates/axon-web/src/lib.rs`), not this
 contract's minimal target list.** `axon-web` is one of five pre-existing
 crates (with `axon-api`, `axon-cli`, `axon-mcp`, `axon-services`) that keep
-their current-behavior module surface until the #298 cutover — see
+their current-behavior module surface until the #298 cutover: see
 `xtask/src/checks/crate_contracts_spec.rs`'s module doc comment. This list is
 enforced by `cargo xtask check-crate-contracts`.
 
@@ -1172,7 +1172,7 @@ Purpose: CLI transport projection.
 surface (synced 2026-07-12 from `crates/axon-cli/src/lib.rs`), not this
 contract's minimal target list.** `axon-cli` is one of five pre-existing
 crates (with `axon-api`, `axon-mcp`, `axon-services`, `axon-web`) that keep
-their current-behavior module surface until the #298 cutover — see
+their current-behavior module surface until the #298 cutover: see
 `xtask/src/checks/crate_contracts_spec.rs`'s module doc comment. This list is
 enforced by `cargo xtask check-crate-contracts`.
 
@@ -1412,7 +1412,7 @@ use axon_web::server::handlers::jobs;
 
 ## Public API Rules
 
-Each crate exposes:
+Each crate offers:
 
 - typed request/result structs or service traits
 - explicit errors using `error-handling.md`
@@ -1646,7 +1646,7 @@ Do not add:
 - duplicate old/new source pipelines
 
 **Status (confirmed, per the 2026-07-09 alignment audit F6-V01):** this rule
-is currently violated at the architecture level — the legacy per-source-kind
+is currently violated at the architecture level; the legacy per-source-kind
 pipeline and the target unified source pipeline both exist in the tree today.
 This is the master blocking condition for Workstream A (old-crate removal),
 not one gap among many: no legacy crate/pipeline removal PR should land

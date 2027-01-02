@@ -1,4 +1,4 @@
-# Shell Completions
+# Shell completions
 Last Modified: 2026-03-10
 
 Axon can generate shell completion scripts directly from the CLI:

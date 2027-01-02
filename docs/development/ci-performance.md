@@ -73,5 +73,5 @@ python3 scripts/ci/report_workflow_timings.py \
 ```
 
 Wall time is the end-to-end workflow duration. Runner time is the sum of all
-non-skipped job durations, so it exposes parallel work and duplicated effort
+non-skipped job durations, so it shows parallel work and duplicated effort
 that wall time alone hides.

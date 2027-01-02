@@ -41,7 +41,7 @@ axon setup plugin-hook [--json]
 |---------|---------|
 | `setup` | Convenience wrapper: initialize local files/assets, start the service stack, then run preflight readiness checks. |
 | `setup init` | Create or refresh `~/.axon`, `config.toml`, `.env`, and compose assets. Does not start services. |
-| `setup check` | Alias for `preflight` — check local prerequisites and service readiness without mutating files or services. |
+| `setup check` | Alias for `preflight`: check local prerequisites and service readiness without mutating files or services. |
 | `preflight` | Check local prerequisites, auth config, and running service readiness. Does not mutate files or start services. |
 | `compose up` | Pull images, start the Docker service stack detached, then follow `docker compose logs -f` so startup is visible. Press Ctrl-C to stop watching logs; services keep running. |
 | `compose down` | Stop the Docker service stack. |
@@ -51,10 +51,10 @@ axon setup plugin-hook [--json]
 | `setup targets` | List concrete SSH aliases from `~/.ssh/config`. |
 | `setup plugin-hook` | Explicit probe-only helper. Checks `/readyz`; exits silently when the stack is up, or advises `axon setup` when it is down. Never deploys. |
 
-## `setup plugin-hook` Behavior
+## `setup plugin-hook` behavior
 
-The plugin does not register this helper automatically. When invoked explicitly
-it **never deploys**—provisioning uses `axon setup` or `axon compose up`.
+The plugin does not register this helper automatically. When called explicitly
+it **never deploys**-setting up uses `axon setup` or `axon compose up`.
 The helper only does:
 
 1. Refresh the user's `~/.local/bin/axon` copy and apply plugin env options.
@@ -65,7 +65,7 @@ The helper only does:
 The hook runs **no** preflight checks and **no** `docker compose`. To provision or
 restart the stack, use `axon setup` or `axon compose up|restart|rebuild` directly.
 
-## `setup init` Options
+## `setup init` options
 
 | Option | Env key | Purpose |
 |--------|---------|---------|
@@ -82,13 +82,13 @@ restart the stack, use `axon setup` or `axon compose up|restart|rebuild` directl
 | `--reddit-client-id <id>` | `REDDIT_CLIENT_ID` | Required for Reddit source indexing. |
 | `--reddit-client-secret <secret>` | `REDDIT_CLIENT_SECRET` | Required for Reddit source indexing. |
 
-## Minimum Configuration
+## Minimum configuration
 
 For local bearer-token operation, no manual env values are required. `setup init`
 creates the local home, defaults to loopback MCP HTTP, writes
 `AXON_AUTH_MODE=bearer`, and generates `AXON_HTTP_TOKEN`.
 
-Optional features need their own credentials:
+Optional features need their own passwords and keys:
 
 | Feature | Required outside Axon |
 |---------|-----------------------|

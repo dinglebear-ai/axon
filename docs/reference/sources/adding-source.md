@@ -1,9 +1,9 @@
-# Adding A Source
+# Adding a source
 
 Last Modified: 2026-07-19
 
 New source families enter through one pipeline. There is no per-family command,
-MCP action, or REST route — every source routes through `SourceRequest`.
+MCP action, or REST route: every source routes through `SourceRequest`.
 
 > Contract source:
 > [`docs/pipeline-unification/sources/new-source-contract.md`](../../pipeline-unification/sources/new-source-contract.md).
@@ -27,7 +27,7 @@ rows, or transport responses directly.
 
 | Step | Where | What |
 |---|---|---|
-| Identity | `crates/axon-api/src/source/enums.rs` | add a `SourceKind` variant (closed enum — do not invent a string kind) |
+| Identity | `crates/axon-api/src/source/enums.rs` | add a `SourceKind` variant (closed enum: do not invent a string kind) |
 | Resolve + route | `crates/axon-route/src/` | source id, canonical URI, scope selection |
 | Family spec | `crates/axon-adapters/src/spec.rs` + `family_matrix.rs` | add a `SourceFamily` variant + a `SourceAdapterSpec` row in `MATRIX` |
 | Adapter | `crates/axon-adapters/src/adapter.rs` + a new module | implement `SourceAdapter` |
@@ -52,13 +52,13 @@ pub trait SourceAdapter: Send + Sync {
 
 `discover` builds the full manifest (the ledger diffs it against the prior
 generation); `acquire` fetches only items the diff marks changed; `normalize`
-produces `SourceDocument` values — the single shared shape every downstream
+produces `SourceDocument` values: the single shared shape every downstream
 stage consumes. Adapters never emit `PreparedDocument` or vector points.
 
 ## The `SourceAdapterSpec` (capability + safety declaration)
 
 Beyond identity, the spec declares the safety-relevant booleans that gate real
-policy — **under-declaring is a security bug**:
+policy, **under-declaring is a security bug**:
 
 - `may_access_local_paths`, `may_perform_network_fetches`,
   `may_call_render_provider`, `may_execute_tools`
@@ -92,7 +92,7 @@ requirements carry a `reason`), not correctness.
 ## Generated docs
 
 Run `cargo xtask generated-contracts refresh` after touching a spec, then
-`cargo xtask generated-contracts check` — capability docs and the
+`cargo xtask generated-contracts check`: capability docs and the
 vector-payload / provider-capability schemas are generated, not hand-written.
 
 ## Rule

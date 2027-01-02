@@ -4,14 +4,14 @@ Last Modified: 2026-07-19
 
 Parsing extracts structured facts (`SourceParseFacts`) and graph candidates
 (`GraphCandidate`) from source documents, feeding both the chunk router and the
-source graph. Parsers enrich records — they do not acquire content, write
+source graph. Parsers enrich records: they do not acquire content, write
 vectors, persist graph rows, or call LLMs unless routed through
 `SourceEnrichment`.
 
 > Contract source:
 > [`docs/pipeline-unification/sources/parsing-contract.md`](../../pipeline-unification/sources/parsing-contract.md).
 > Implementation: [`crates/axon-parse/src/`](../../../crates/axon-parse/src/).
-> Phase 7 wired — `axon-document`'s `parse.rs` bridge runs the production
+> Phase 7 wired: `axon-document`'s `parse.rs` bridge runs the production
 > parser registry over each `SourceDocument`.
 
 ## What a parser emits
@@ -65,13 +65,13 @@ selection), `facts.rs` (`SourceParseFacts`, `ParseEvidence` with spans),
 
 ## Parser selection order
 
-1. **Explicit `requested_parser`** — unregistered id degrades, never falls through.
-2. **`ParserHint`** naming a registered parser — runs alone (exclusive, first
+1. **Explicit `requested_parser`**: unregistered id degrades, never falls through.
+2. **`ParserHint`** naming a registered parser: runs alone (exclusive, first
    hint only); unregistered hint falls through with an informational
    `parse.parser_hint_unregistered` warning. Routes must not fabricate hints.
-3. **Specific identification** — MIME, path/extension, lightweight content sniff
+3. **Specific identification**: MIME, path/extension, lightweight content sniff
    (ranked in that order). Every matching parser runs; outputs merge.
-4. **Content kind** — last resort; single highest-priority content-kind match.
+4. **Content kind**: last resort; single highest-priority content-kind match.
 
 Multiple parsers may run when they emit different fact families (e.g.
 `docker-compose.yaml` → YAML + Docker-semantic).
@@ -91,7 +91,7 @@ panics are fatal bugs.
 
 Parsers emit candidates (dependency edges, containment, API/schema relations,
 Docker service deps, session/tool/skill/agent relations) but **must not**
-decide final graph merges — `axon-graph` owns merge/evidence/dedupe/conflict
+decide final graph merges: `axon-graph` owns merge/evidence/dedupe/conflict
 policy.
 
 If a parser is added or its fact shape changes, update this file,

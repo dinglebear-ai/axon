@@ -20,7 +20,7 @@ Consequences:
 
 ## Goals
 
-1. Every measurable source-pipeline stage exposes cumulative, monotonic progress.
+1. Every measurable source-pipeline stage reports cumulative, monotonic progress.
 2. Every source adapter receives useful progress without requiring adapter-specific instrumentation.
 3. Adapters may provide finer-grained progress when work occurs inside one runner batch.
 4. Progress remains source-family-neutral in storage and becomes human-specific only at presentation boundaries.
@@ -154,7 +154,7 @@ Progress errors are non-fatal unless the authoritative job transition itself is 
 
 Structured warning fields MUST include where available: `job_id`, `source_id`, `phase`, `adapter`, attempted counts, and the underlying error.
 
-Logs and messages MUST pass existing redaction boundaries and MUST NOT include source content, credentials, provider payloads, or unredacted URLs with secrets.
+Logs and messages MUST pass existing redaction boundaries and MUST NOT include source content, passwords and keys, provider payloads, or unredacted URLs with secrets.
 
 ## Documentation requirements
 

@@ -1,4 +1,4 @@
-# axon github (removed — use `axon <source>`)
+# axon github (removed: use `axon <source>`)
 
 Last Modified: 2026-07-14
 

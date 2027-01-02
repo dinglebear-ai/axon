@@ -27,7 +27,7 @@ Index local AI session history (Claude, Codex, Gemini) into Qdrant.
 axon sessions [FLAGS]
 ```
 
-## Provider Sources
+## Provider sources
 
 | Provider | Path |
 |----------|------|
@@ -41,10 +41,10 @@ All global flags apply. Sessions-specific and key flags:
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--claude` | off | Include Claude sessions. Presence flag — include to enable. |
-| `--codex` | off | Include Codex sessions. Presence flag — include to enable. |
-| `--gemini` | off | Include Gemini sessions. Presence flag — include to enable. |
-| `--project <name>` | — | Case-insensitive substring filter on export path or transcript content. Reliable for Claude project directories and Codex exports with `cwd`; Gemini only matches when the export path/content contains the token. |
+| `--claude` | off | Include Claude sessions. Presence flag: include to enable. |
+| `--codex` | off | Include Codex sessions. Presence flag: include to enable. |
+| `--gemini` | off | Include Gemini sessions. Presence flag: include to enable. |
+| `--project <name>` | none | Case-insensitive substring filter on export path or transcript content. Reliable for Claude project directories and Codex exports with `cwd`; Gemini only matches when the export path/content contains the token. |
 | `--wait <bool>` | `false` | Block until indexing completes; otherwise enqueue an async source job. |
 | `--collection <name>` | `axon` | Target Qdrant collection. |
 | `--json` | `false` | Machine-readable output. |
@@ -52,7 +52,7 @@ All global flags apply. Sessions-specific and key flags:
 Provider selection rule:
 - If none of `--claude/--codex/--gemini` is set, all providers are indexed.
 
-## Job Lifecycle
+## Job lifecycle
 
 `axon sessions` enqueues unified source jobs when `--wait false` (the default).
 Use the canonical job commands for lifecycle operations:
@@ -63,7 +63,7 @@ axon jobs get <job_id>
 axon jobs cancel <job_id>
 ```
 
-## Unified Source Path
+## Unified source path
 
 `axon sessions` remains the local convenience command for indexing Claude,
 Codex, and Gemini transcript roots. The transport-neutral path is a
@@ -106,15 +106,15 @@ axon sessions --claude --codex --project axon --wait true
 axon 'session:codex:/home/me/.codex/sessions/2026/07/15/session.jsonl' --wait true
 ```
 
-## Environment Variables
+## Environment variables
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `AXON_COLLECTION` | `axon` | Default target collection when `--collection` is not supplied. |
 | `QDRANT_URL` | `http://127.0.0.1:53333` | Vector store endpoint used by local mode and by the server process. |
-| `TEI_URL` | — | Embedding endpoint used by local mode and by the server process. |
+| `TEI_URL` | none | Embedding endpoint used by local mode and by the server process. |
 
-## External Dependency Install Instructions
+## External dependency install instructions
 
 Local `axon sessions` parsing/redaction uses the Axon binary only. Embedding still requires the normal Axon runtime services:
 

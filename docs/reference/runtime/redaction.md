@@ -8,7 +8,7 @@ docs, or user-visible errors. Redaction failure **fails closed**.
 
 > Contract source:
 > [`docs/pipeline-unification/runtime/redaction-contract.md`](../../pipeline-unification/runtime/redaction-contract.md).
-> Owner: [`crates/axon-core/src/redact`](../../../crates/axon-core/) — the
+> Owner: [`crates/axon-core/src/redact`](../../../crates/axon-core/); the
 > `Redactor` trait + `redact_secrets`. `axon-observe`'s `LogFieldSet` redacts
 > `message` through `redact_secrets` at construction.
 
@@ -37,12 +37,12 @@ trait Redactor {
 > **Known gap (C1-V01, 2026-07-09):** `axon-web` hardcodes
 > `visibility_ceiling: Visibility::Internal` for every caller because no
 > `VisibilityPolicy` type exists yet (tracked as C1-16 in `axon-authz`). Do not
-> resolve until `axon-authz` exposes a real `VisibilityPolicy`.
+> resolve until `axon-authz` offers a real `VisibilityPolicy`.
 
 ## Detectors
 
 Structured parsers (JSON/TOML/YAML/env/URL) run before regex fallback.
-High-entropy is a **secondary** signal with key/path context — entropy alone
+High-entropy is a **secondary** signal with key/path context: entropy alone
 never classifies a field.
 
 | Detector | Triggers on |
@@ -55,7 +55,7 @@ never classifies a field.
 | `.env` secrets | dotenv `KEY=value` parsing |
 | GitHub tokens | `ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_`/`github_pat_` |
 | GitLab tokens | `glpat-` + high-entropy |
-| Gitea tokens | — |
+| Gitea tokens | none |
 | Reddit credentials | `REDDIT_CLIENT_SECRET`/refresh/access/bearer |
 | OpenAI-compatible keys | `sk-`/`sk-proj-`/configured names |
 | URL userinfo | non-empty username/password authority |

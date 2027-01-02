@@ -37,15 +37,15 @@
         {
           "path": "docs/pipeline-unification/sources/adapter-scopes.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:1b5ec23fb9bbec4c13d96770c145abf59bc3453002cdf66935bbf7595a2d701b"
+          "checksum": "sha256:ff197079dafab307280c4ac49cef6c9c2210e31b8caa5fd3ad8810cf2ecca102"
         },
         {
           "path": "docs/pipeline-unification/sources/new-source-contract.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:0468d29d96b581762ceee6f32adb7b3b091d1fa0af4b6d71c33b7c4e2819ac7f"
+          "checksum": "sha256:9dfe7f586b6f087380929cc005425974b0318ce72f7f43e967d3002bf54783b0"
         }
       ],
-      "manifest_checksum": "sha256:67c97d556217f5c68c71578a520d42b221712682ca18fb2af9a0545d8ea2b996"
+      "manifest_checksum": "sha256:d52cd42a784b8b6998f2be6c830b434a45327002814159c920f7beaee8fe4137"
     },
     {
       "family": "api",
@@ -279,7 +279,7 @@
         {
           "path": "docs/pipeline-unification/schemas/api-dto-schema.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:e629926dcfb011802fcddb3a21c32e4019aa921290710593469d3b4159ca38bc"
+          "checksum": "sha256:f18f94e8e1242846edea4a6d012346e4e4fa00053a7e5ab77a53a313019bd931"
         },
         {
           "path": "xtask/src/schemas/api_defs.rs",
@@ -317,7 +317,7 @@
           "checksum": "sha256:b0339bb9e4bb6f0f311777386dc2dc27b5b1820d485b94522bbd008d247bb4da"
         }
       ],
-      "manifest_checksum": "sha256:9391eebcca98407fb98c2e2d958bec6a3b44c064126d1ee714547440108ceece"
+      "manifest_checksum": "sha256:120240c306526ab396a7489f9673455d6b84620a87593fae5fa082a9650dcdd2"
     },
     {
       "family": "cli",
@@ -351,7 +351,7 @@
         {
           "path": "docs/pipeline-unification/schemas/cli-schema.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:e542f512c3329c4f102fc3b93f57415906a00de3b302d1d836b5d9131e5d1a08"
+          "checksum": "sha256:4b3032a111524d3e85f8aeb7c23c296c9ce4b3df1de2915e781627d4cf1b05a2"
         },
         {
           "path": "xtask/src/schemas/cli_registry.rs",
@@ -379,7 +379,7 @@
           "checksum": "sha256:c58a8a803ac40c73a7d76e3840bbf9e0b1ff516cc522e534afdcde2f808759f7"
         }
       ],
-      "manifest_checksum": "sha256:a01648411f27dd21ca1d794f5cd275d4077176ebbffe37059eb0be07c8fa6890"
+      "manifest_checksum": "sha256:bedd00e1cdfddec81cf4ffec10266597f41c6da04e994f2899bb3ee67c43c86a"
     },
     {
       "family": "config",
@@ -393,7 +393,7 @@
         {
           "path": "docs/pipeline-unification/schemas/config-schema.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:94689a80107aba459b8f57b9e631498a670e6dc6e1f48577411964c5dbfc594c"
+          "checksum": "sha256:b710f6f1fd512889c83b74330177bdf5d5c218253e655aff1953ea40ed42a449"
         },
         {
           "path": "xtask/src/schemas/config_schema_registry.rs",
@@ -401,7 +401,7 @@
           "checksum": "sha256:bd09add629af1905fcade322e08bcc1daeda703f6a7551cad9e64861efdbb5f5"
         }
       ],
-      "manifest_checksum": "sha256:f8c6b8e53ffdd018412ad9ed5d85f2dba9b9c322cb001c7af5a42a9cd0349aa5"
+      "manifest_checksum": "sha256:48cf63c2ba08e311540c274b2309ad197c8dec42dd6ecec36d15dfade1dfd627"
     },
     {
       "family": "database",
@@ -529,10 +529,10 @@
         {
           "path": "docs/pipeline-unification/schemas/event-schema.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:11698f7a5004224ceac5d1697af2f880ab9676cfa89e2e25a4cfd2f2308b7596"
+          "checksum": "sha256:f5981f8f65de139a2fb00fc9a198e3e2334a3a710b526b3c76d83e75ef498523"
         }
       ],
-      "manifest_checksum": "sha256:71141e6d5fb67fc72f5a1944670ce504fc7b5659c18ead0a160fe8925da734f9"
+      "manifest_checksum": "sha256:6e143f1074cf672ac905d3c3899a2651714362216ba7408a790a8ce3dfaf1614"
     },
     {
       "family": "graph",
@@ -546,10 +546,10 @@
         {
           "path": "docs/pipeline-unification/schemas/graph-schema.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:3762daffd2a22c2117ad023cce6fa03bcc39c42e58111a31d6c77b02891aa6d4"
+          "checksum": "sha256:c2be52998024b37e8e65b6047a93a08b861aa326291825ba28a5650d8b5815ce"
         }
       ],
-      "manifest_checksum": "sha256:775405bd1828e89e11a8d4a638b8956eebcf2e77d3656df148cae6223c1ff683"
+      "manifest_checksum": "sha256:4cd433b09b34af312d80eae0270e508b99ef2fc7189c89e98f250e5656d9b55b"
     },
     {
       "family": "mcp",
@@ -710,7 +710,7 @@
         {
           "path": "docs/pipeline-unification/schemas/openapi-schema.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:b6b77f73e8b7f0ace2ab340b338ddf2a911273a5258928bf32070aeaceb8c0c7"
+          "checksum": "sha256:d5b57093bb6bfc5a12d3c8e55a30965a3169dbcc3a0d97641fa9d0c5c76da350"
         },
         {
           "path": "xtask/src/schemas/families.rs",
@@ -743,7 +743,7 @@
           "checksum": "sha256:b0339bb9e4bb6f0f311777386dc2dc27b5b1820d485b94522bbd008d247bb4da"
         }
       ],
-      "manifest_checksum": "sha256:41b066fc0ba5209924e7364f8254e30199c0af81125b7ba57d1742cc57e62af4"
+      "manifest_checksum": "sha256:a2a32b3b11564d146f1cd447ede33e7370d40f4428a3d6fd10c9926307410225"
     },
     {
       "family": "presentation",
@@ -839,10 +839,10 @@
         {
           "path": "docs/pipeline-unification/schemas/provider-capability-schema.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:2e011fad6e2eecc65f5d3585d4ccd6ee34581d2e78a456cfb150041b7bdb805f"
+          "checksum": "sha256:3a697124c9a75bd012a3c45097f0ca181d25c54b2344b17cb7dea897d598061f"
         }
       ],
-      "manifest_checksum": "sha256:0d886135e9bfeb9ee22c8bc0ca62fd1d391267bef7fd1377de6f548c51404073"
+      "manifest_checksum": "sha256:59917532a78228331dafea1ed22dfb7822b96a6680c2645a29fce43bcefecf33"
     },
     {
       "family": "vector-payload",
@@ -876,17 +876,17 @@
         {
           "path": "docs/pipeline-unification/schemas/vector-payload-schema.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:9c49c3341d58013f62f7cb73114a167916492ab3631930599ecbade8675bc0f8"
+          "checksum": "sha256:fbb0a30f8e8362f3fbed822ae5f005a584b970aed62850748aee206d19e2fd30"
         },
         {
           "path": "docs/pipeline-unification/sources/chunking-contract.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:d0233067e8ab42be1a0d1451d5f0e3a7df7953c42d54de761b6ae4d068b1a01b"
+          "checksum": "sha256:69d462c7fa35e39451cac92751c10026148207e70f6f04ddb71ac03b8a7bd670"
         },
         {
           "path": "docs/pipeline-unification/sources/metadata-payload.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:0949696be514fae1eb4222d023e524e8f280a5ff79ccf2ec727f5a97d8105c33"
+          "checksum": "sha256:31c9dc7ebad1212652b290547c982517192971fa5a8cac0879c61109908c3f80"
         },
         {
           "path": "xtask/src/schemas/vector_payload_fields.rs",
@@ -899,7 +899,7 @@
           "checksum": "sha256:12ec3607158e2c567135c27743251b975ad79a9c9a55d52fadc2bed205c1781c"
         }
       ],
-      "manifest_checksum": "sha256:d0f3b0305163cd1b4892a61e37a282c4e1b90deaea8283ce72ca25463e1ac75e"
+      "manifest_checksum": "sha256:2e6435286973e5654b4271ecf85dcefd80d67cffc5dae2eceaafff30b4d9c1ee"
     }
   ]
 }

@@ -1,4 +1,4 @@
-# CLI Overview
+# CLI overview
 
 Last Modified: 2026-07-19
 
@@ -18,7 +18,7 @@ transports.
 
 ## Command surface
 
-`axon <source>` is the canonical acquisition and indexing command — scope
+`axon <source>` is the canonical acquisition and indexing command: scope
 selects the strategy (`--scope page|site|docs|repo|package|subreddit`).
 `axon scrape <url>` is a retained one-page projection (`scope=page`,
 `limits.max_pages=1`). `axon map <source>` discovers without embedding.
@@ -47,9 +47,9 @@ Per-command flags: `axon <cmd> --help`.
 
 Commands that mutate durable state can run foreground or detached:
 
-- `--wait true` — enqueue, start in-process workers, poll to terminal state
+- `--wait true`: enqueue, start in-process workers, poll to terminal state
   (timeout `AXON_JOB_WAIT_TIMEOUT_SECS`, default 300s).
-- *no flag* — enqueue, return a job id, exit. A worker process (`axon serve`
+- *no flag*: enqueue, return a job id, exit. A worker process (`axon serve`
   or `axon jobs worker`) must be running for the job to advance.
 
 Detached commands in the registry are marked `~` in `commands.md`; mutating
@@ -60,7 +60,7 @@ short-lived worker for detached CLI invocations.
 
 - **stdout** carries JSON data (machine-readable). `--json` makes this explicit
   and uses transport-neutral DTO envelopes.
-- **stderr** carries progress and logs (spinners via indicatif, tracing via
+- **stderr** carries progress and logs (spinners through indicatif, tracing through
   `log_info`/`log_done`). Keep this split intact so server-mode and MCP
   callers can parse stdout cleanly.
 
@@ -68,9 +68,9 @@ short-lived worker for detached CLI invocations.
 
 ## Generated references
 
-- [`commands.md`](commands.md) — grouped command tables (human-readable).
-- [`commands.json`](commands.json) — machine-readable registry.
-- [`axon-help.md`](axon-help.md) — help snapshot.
+- [`commands.md`](commands.md): grouped command tables (human-readable).
+- [`commands.json`](commands.json): machine-readable registry.
+- [`axon-help.md`](axon-help.md): help snapshot.
 
 ## Ownership
 

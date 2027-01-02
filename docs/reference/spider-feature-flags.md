@@ -1,4 +1,4 @@
-# Spider.rs Feature Flags
+# Spider.rs feature flags
 
 Last reviewed: 2026-09-29
 

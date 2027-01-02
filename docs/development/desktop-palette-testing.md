@@ -4,7 +4,7 @@ created: 2026-05-18
 updated: 2026-09-29
 ---
 
-# Desktop Palette Testing
+# Desktop Palette testing
 
 Last reviewed: 2026-09-29
 
@@ -63,7 +63,7 @@ The current Windows portable archive contains the Palette executable. Do not
 assume an adjacent `axon.exe` is bundled or that launching the client starts
 a production Axon server. Configure and verify the intended API endpoint
 separately. Use the installed app's own profile/connection workflow, and keep
-API authorization distinct from web-panel unlock credentials.
+API authorization distinct from web-panel unlock passwords and keys.
 
 ## Isolated live smoke test
 
@@ -127,6 +127,6 @@ job ID for follow-up.
 Verify that result rows, provenance, long URLs, and errors remain readable;
 keyboard focus and navigation remain usable; and successful completion is not
 rendered as a failure. Capture native dialogs with a desktop screenshot when
-necessary, with credentials and private content redacted. Report unavailable
+necessary, with passwords and keys and private content redacted. Report unavailable
 providers or desktop automation explicitly instead of treating an untested
 path as passed.

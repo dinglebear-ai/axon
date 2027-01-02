@@ -23,7 +23,7 @@ The `parse.rs` bridge runs the `axon-parse` production registry over each
 `SourceDocument`; when parse facts are present, they drive a parser-aware
 profile override (code → `CodeSymbol`, manifest → `CodeManifest`, schema →
 `ApiSchema`, …). Parsers may emit facts/candidates during preparation, but
-chunkers do **not** persist graph facts — that is a separate step in `axon-graph`.
+chunkers do **not** persist graph facts: that is a separate step in `axon-graph`.
 
 ## Chunk profiles
 
@@ -75,7 +75,7 @@ metadata. Routing order:
 5. Size-based fallback
 6. Plain text fallback
 
-The adapter is checked first — a fragment-prone adapter forces the fallback
+The adapter is checked first: a fragment-prone adapter forces the fallback
 method regardless of size; scope narrows token/overlap limits for partial
 captures. Document size alone does not force intact Markdown onto paragraph
 windows: the fence-aware heading walker is linear and preserves the configured
@@ -96,7 +96,7 @@ Java/Kotlin, C/C++, C#, Ruby/PHP/Elixir/Dart, Shell/PowerShell.
 
 Recognized extensionless scripts use a bounded interpreter-header probe; the
 shared parser resolves Python, shell and other recognized shebang languages
-without executing the file. Explicit language hints and recognized extensions
+without running the file. Explicit language hints and recognized extensions
 remain authoritative. Unknown interpreters retain bounded fallback chunking.
 
 Code-symbol embeddings may include a bounded prefix containing a safe relative

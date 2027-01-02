@@ -4,7 +4,7 @@ created: 2026-04-04
 updated: 2026-07-30
 ---
 
-# Scripts Reference -- Axon
+# Scripts reference
 
 Scripts in the `scripts/` directory for maintenance, testing, and development.
 
@@ -35,7 +35,7 @@ Usage:
 | `enforce_no_legacy_symbols.py` | Block deprecated function/type names |
 | `check_shell_completions.sh` | Verify shell completion generation |
 
-The enforcement checks below live in the `xtask` crate (see `axon_rust-pp5`). Run them all at once with `cargo xtask check`, individually via `cargo xtask <name>`, or through lefthook (`xtask-check` runs `cargo xtask check`):
+The enforcement checks below live in the `xtask` crate (see `axon_rust-pp5`). Run them all at once with `cargo xtask check`, individually through `cargo xtask <name>`, or through lefthook (`xtask-check` runs `cargo xtask check`):
 
 | xtask command | Purpose |
 |---------------|---------|

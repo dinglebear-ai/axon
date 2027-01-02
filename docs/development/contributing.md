@@ -65,7 +65,7 @@ not have the standard global `~/.cargo/config.toml`. All other settings
 
 ### Windows cross-compilation
 
-axon publishes Windows binaries via the release CI workflow. To
+axon publishes Windows binaries through the release CI workflow. To
 cross-compile locally:
 
 ```bash
@@ -80,7 +80,7 @@ and functions from being introduced.
 
 **Scope:**
 - Enforced on changed code, not the full codebase.
-- Enforced locally via `lefthook` pre-commit.
+- Enforced locally through `lefthook` pre-commit.
 - Enforced in CI for pull requests and pushes.
 
 **Limits:**
@@ -190,7 +190,7 @@ supported production Axon-process lifecycle. Production uses native Axon
 under systemd; see [deployment](../operations/deployment.md).
 
 **Non-root execution.** The reference `axon` container runs the unified server as
-UID/GID `1000:1000` via Compose and the runtime image `USER` directive:
+UID/GID `1000:1000` through Compose and the runtime image `USER` directive:
 
 ```yaml
 user: "1000:1000"
@@ -198,7 +198,7 @@ user: "1000:1000"
 
 **No baked environment.** Docker images must not contain credentials at build
 time: no `ENV AXON_PG_URL=...` in Dockerfiles, no `COPY .env` in Dockerfiles.
-Credentials are injected at runtime via `env_file:` or container
+Credentials are injected at runtime through `env_file:` or container
 `environment:`.
 
 **Image verification:**
@@ -225,7 +225,7 @@ or other non-HTTP schemes, and connect-time DNS-rebinding is closed by
 `SsrfBlockingResolver` (re-checks every resolved IP).
 
 > The Spider `firewall` feature (which would block known malware/phishing
-> domains) is **not** enabled — `spider_firewall`'s build.rs fails under CI
+> domains) is **not** enabled: `spider_firewall`'s build.rs fails under CI
 > rate-limiting. `validate_url()` is the primary SSRF guard. See
 > `docs/reference/spider-feature-flags.md`.
 
@@ -244,7 +244,7 @@ or other non-HTTP schemes, and connect-time DNS-rebinding is closed by
 
 ### Logging
 
-- Never log credentials, tokens, or API keys.
+- Never log passwords or keys, tokens, or API keys.
 - CLI outputs JSON data to stdout and progress/logs to stderr.
 - Configure log rotation through the current configuration registry rather
   than relying on copied defaults in this guide.
@@ -253,7 +253,7 @@ or other non-HTTP schemes, and connect-time DNS-rebinding is closed by
 
 ## Rust module and test layout
 
-### Module Layout — Modern Rust Convention (ENFORCED)
+### Module layout: modern Rust convention (ENFORCED)
 
 **Never use `mod.rs`.** Use the Rust 2018+ file-per-module layout:
 
@@ -271,10 +271,10 @@ foo/
 
 - Module root always lives in `foo.rs`, never `foo/mod.rs`
 - Submodules live in `foo/bar.rs`, declared with `mod bar;` inside `foo.rs`
-- When splitting an existing `foo/mod.rs`: copy it to `foo.rs`, delete `foo/mod.rs` — the submodule files stay in `foo/` unchanged
-- This applies everywhere: `src/`, `src/*/`, nested modules — no exceptions
+- When splitting an existing `foo/mod.rs`: copy it to `foo.rs`, delete `foo/mod.rs`; the submodule files stay in `foo/` unchanged
+- This applies everywhere: `src/`, `src/*/`, nested modules, no exceptions
 
-### Test files — sidecar `_tests.rs` convention (ENFORCED)
+### Test files: sidecar `_tests.rs` convention (ENFORCED)
 
 **Tests live in sibling files**, not inline `#[cfg(test)] mod tests { ... }` blocks. For each source file with tests, create a sibling `_tests.rs` file and declare it inside the source with the `#[path]` attribute:
 
@@ -302,7 +302,7 @@ fn it_works() { ... }
 
 **Rules:**
 
-- **One sidecar per original `#[cfg(test)] mod X { ... }` block.** Never wrap multiple blocks under a single `mod tests` — this breaks `cargo test foo::<orig_mod_name>::test_x` selectors and risks visibility escalation. If `foo.rs` had `mod tests`, `mod legacy`, and `mod proptest_tests`, emit three sidecar files: `foo_tests.rs`, `foo_legacy_tests.rs`, `foo_proptest_tests.rs`, with three matching `#[path]` declarations in `foo.rs`.
+- **One sidecar per original `#[cfg(test)] mod X { ... }` block.** Never wrap multiple blocks under a single `mod tests`: this breaks `cargo test foo::<orig_mod_name>::test_x` selectors and risks visibility escalation. If `foo.rs` had `mod tests`, `mod legacy`, and `mod proptest_tests`, emit three sidecar files: `foo_tests.rs`, `foo_legacy_tests.rs`, `foo_proptest_tests.rs`, with three matching `#[path]` declarations in `foo.rs`.
 - **Source-side `mod` name must match the original block's mod name** (`mod legacy`, `mod proptest_tests`, not always `mod tests`). Test selectors stay identical to pre-migration.
 - **Why `#[path]`?** It decouples disk location from module hierarchy. The file is a sibling of `foo.rs` on disk, but the module is a **child** of `foo`, so `use super::*;` keeps private-item access. A sibling-declared `mod foo_tests;` (without `#[path]`) would make `foo_tests` a sibling of `foo` in the module tree and lose private access.
 - **Compound cfg gates carry over.** A source with `#[cfg(all(test, unix))]` becomes:
@@ -315,12 +315,12 @@ fn it_works() { ... }
 
   The sidecar inherits the parent's gate; do not re-gate items inside it.
 
-- **`mod test_support;` and other non-`#[cfg(test)]` helper modules are NOT sidecars** — they stay declared as regular submodules with their files in `foo/`.
+- **`mod test_support;` and other non-`#[cfg(test)]` helper modules are NOT sidecars**: they stay declared as regular submodules with their files in `foo/`.
 - **Footgun.** If a sidecar `foo_tests.rs` itself declares `mod bar;` (without `#[path]`), rustc resolves `bar` relative to the sidecar's on-disk location and looks for `foo_tests/bar.rs`, *not* `foo/bar.rs`. Inline the submodule or pass an explicit `#[path]` from the sidecar.
-- **Monolith policy.** `**/*_tests.*` is exempt from the 500-line cap — sidecars can hold large test suites without splitting.
-- **No `xtask` CI guardrail** for inline-test regressions; the convention is enforced by docs + reviewer attention. The pre-commit `test` hook runs `cargo test --no-run --workspace --lib --locked` which compiles every sidecar — broken `#[path]` strings fail there. Do not rely on `cargo check` alone; it skips `cfg(test)` modules and will pass a misnamed `#[path]`.
+- **Monolith policy.** `**/*_tests.*` is exempt from the 500-line cap: sidecars can hold large test suites without splitting.
+- **No `xtask` CI guardrail** for inline-test regressions; the convention is enforced by docs + reviewer attention. The pre-commit `test` hook runs `cargo test --no-run --workspace --lib --locked` which compiles every sidecar: broken `#[path]` strings fail there. Do not rely on `cargo check` alone; it skips `cfg(test)` modules and will pass a misnamed `#[path]`.
 - **Prefer keeping `#[cfg(test)] impl` helpers with their source type.** This is a repository layout convention, not a Rust orphan-rule restriction: inherent impls may be declared elsewhere within the defining crate when visibility permits. Preserve test gates and private-item access when moving them.
-- **Block-scoped `use` semantics shift.** Inside an inline `mod tests { ... }`, `use super::X;` and similar imports are scoped to the block. After moving to a sidecar, those imports become file-scoped (still inside the same module, but visible to every test in the file). Always use `use super::*;` in sidecars — it keeps private-item access and matches the sidecar convention.
+- **Block-scoped `use` semantics shift.** Inside an inline `mod tests { ... }`, `use super::X;` and similar imports are scoped to the block. After moving to a sidecar, those imports become file-scoped (still inside the same module, but visible to every test in the file). Always use `use super::*;` in sidecars: it keeps private-item access and matches the sidecar convention.
 - **Directory-split footgun.** If `foo.rs` later splits into `foo/sub.rs`-style submodules (and the source moves into `foo/`), the `#[path = "foo_tests.rs"]` string is now relative to the new source's directory, not the old one. Move the `_tests.rs` files to match, or update the `#[path]` to the correct relative location. Mitigated by the test-compile gate above, but watch for it during structural refactors.
 
 Worked examples are common under `crates/*/src/`: pair `foo.rs` with

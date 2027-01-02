@@ -1,4 +1,4 @@
-# Aurora Primitive Convergence Closeout
+# Aurora primitive convergence closeout
 
 Date: 2026-06-17
 Epic: `axon_rust-hrqn`
@@ -56,7 +56,7 @@ Repository hygiene:
 - Result: passed.
 - PR review response: local PR-review-toolkit findings were addressed in Axon and Aurora; the only live GitHub comments on Axon PR #234 were rate-limit/summary comments, and Aurora PR #23 CodeRabbit comments were addressed in the upstream branch.
 
-## Surface Outcomes
+## Surface outcomes
 
 - `W-PAL-001`: idle tray now routes through Aurora Button while staying an Axon shell composite.
 - `W-PAL-002`: settings lists use Aurora NativeSelect with unset-option semantics preserved.
@@ -69,7 +69,7 @@ Repository hygiene:
 - `A-AND-004`: status/progress surfaces moved onto Aurora status/progress APIs with static or opt-in animation behavior.
 - `A-AND-005`: Axon brand and shell orchestration stayed local, while generic row affordances use Aurora navigation/sidebar APIs.
 
-## Stale Split-Brain Beads
+## Stale split-brain beads
 
 - `axon_rust-q0io`: closed as superseded by `W-PAL-003` and `S-STL-001`; old input/kbd scope is complete except settings composites that are now explicitly classified and guarded.
 - `axon_rust-496l`: closed as superseded by `W-PAL-001` and `S-STL-002`; the remaining raw web button was converted to Aurora Button.
@@ -77,7 +77,7 @@ Repository hygiene:
 - `axon_rust-dnu7`: closed as verified by `S-STL-004`; Aurora web tests and generated artifact checks cover Button disabled/loading `asChild` behavior.
 - Closure evidence: `bd show axon_rust-q0io axon_rust-496l axon_rust-5z77 axon_rust-dnu7` reported all four beads closed before this closeout was committed.
 
-## Deferred Checks
+## Deferred checks
 
 - Representative screenshots were not captured in this pass. The changed web surfaces have targeted role/semantics tests and production build coverage; Android surfaces have Compose semantics/unit coverage. Screenshot parity remains deferred for `W-PAL-001`, `W-PAL-002`, `W-PAL-003`, `W-PAL-004`, `W-PAL-005`, `A-AND-001`, `A-AND-002`, `A-AND-003`, `A-AND-004`, and `A-AND-005`.
 - Android device smoke was not run. The final Android validation used JVM/Compose tests and compile checks against the active sibling Aurora composite; no emulator/device was attached in this closeout pass.

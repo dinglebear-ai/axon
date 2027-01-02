@@ -2,9 +2,9 @@
 
 Last Modified: 2026-07-16
 
-Axon exposes direct REST routes under `/v1`. Direct REST is the canonical client/server API; the legacy `POST /v1/actions` action-envelope endpoint has been removed (it now returns `404`, as does `POST /v1/migrate`).
+Axon offers direct REST routes under `/v1`. Direct REST is the canonical client/server API; the legacy `POST /v1/actions` action-envelope endpoint has been removed (it now returns `404`, as does `POST /v1/migrate`).
 
-Process health is served unauthenticated at `GET /healthz` and `GET /readyz`. The admin/setup panel is served under `/api/panel/*` (panel-password session auth) — see `docs/operations/security.md` §6 and `src/web/CLAUDE.md` for its route tree.
+Process health is served unauthenticated at `GET /healthz` and `GET /readyz`. The admin/setup panel is served under `/api/panel/*` (panel-password session auth): see `docs/operations/security.md` §6 and `src/web/CLAUDE.md` for its route tree.
 
 ## Routes
 
@@ -39,7 +39,7 @@ Exploration routes:
 - `POST /v1/summarize` with `{ "url": "..." }` or `{ "urls": ["..."] }`
 - `POST /v1/summarize/stream` streams summarization synthesis (SSE).
 - `POST /v1/map` with `{ "url": "...", "limit": 100, "offset": 0 }`
-- `POST /v1/endpoints` with `{ "url": "...", ... }` — API-endpoint discovery (`axon:write`); see `docs/reference/endpoints.md`.
+- `POST /v1/endpoints` with `{ "url": "...", ... }`: API-endpoint discovery (`axon:write`); see `docs/reference/endpoints.md`.
 - `POST /v1/brand` with `{ "url": "..." }`
 - `POST /v1/diff` with `{ "url_a": "...", "url_b": "..." }`
 - `POST /v1/screenshot` with `{ "url": "...", "viewport": "1280x720", "full_page": true }`

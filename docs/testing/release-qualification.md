@@ -21,7 +21,7 @@ and a bounded rationale. Tested-binary live evidence and deployed-compatibility
 evidence are separate families.
 
 The output set is a canonical JSON manifest, a human Markdown projection, and a
-checksum file. It intentionally contains no credentials, private hosts or IPs,
+checksum file. It intentionally contains no passwords or keys, private hosts or IPs,
 raw source content, database snapshots, or unnecessary tailnet metadata. It is
 bounded and ready to be signed, but is explicitly **unsigned and not release
 eligible**. A future signing job must use an approved workload identity with

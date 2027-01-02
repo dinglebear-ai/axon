@@ -1,4 +1,4 @@
-# Android Surface
+# Android surface
 Last Modified: 2026-07-15
 
 Android consumes the same REST DTOs and OpenAPI contracts as other clients.

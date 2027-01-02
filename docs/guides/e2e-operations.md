@@ -60,7 +60,7 @@ just e2e-supervised-report path/to/plan.json target/e2e/report.json target/e2e/j
 
 The stable branch-protection context is **E2E Hermetic Required**. Policy lives
 in `config/e2e/hermetic-required-policy.json`. Required runs reject non-loopback
-routing, carry no live credentials, use `cancel-in-progress: false`, and retain
+routing, carry no live passwords or keys, use `cancel-in-progress: false`, and retain
 cleanup evidence on failure. The candidate never counts toward its own history;
 prior-main reports are bound to GitHub API run identity and artifact digests.
 The qualification window counts those runs per current scenario and provider
@@ -71,7 +71,7 @@ Repository code does not mutate branch protection. Details are in
 
 ## Live WIF, grants, and provider gateways
 
-Operators, not repository automation, deploy:
+A person, not repository automation, deploys:
 
 - `config/tailscale/axon-ci-wif.json`, which binds immutable GitHub owner,
   repository, workflow, audience, environment/ref, token lifetime, and replay.
@@ -85,7 +85,7 @@ The workflow pins Tailscale action
 `780049a30b6ff5c378a9e7b389d15ece7a204888` and client `1.94.2`, uses WIF rather
 than a long-lived OAuth secret, and has only `contents: read` and
 `id-token: write`. Trusted triggers are protected main, schedule, and approved
-manual dispatch—never forks, pull requests, `pull_request_target`, or merge refs.
+manual dispatch, never forks, pull requests, `pull_request_target`, or merge refs.
 
 Protected-environment secrets hold peer names, gateway URLs, the expected peer
 set, and application bearer values. Repository variables hold only the WIF client
@@ -118,7 +118,7 @@ failure as infrastructure or a provider outage as product.
 
 Evidence is UTF-8, bounded, sanitized, digest-addressed, and producer-bound.
 Never retain `.env`, `jobs.db`, `config.toml`, Chrome profiles, raw private
-content, credentials, private endpoints, or database snapshots. Reports bind
+content, passwords and keys, private endpoints, or database snapshots. Reports bind
 tested SHA, versions, attempts, invariants, failure taxonomy, evidence digests,
 and the authoritative teardown audit.
 
@@ -133,7 +133,7 @@ It consumes saved hermetic, live, platform, upgrade, sensitivity, reliability,
 observability, performance, security, and cleanup evidence without rerunning.
 Missing, stale, future, mismatched, unredacted, or checksum-bad required evidence
 is incomplete or failed. Output is unsigned and non-release-eligible; signing is
-a separate minimal-permission approved identity with no live credentials. See
+a separate minimal-permission approved identity with no live passwords or keys. See
 `docs/testing/release-qualification.md`.
 
 ## Teardown, cancellation, and stale recovery
@@ -186,7 +186,7 @@ context and preserves workflow/evidence collection.
 
 Quarantine is governed by `config/e2e/quarantine.json` and
 `config/e2e/quarantine.schema.json`. Security, authentication, trust-boundary,
-redaction, and cleanup cases cannot be quarantined. An entry remains executed
+redaction, and cleanup cases cannot be quarantined. An entry remains run
 and visible, contributes no healthy coverage, and requires owner, issue,
 rationale, restoration metric, and bounded expiry. Validate it with
 `just e2e-flake-governance`.

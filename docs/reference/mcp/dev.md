@@ -1,8 +1,8 @@
-# MCP Development Workflow -- Axon
+# MCP development workflow
 
 Day-to-day development guide for the Axon MCP server.
 
-## Quick Start
+## Quick start
 
 ```bash
 git clone https://github.com/dinglebear-ai/axon.git
@@ -19,7 +19,7 @@ TEI/Chrome services, and runs `axon mcp`. It is a development workflow that
 can interrupt an existing local runtime, not a synonym for `axon serve`.
 Use `axon serve` for the unified HTTP listener with configured providers.
 
-## Source Layout
+## Source layout
 
 ```text
 crates/axon-mcp/src/
@@ -39,7 +39,7 @@ system/watch requests live in `axon-mcp`; the primary request enum does not
 represent the entire catalog. Canonical leaf descriptors come from
 `server/operations.rs`, not a separately maintained list of wrappers.
 
-## Development Cycle
+## Development cycle
 
 1. Edit the shared DTO/service first when behavior crosses transports.
 2. Add or update the MCP handler adapter.
@@ -58,7 +58,7 @@ cargo test -p axon-mcp tool_schema -- --nocapture
 cargo test -p axon-mcp authz -- --nocapture
 ```
 
-## Adding A Live Action
+## Adding a live action
 
 - Define or reuse an `axon-api` request/result DTO.
 - Implement the service entrypoint in `axon-services` or the owning domain
@@ -75,7 +75,7 @@ cargo test -p axon-mcp authz -- --nocapture
 Do not add source-family one-off actions. Source acquisition/indexing belongs
 under `action=source`.
 
-## Removed Action Guard
+## Removed action guard
 
 Supported `scrape`, `crawl`, `embed`, `ingest`, and `code_search` projections
 remain live. These removed names must stay absent:
@@ -87,7 +87,7 @@ remain live. These removed names must stay absent:
 
 Use `action=source` for indexing and `action=prune` for cleanup.
 
-## HTTP Testing
+## HTTP testing
 
 Use a real MCP client with initialization, negotiated capability/session
 headers, and the intended API/OAuth identity. A bare `tools/call` POST is

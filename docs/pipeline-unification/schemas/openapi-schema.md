@@ -237,7 +237,7 @@ Status code requirements:
 | `202` | accepted async job |
 | `400` | validation error |
 | `401` | missing/invalid auth |
-| `403` | insufficient scope |
+| `403` | too little scope |
 | `404` | known id not found |
 | `409` | lease/conflict/idempotency conflict |
 | `429` | rate limit/cooling |

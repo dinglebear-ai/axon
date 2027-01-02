@@ -253,7 +253,7 @@ Stream rules:
 
 ## Sink Contract
 
-`axon-observe` exposes `ObservabilitySink`:
+`axon-observe` offers `ObservabilitySink`:
 
 ```rust
 #[async_trait]

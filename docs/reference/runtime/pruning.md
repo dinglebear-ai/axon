@@ -4,8 +4,8 @@ Last Modified: 2026-07-19
 
 `axon-prune` owns planned destructive cleanup: cleanup-debt processing,
 old-generation pruning, orphan cleanup, duplicate policy, and dry-run plans. It
-executes against ledger/graph/memory/artifact/vector boundaries via trait calls
-— it **never** owns those stores. Cleanup is debt-driven and idempotent.
+runs against ledger/graph/memory/artifact/vector boundaries through trait calls:
+it **never** owns those stores. Cleanup is debt-driven and idempotent.
 
 > Contract source:
 > [`docs/pipeline-unification/runtime/pruning-contract.md`](../../pipeline-unification/runtime/pruning-contract.md).
@@ -15,7 +15,7 @@ executes against ledger/graph/memory/artifact/vector boundaries via trait calls
 
 ## Layering (enforced)
 
-`axon-ledger` **records** cleanup debt; `axon-prune` **executes** it.
+`axon-ledger` **records** cleanup debt; `axon-prune` **runs** it.
 `axon-prune` may depend on `axon-api`/`axon-error`/`axon-core`/`axon-observe`/
 `axon-ledger`/`axon-graph`/`axon-memory`/`axon-vectors`; it is forbidden from
 depending on source adapters, embedding/LLM providers, or transport crates
@@ -30,7 +30,7 @@ PruneRequest { selector, dry_run, require_confirmation, reason }
 ```
 
 **Plan-first:** the default CLI/REST/MCP prune is a dry-run plan unless
-explicitly executing. Destructive prune requires `axon:admin` scope. Plans are
+explicitly running. Destructive prune requires `axon:admin` scope. Plans are
 reviewable as JSON.
 
 ## Single enforcement chokepoint
@@ -38,7 +38,7 @@ reviewable as JSON.
 `PruneExecutor::execute()` (`crates/axon-prune/src/executor.rs`) is the **only**
 plan-execution path inside `axon-prune` for destructive store steps. It takes
 an explicit `PruneAuthz` argument and refuses a `requires_admin: true` plan
-with `PruneDenied::AdminRequired` unless `authz.is_admin` is set — **before**
+with `PruneDenied::AdminRequired` unless `authz.is_admin` is set: **before**
 any step runs. This is not a claim that all application cleanup passes through
 the executor: source maintenance has separate artifact/cache/adapter-release
 and graph-evidence drain paths, while reset has its own service. Those paths
@@ -78,7 +78,7 @@ The in-process drain that `axon-services` runs automatically after every
 `index_source` (`crates/axon-services/src/source/prune.rs::drain_cleanup_debt`)
 is system-trusted, in-process maintenance. It calls `PruneExecutor::execute()`
 with explicit `PruneAuthz::admin()` at the call site (mirrors
-`AuthSnapshot::trusted_system`). The admin check still runs on every call — it
+`AuthSnapshot::trusted_system`). The admin check still runs on every call: it
 is pre-authorized for this specific audited system-owned path, and that
 authorization is visible at the call site. Cleanup debt retries are idempotent;
 partial failure records remaining debt; re-running cleanup is safe.
@@ -111,7 +111,7 @@ axon reset --json                   # dry-run reset; inspect the returned plan_i
 axon reset --yes --plan-id <plan_id>  # destructive reset of the reviewed plan
 ```
 
-`reset` is **not** ordinary prune — it is owned by a separate `ResetService`
+`reset` is **not** ordinary prune: it is owned by a separate `ResetService`
 and does not go through `PruneExecutor::execute()`.
 
 ## Module map

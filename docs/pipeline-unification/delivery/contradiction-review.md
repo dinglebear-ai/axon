@@ -57,7 +57,7 @@ commands with documented canonical replacements
 (`axon <source> --refresh` and `axon watch ...` / source freshness config,
 respectively). A Phase 10 drift review initially read this gap as "refresh/fresh
 are in scope to keep," but the weight of evidence across the other three
-contract docs says they are genuinely removed — `command-contract.md` was
+contract docs says they are genuinely removed: `command-contract.md` was
 simply stale.
 
 Resolution:

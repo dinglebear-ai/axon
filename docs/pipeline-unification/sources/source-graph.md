@@ -48,7 +48,7 @@ Implemented today:
   docker/env/config/tool parser families emit `GraphCandidate`s, and
   `axon-services::source::graph::write_baseline_graph` upserts them into
   `GraphStore` after generation publish (see `source-pipeline.md`'s stage
-  ordering note — graph writes run after `publishing`, not before it).
+  ordering note, graph writes run after `publishing`, not before it).
   `candidate.rs` validates candidates against the closed enums before merge.
 - Durable memory still has its own smaller SQLite graph-like model (memory
   nodes/edges: `decision`/`fact`/`preference`/`task`/`bug`,
@@ -58,10 +58,10 @@ Implemented today:
 Not implemented yet:
 
 - There is no graph REST surface, graph MCP action, or graph-aware
-  ask/retrieval contract wired to `GraphStore` yet — `GraphStore` is written
+  ask/retrieval contract wired to `GraphStore` yet: `GraphStore` is written
   to during indexing but not yet read from by any transport.
 - The schema *generator* for graph schemas (`xtask`) does not read from the
-  `GraphNodeKind`/`GraphEdgeKind` registries yet — see `schemas/graph-schema.md`'s
+  `GraphNodeKind`/`GraphEdgeKind` registries yet: see `schemas/graph-schema.md`'s
   Current Implementation Snapshot and the Q4 audit findings for the generator
   gap.
 - The removed `ask.graph` field is explicitly rejected by current tests.
@@ -248,7 +248,7 @@ the registry names here are `web_origin`, `repo`, `repo_file`, and
 | `skill_invocation_related_to_repo` | skill_invocation -> repo/local_checkout | Skill run was scoped to a repo/check-out. |
 | `skill_invocation_related_to_issue` | skill_invocation -> issue/pull_request | Skill run was scoped to an issue or PR. |
 | `turn_invoked_tool` | session_turn -> tool_call | Turn caused a tool/command invocation. |
-| `turn_invoked_skill` | session_turn -> skill_invocation | Turn explicitly invoked or selected a skill. |
+| `turn_invoked_skill` | session_turn -> skill_invocation | Turn explicitly called or selected a skill. |
 | `tool_call_uses_tool` | tool_call -> tool | Invocation points to reusable tool definition. |
 | `tool_call_touched_file` | tool_call -> repo_file | Tool/command read or changed a file when evidence is available. |
 | `tool_call_produced_artifact` | tool_call -> artifact | Tool/command produced output, report, patch, screenshot, etc. |
@@ -326,7 +326,7 @@ the registry names here are `web_origin`, `repo`, `repo_file`, and
 | `github`/`gitlab`/`gitea` | repo, owner/org, branch/commit/file nodes, homepage/docs/wiki edges, dependency graph from manifests. |
 | `generic_git` | repo, branch/commit/file nodes, remote URL evidence, dependency graph from manifests. |
 | `crates`/`npm`/`pypi` | package, version, namespace, repo/docs/homepage edges. |
-| `docker` | image, tag, namespace, repo/docs edges when metadata exposes them. |
+| `docker` | image, tag, namespace, repo/docs edges when metadata has them. |
 | `huggingface` | model/dataset/space, owner, repo/docs/card edges. |
 | `reddit` | subreddit/thread/user edges. |
 | `youtube` | video/playlist/channel edges. |
@@ -594,12 +594,12 @@ Session extraction must capture at least:
 - project name and project path when present or decodable
 - git root, remote URL, normalized repo slug, branch, and commit when available
 - turn sequence, role, timestamp, model, and redacted text summary
-- agents invoked: agent name, provider/runtime, model when known, role/purpose,
+- agents called: agent name, provider/runtime, model when known, role/purpose,
   dispatch prompt shape, parent/child relationship, outcome, and produced
   artifacts
 - tool calls: tool name, command/action, arguments shape, exit status,
   duration, and redacted result summary
-- skills invoked: skill name, plugin/provider namespace, version when known,
+- skills called: skill name, plugin/provider namespace, version when known,
   skill path when safe, trigger text, invocation phase, outcome, and produced
   artifacts
 - file paths read, written, patched, generated, or mentioned
@@ -618,9 +618,9 @@ Session edges should let Axon answer:
 
 - which sessions discussed this repo, issue, PR, package, file, or API?
 - what decisions were made about this pipeline and when?
-- which agents were invoked for this repo/issue/PR and what did they produce?
+- which agents were called for this repo/issue/PR and what did they produce?
 - which tool calls touched a file or produced a doc/artifact?
-- which skills were invoked, in what order, and what did they produce?
+- which skills were called, in what order, and what did they produce?
 - which repos/issues/PRs commonly use a given skill?
 - which errors kept recurring across sessions?
 - which repo or local checkout was a session about?
@@ -641,9 +641,9 @@ The graph should support these queries without vector search:
 - list API surfaces, REST routes, RPC methods, schemas, and required fields
 - list sessions, decisions, tool calls, issues, PRs, and artifacts linked to a
   repo/source/file/API/package
-- list agents invoked for a repo/source/issue/PR and artifacts produced by
+- list agents called for a repo/source/issue/PR and artifacts produced by
   those agent runs
-- list skills invoked for a repo/source/issue/PR and artifacts produced by
+- list skills called for a repo/source/issue/PR and artifacts produced by
   those skill runs
 - list dependency manifests that introduced a dependency
 - explain why Axon believes repo uses package X

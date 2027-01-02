@@ -5,7 +5,7 @@ Last Modified: 2026-06-30
 
 This is the target security contract. Current transport auth is much narrower:
 REST and MCP primarily enforce broad `axon:read` / `axon:write` scopes, and the
-current compatibility behavior treats either Axon scope as sufficient for many
+current compatibility behavior treats either Axon scope as enough for many
 Axon-scoped routes. The finer-grained `admin`, `execute`, and `local` policies
 below are desired clean-break boundaries.
 
@@ -87,7 +87,7 @@ Local path sources require `axon:local` or trusted CLI context.
 
 Rules:
 
-- public identity never exposes raw absolute local paths
+- public identity never shows raw absolute local paths
 - symlinks are resolved before read when policy requires containment
 - ignored files and binary files follow adapter policy
 - secret-looking files are excluded unless explicitly allowed
@@ -183,7 +183,7 @@ Security-relevant events:
 - redaction failure
 - secret detected and dropped
 - artifact traversal attempt
-- destructive prune approved/executed
+- destructive prune approved/run
 - credential missing/degraded
 
 Audit events include `job_id`, caller identity when known, source id when known,

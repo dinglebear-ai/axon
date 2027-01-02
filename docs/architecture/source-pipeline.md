@@ -4,7 +4,7 @@ created: 2026-07-15
 updated: 2026-08-19
 ---
 
-# Source Pipeline
+# Source pipeline
 
 Last Modified: 2026-08-19
 
@@ -45,7 +45,7 @@ generation, not a new pipeline phase or publication authority.
 
 The orchestrator (`crates/axon-services/src/source.rs::index_source_with_auth`)
 runs in this order. The notable implementation detail: **graphing runs after
-publishing**, not before — the graph is derived from the already-committed
+publishing**, not before; the graph is derived from the already-committed
 manifest.
 
 ```text
@@ -69,7 +69,7 @@ published RAG state. The post-publish graph step writes the source container +
 document nodes/edges from `counts.graph_candidates`, and the cleanup step drains
 debt across vector, graph, memory, jobs, artifact, and document-cache stores.
 
-## Stage → owner map
+## Stage to owner map
 
 | Stage | Owning crate |
 |---|---|
@@ -81,11 +81,11 @@ debt across vector, graph, memory, jobs, artifact, and document-cache stores.
 | `embedding` | `axon-embedding` |
 | `vectorizing` / `upserting` | `axon-vectors` |
 | `publishing` | `axon-ledger` (generation commit, inside family dispatch) |
-| `graphing` | `axon-graph` via `axon-services::source::graph::write_baseline_graph` |
-| `cleaning` | `axon-prune` via `axon-services::source::prune` |
+| `graphing` | `axon-graph` through `axon-services::source::graph::write_baseline_graph` |
+| `cleaning` | `axon-prune` through `axon-services::source::prune` |
 | `complete` | `axon-services::source::result_map` |
 
-## SourceRequest → SourceResult
+## SourceRequest to SourceResult
 
 Both DTOs live in `axon-api::source`. Transports construct a `SourceRequest`;
 the orchestrator returns a `SourceResult`.
@@ -160,8 +160,7 @@ physical deletion does not delay job completion.
 ## One pipeline, not many
 
 There is no separate pipeline per source family. Source-specific optimization
-happens inside adapters, parsers, chunk profiles, and provider configuration —
-not by creating a second path. `axon scrape <url>` is a one-page projection of
+happens inside adapters, parsers, chunk profiles, and provider configuration, not by creating a second path. `axon scrape <url>` is a one-page projection of
 this same pipeline (`scope=page`, `embed=true`, `limits.max_pages=1`).
 
 If this pipeline changes, update this file and

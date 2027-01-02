@@ -1,10 +1,10 @@
 ---
-title: "Release Checklist — Axon"
+title: "Release Checklist: Axon"
 created: 2026-07-07
 updated: 2026-09-27
 ---
 
-# Release Checklist — Axon
+# Release checklist
 
 Pre-release checklist for the current per-component release-driver pipeline. See the
 `release/components.toml` for component ownership and the detailed release
@@ -53,7 +53,7 @@ tag and GitHub Release after exact-main CI before dispatching artifacts.
 
 ## Security
 
-- [ ] No credentials in code, docs, or git history
+- [ ] No passwords or keys in code, docs, or git history
 - [ ] `.gitignore`/`.dockerignore` include `.env`, `*.secret`, `.git/`
 - [ ] Docker containers run as non-root (`user: "1000:1000"`)
 - [ ] No baked environment variables in Docker images
@@ -96,7 +96,7 @@ See [`contributing.md`](contributing.md#monolith-policy) for the full policy.
 
 ## SQLite
 
-- [ ] New migrations are append-only — never edit an already-applied
+- [ ] New migrations are append-only: never edit an already-applied
       migration; add a new one instead
 - [ ] New migrations are recorded with
       `cargo xtask update-sqlite-migration-checksums` (per-crate migration
@@ -191,14 +191,14 @@ for exact-main CI, creates the `vX.Y.Z` tag and GitHub Release, then dispatches
 
 **Implications:**
 
-- A change touching only one component releases only that component — e.g. an
+- A change touching only one component releases only that component, e.g. an
   `apps/android/**`-only change cuts an Android release and nothing else; it
   does **not** rebuild the CLI.
 - Dev-only trees (`xtask`, `xtask-release`, `benches`, `.github`, `docs`, and
   non-shipping repo policy/config files) are
   **not** in any component's shipping paths, so a tooling/docs-only merge cuts
   no release and needs no version bump. `Cargo.toml`, `Cargo.lock`, and
-  `rust-toolchain.toml` are CLI shipping paths — but a `Cargo.lock`-only diff
+  `rust-toolchain.toml` are CLI shipping paths, but a `Cargo.lock`-only diff
   whose changed package sections are all dev-only workspace members stays in
   the carve-out.
 - An ordinary `palette`/`android`/`chrome` feature PR changes shipping files
@@ -216,7 +216,7 @@ for exact-main CI, creates the `vX.Y.Z` tag and GitHub Release, then dispatches
 
 Release-please is the release PR, version bump, changelog, tag, and GitHub
 Release path for `palette`/`android`/`chrome`. Do not run or reintroduce
-git-cliff-backed release bumping. `cli` is the one exception — bump it with
+git-cliff-backed release bumping. `cli` is the one exception, bump it with
 `cargo xtask bump-version patch|minor|major --component cli`, choosing the level yourself
 (no commit-message parsing, since there's no release-please PR to compute it
 from):
@@ -228,10 +228,10 @@ cargo xtask bump-version patch --component cli   # or minor / major
 This writes every one of `cli`'s version-bearing files below in one shot
 (including running `cargo update -p axon --precise X.Y.Z` to refresh
 `Cargo.lock`, and every workspace member's own `Cargo.lock` entry that
-inherits via `version.workspace = true`), inserts a dated `## [X.Y.Z]`
-`CHANGELOG.md` heading, and is idempotent — a second run at the same version
+inherits through `version.workspace = true`), inserts a dated `## [X.Y.Z]`
+`CHANGELOG.md` heading, and is idempotent: a second run at the same version
 is a no-op. It is a pure text-substitution writer (deliberately not a
-`serde_json`/full-manifest round-trip — that reformatted
+`serde_json`/full-manifest round-trip: that reformatted
 `apps/web/openapi/axon.json` wholesale in testing), so it only ever touches
 the specific version field, byte-for-byte, everywhere else in the file
 untouched.
@@ -251,22 +251,21 @@ from conventional commits:
 For `cli`, pick the equivalent level yourself using the same rules when
 choosing `patch`/`minor`/`major`.
 
-**CLI component — all of these MUST move together (Cargo.toml is the source of truth; `cargo xtask bump-version patch --component cli` handles all of it):**
-- `Cargo.toml` — `version = "X.Y.Z"` in both `[package]` and `[workspace.package]` (Cargo.lock follows automatically)
-- `README.md` — version header (no longer carries the `x-release-please-version` marker — release-please doesn't touch this file anymore)
-- `CHANGELOG.md` — new entry under the bumped version
-- `apps/web/package.json` + `apps/web/package-lock.json` — root package `"version": "X.Y.Z"`
-- `apps/web/openapi/axon.json` — `"info.version": "X.Y.Z"`
+**CLI component; all of these MUST move together (Cargo.toml is the source of truth; `cargo xtask bump-version patch --component cli` handles all of it):**
+- `Cargo.toml`: `version = "X.Y.Z"` in both `[package]` and `[workspace.package]` (Cargo.lock follows automatically)
+- `README.md`: version header (no longer carries the `x-release-please-version` marker, release-please doesn't touch this file anymore)
+- `CHANGELOG.md`: new entry under the bumped version
+- `apps/web/package.json` + `apps/web/package-lock.json`: root package `"version": "X.Y.Z"`
+- `apps/web/openapi/axon.json`: `"info.version": "X.Y.Z"`
 
-**Palette component — all three MUST move together (release-please-driven):**
+**Palette component; all three MUST move together (release-please-driven):**
 - `apps/palette-tauri/src-tauri/tauri.conf.json`, `apps/palette-tauri/package.json`,
   `apps/palette-tauri/src-tauri/Cargo.toml`
 
 **Android component (release-please-driven):** `apps/android/app/build.gradle.kts` `versionName` (bump
 `versionCode` too). **Chrome component (release-please-driven):** `apps/chrome-extension/manifest.json`.
 
-`plugins/axon/.claude-plugin/plugin.json` must **NOT** carry a `version` key —
-`just validate-plugin` (part of `just verify`) hard-fails on it; the plugin is
+`plugins/axon/.claude-plugin/plugin.json` must **NOT** carry a `version` key: `just validate-plugin` (part of `just verify`) hard-fails on it; the plugin is
 versioned by the marketplace, not the manifest.
 
 **Changelogs are generated, not hand-stamped.** Each component has its own
@@ -279,13 +278,13 @@ and `refactor` entries are shown; routine maintenance types are hidden.
 Release PRs also carry release-please labels and a PR header/footer
 explaining that CI may append derived-file fixups before merge. For `cli`,
 `cargo xtask bump-version patch --component cli` inserts the dated heading itself (no
-generated commit-message-derived body — write the entry by hand if you want
+generated commit-message-derived body: write the entry by hand if you want
 one beyond the heading).
 
 Release tooling lives in the **`xtask-release`** package, not in `xtask`. It
 depends on no axon crate, so CI jobs that only do release bookkeeping build
 `-p xtask-release` in seconds instead of compiling the whole product (building
-`xtask` pulls in twelve axon crates and, transitively, OpenSSL via
+`xtask` pulls in twelve axon crates and, transitively, OpenSSL through
 `axon-services -> git2`). `xtask` flattens the same command surface, so every
 `cargo xtask <release-command>` invocation below is unchanged; the standalone
 `xtask-release` binary accepts identical arguments and is what the release
@@ -301,7 +300,7 @@ writer for `cli`, `release-please-fixup-plan`/`release-please-fixups` handle
 derived files release-please cannot update directly for
 `palette`/`android`/`chrome`, and `release-please-dispatch-plan` translates
 release-please outputs into artifact workflow dispatches. **Editing a
-`CHANGELOG.md` never triggers a release** — change detection ignores it, so
+`CHANGELOG.md` never triggers a release**: change detection ignores it, so
 documenting a release can't recursively cut another. `Cargo.lock` churn
 confined to workspace members outside every shipping path (`xtask`,
 `xtask-release`) does not require a CLI bump.
@@ -321,7 +320,7 @@ Short release checklist:
   4. Merge only after the release/version gate and CI are green.
 - **`cli`:**
   1. Run `cargo xtask bump-version patch|minor|major --component cli` locally, picking the level yourself.
-  2. Review the diff — every file listed above should move together, nothing else.
+  2. Review the diff: every file listed above should move together, nothing else.
   3. Include the bump in your PR (or a dedicated bump PR) and run `cargo xtask check-release-versions --base origin/main --head HEAD --mode pr`.
   4. Merge; `.github/workflows/auto-tag.yml` detects the bumped-but-untagged Axon-native `cli` version, waits for exact-main CI, creates the `vX.Y.Z` tag and GitHub Release, then dispatches `release.yml` to attach artifacts.
 

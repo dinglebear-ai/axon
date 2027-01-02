@@ -52,7 +52,7 @@ are accepted. Counting shares provider admission and has a five-second maximum
 total budget, a 256 KiB per-request limit and a 16 MiB response bound. Unsupported endpoints are cached; unavailable counting uses
 conservative UTF-8 byte accounting with a warning and fallback metric. JSON
 payload byte limits remain independent of token limits. Packing computes its
-sort keys once. The MLX direct server exposes the same tokenizer used for
+sort keys once. The MLX direct server offers the same tokenizer used for
 embedding through `/tokenize`.
 
 Tokenization latency and request metrics expose the added round-trip cost.

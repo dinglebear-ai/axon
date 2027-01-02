@@ -15,8 +15,8 @@ web transport modules.
 - HTML/content normalization and markdown extraction helpers.
 - Health probes and user-facing output utilities.
 
-## Key Files
-Each `<name>.rs` below is a module **root** with a sibling `<name>/` subdirectory holding submodules (modern Rust 2018 layout — no `mod.rs`).
+## Key files
+Each `<name>.rs` below is a module **root** with a sibling `<name>/` subdirectory holding submodules (modern Rust 2018 layout, no `mod.rs`).
 
 - `config.rs` + `config/`: clap schema (`cli.rs`/`cli/global_args.rs`), env+flag merge (`parse/build_config.rs` + helpers), canonical `Config` (`types/config.rs`, `types/config_impls.rs`, `types/enums.rs`, `types/subconfigs.rs`, `types/overrides.rs`), validation, secret handling, performance-profile defaults.
 - `http.rs` + `http/`: HTTP fetch + request safety (`ssrf.rs`, `client.rs`, `normalize.rs`, `cdp.rs`, `error.rs`, `headers.rs`).
@@ -26,7 +26,7 @@ Each `<name>.rs` below is a module **root** with a sibling `<name>/` subdirector
 - `paths.rs`: filesystem-path helpers (data/output/cache).
 - `ui.rs`: spinner / colored output / `confirm_destructive`.
 
-## Integration Points
+## Integration points
 - The thin root binary and `axon-cli` consume config produced here.
 - `axon-cli` owns command handlers and transport adaptation.
 - Source adapters and vector providers use the shared HTTP/content layers.
@@ -38,7 +38,7 @@ Each `<name>.rs` below is a module **root** with a sibling `<name>/` subdirector
   `config/parse/tuning.rs`, `config/parse/provider_overlay.rs`, TOML conversion,
   defaults, `config.example.toml`, and the generated config registries.
 
-## Related Docs
+## Related docs
 - [Repository README](../../../README.md)
 - [Architecture](../../../docs/architecture/overview.md)
 - [Docs Index](../../../docs/README.md)

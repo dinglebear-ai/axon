@@ -86,5 +86,5 @@ axon config get TAVILY_API_KEY --reveal
 
 ## See also
 
-- [Configuration reference](../../guides/configuration.md) — full key inventory and the two-layer model.
-- [`setup`](setup.md) — first-run infrastructure initialization.
+- [Configuration reference](../../guides/configuration.md): full key inventory and the two-layer model.
+- [`setup`](setup.md): first-run infrastructure initialization.

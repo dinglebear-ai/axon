@@ -4,23 +4,23 @@ created: 2026-03-10
 updated: 2026-09-30
 ---
 
-# API Tokens and Panel Credentials
+# API tokens and panel passwords and keys
 
 Last reviewed: 2026-09-29
 
 Axon separates API/MCP authentication, panel unlock, and third-party provider
-credentials. This is a navigation map, not a complete inventory of every
+passwords and keys. This is a navigation map, not a complete inventory of every
 secret used by an installation. See [security](../security.md) and the
 [generated environment registry](../../reference/config/env.md).
 
-## Quick Map
+## Quick map
 
 | Credential | Purpose | Reference |
 |---|---|---|
 | `AXON_HTTP_TOKEN` | Static bearer/API-key authorization for protected HTTP API and MCP | [HTTP token](#mcp-http-token) |
 | Configured OAuth credentials and issued tokens | Public-origin discovery, login, caller identity and scope | [OAuth](#mcp-oauth) |
 | Panel password | Administrative panel unlock | [Panel password](#web-panel-password) |
-| Provider credentials | Access to a selected acquisition, embedding, search or synthesis provider | [Third-party credentials](#third-party-credentials) |
+| Provider credentials | Access to a selected acquisition, embedding, search or synthesis provider | [Third-party credentials](#third-party-passwords-and-keys) |
 
 A panel password is not an API token. A provider key is not a credential for
 the Axon HTTP listener. Metadata discovery does not authorize tool execution.
@@ -38,7 +38,7 @@ protection. Verify the effective service configuration and listener.
 
 Generate a strong secret through the approved credential process and place
 its literal value in the actual service environment. A dotenv file does not
-execute shell command substitution: do not put a literal
+run shell command substitution: do not put a literal
 `$(openssl rand -hex 32)` expression into it and assume a random token was
 created. Do not expose token values in shell history, logs, or examples.
 
@@ -79,17 +79,17 @@ backup/access implications, and all clients before making changes. Follow
 an approved replacement/restart procedure; this page does not authorize
 deleting a live password file or rotating API/provider credentials.
 
-## Third-party credentials
+## Third-party passwords and keys
 
 Provider credentials can include GitHub/Reddit API access, embedding/search
-keys, synthesis credentials, and CLI-provider identity. They authorize the
+keys, synthesis passwords and keys, and CLI-provider identity. They authorize the
 provider interaction, not the Axon client. Configure only the selected
 provider and preserve unrelated secrets.
 
 Secrets may live in service environments, explicit environment files,
 provider stores, OAuth state, and client configuration; `~/.axon/.env` is
 not the only secret store. TOML unknown-key rejection is not a generic
-secret detector. Never commit credentials in accepted string/header fields.
+secret detector. Never commit passwords or keys in accepted string/header fields.
 
 ## Verification and recovery
 

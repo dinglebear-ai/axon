@@ -1,7 +1,7 @@
 # Pipeline-unification documentation-contract compliance gaps
 
 **Status:** ready to file as a beads issue. (`bd create` could not run from the
-session that produced this — the remote Dolt/MariaDB backend at
+session that produced this: the remote Dolt/MariaDB backend at
 `198.51.100.2:3311` returned `Access denied for user 'root'`. File with
 `bd create "$(cat docs/pipeline-unification/delivery/documentation-contract-gaps.md)"`
 or paste the body below.)
@@ -28,16 +28,16 @@ the stubs and naming drift have persisted.
 
 All of these exist only as ~15–25 line H1-plus-bullets placeholders:
 
-- `docs/reference/surfaces/{web,palette,android,chrome-extension,presentation}.md` — all 5 stubs
-- `docs/reference/memory/{overview,decay,review}.md` — all 3 stubs
-- `docs/reference/operations/{doctor,backup-restore,reset,troubleshooting}.md` — all 4 stubs
-- `docs/reference/runtime/{jobs,observability,providers,storage,schema,auth,security,redaction,pruning}.md` — 9 of the runtime hand-docs are stubs (`ledger.md` and `memory.md` are substantive)
-- `docs/reference/rest/{overview,routes}.md` — stubs
-- `docs/reference/mcp/tool-contract.md` — stub
-- `docs/reference/api/stage-results.md` — stub
-- `docs/reference/config/examples.md` — stub
-- `docs/reference/sources/{adding-source,url-normalization,metadata-payload,parsing,chunking,source-graph}.md` — stubs
-- `docs/architecture/{repo-structure,crate-structure,source-pipeline,boundary-map,dependency-layering}.md` — stubs (`overview.md` is substantive)
+- `docs/reference/surfaces/{web,palette,android,chrome-extension,presentation}.md`: all 5 stubs
+- `docs/reference/memory/{overview,decay,review}.md`: all 3 stubs
+- `docs/reference/operations/{doctor,backup-restore,reset,troubleshooting}.md`: all 4 stubs
+- `docs/reference/runtime/{jobs,observability,providers,storage,schema,auth,security,redaction,pruning}.md`: 9 of the runtime hand-docs are stubs (`ledger.md` and `memory.md` are substantive)
+- `docs/reference/rest/{overview,routes}.md`: stubs
+- `docs/reference/mcp/tool-contract.md`: stub
+- `docs/reference/api/stage-results.md`: stub
+- `docs/reference/config/examples.md`: stub
+- `docs/reference/sources/{adding-source,url-normalization,metadata-payload,parsing,chunking,source-graph}.md`: stubs
+- `docs/architecture/{repo-structure,crate-structure,source-pipeline,boundary-map,dependency-layering}.md`: stubs (`overview.md` is substantive)
 
 ### 2. Per-crate top-level README.md — none exist
 

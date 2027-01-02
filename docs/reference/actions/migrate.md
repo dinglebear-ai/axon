@@ -50,7 +50,7 @@ AXON_COLLECTION=cortex_v2
 - Scrolls all points from the source collection using the Qdrant `/points/scroll` API.
 - Computes BM42 sparse vectors locally from `chunk_text` payload fields (no TEI calls).
 - Upserts named-mode points (dense + BM42 sparse) to the destination collection.
-- The destination collection is created automatically if it does not exist. If it already exists as a named collection, migration is idempotent — existing points are re-upserted with fresh sparse vectors.
+- The destination collection is created automatically if it does not exist. If it already exists as a named collection, migration is idempotent: existing points are re-upserted with fresh sparse vectors.
 - The source collection must use the unnamed-vector schema (`"vectors": {"size": N}`). Named collections are rejected with a clear error.
 - Progress is logged every 100 pages (~25,600 points).
 - The source collection is not modified or deleted.
@@ -59,4 +59,4 @@ AXON_COLLECTION=cortex_v2
 
 - Migration is a one-time operation. New collections created after migration are already in named-mode and do not require this command.
 - At 2.57M points: expect roughly 1–2 hours. At 7M+ points: plan for longer.
-- After migration, hybrid RRF search (dense + BM42) is active on the new collection. The old collection remains available for rollback — simply revert `AXON_COLLECTION` in `~/.axon/.env`.
+- After migration, hybrid RRF search (dense + BM42) is active on the new collection. The old collection remains available for rollback: simply revert `AXON_COLLECTION` in `~/.axon/.env`.

@@ -1,4 +1,4 @@
-# Palette Surface
+# Palette surface
 Last Modified: 2026-07-15
 
 Palette is a desktop client surface for Axon workflows.

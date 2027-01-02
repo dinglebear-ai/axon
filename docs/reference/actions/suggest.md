@@ -30,9 +30,9 @@ axon suggest --query "<focus>" [FLAGS]
 
 | Argument | Description |
 |----------|-------------|
-| `[focus]` | Optional focus text for suggestions (also accepted via `--query`). |
+| `[focus]` | Optional focus text for suggestions (also accepted through `--query`). |
 
-## Environment Variables
+## Environment variables
 
 | Variable | Description |
 |----------|-------------|
@@ -51,9 +51,9 @@ All global flags apply. Key flags:
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--query <text>` | — | Focus text (alternative to positional argument). |
+| `--query <text>` | none | Focus text (alternative to positional argument). |
 | `--limit <n>` | `10` | Desired number of suggested URLs (clamped to 1..100). |
-| `--collection <name>` | `axon` | Qdrant collection to analyze. Also settable via `AXON_COLLECTION`. |
+| `--collection <name>` | `axon` | Qdrant collection to analyze. Also settable through `AXON_COLLECTION`. |
 | `--json` | `false` | Emits `{"suggestions": [{"url": "...", "reason": "..."}]}` JSON object. |
 
 Note: `suggest` runs synchronously and does not enqueue jobs.
@@ -80,7 +80,7 @@ Plain-text output prints one suggestion per line as:
 https://example.com/docs<TAB>Reason from model
 ```
 
-## Tuning Environment Variables
+## Tuning environment variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|

@@ -1,4 +1,4 @@
-# URL Normalization
+# URL normalization
 
 Last Modified: 2026-07-19
 
@@ -94,14 +94,14 @@ declares them needed.
 ## Security
 
 SSRF policy runs before any network probe; local-path policy before filesystem
-access; credentials are never placed in canonical URIs; remote callers cannot
+access; passwords and keys are never placed in canonical URIs; remote callers cannot
 resolve arbitrary local paths; DNS-rebinding / private-IP protections apply to
 web probes.
 
 ## Where normalized identity is used
 
 Source ids, manifest diffing, duplicate detection, vector payloads, graph
-edges, and cleanup selectors all derive from the canonical URI — which is why
+edges, and cleanup selectors all derive from the canonical URI, which is why
 normalization correctness is load-bearing for refresh correctness.
 
 If the resolution rules change, update this file and `crates/axon-route/src/`

@@ -206,7 +206,7 @@ Required fields:
 | `canonical_uri` | string | Canonical source URI. |
 | `source_kind` | string | Source kind. |
 | `adapter` | string | Adapter name/version. |
-| `scope` | string | Scope executed. |
+| `scope` | string | Scope run. |
 | `status` | enum | `queued`, `running`, `degraded`, `failed`, `complete`. |
 | `ledger` | object | Generation, item, cleanup state. |
 | `graph` | object | Graph update summary. |

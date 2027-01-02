@@ -42,7 +42,7 @@ Web app depends on the full REST contract, with emphasis on:
 | auth/setup | `/api/panel/login`, setup and auth routes from `rest-contract.md` |
 | config | `GET /api/panel/config`, `PUT /api/panel/config`, `GET /api/panel/env`, `PUT /api/panel/env` |
 
-The environment surface is deliberately not a raw `.env` editor. `GET /api/panel/env` returns only a fixed compile-time allowlist of non-secret key names and `configured: bool`. It never exposes values, defaults, lengths, paths, secret-key names, dynamic prefixes, or inferred metadata. `PUT /api/panel/env` is write-only per key: it may set or clear only those explicitly allowlisted keys, and cannot grant Local or Execute authority.
+The environment surface is deliberately not a raw `.env` editor. `GET /api/panel/env` returns only a fixed compile-time allowlist of non-secret key names and `configured: bool`. It never shows values, defaults, lengths, paths, secret-key names, dynamic prefixes, or inferred metadata. `PUT /api/panel/env` is write-only per key: it may set or clear only those explicitly allowlisted keys, and cannot grant Local or Run authority.
 | source lifecycle | `/v1/sources*`, `/v1/watches*`, `/v1/jobs*` |
 | retrieval | `/v1/search`, `/v1/query`, `/v1/retrieve`, `/v1/ask`, streaming variants |
 | memory | `/v1/memories/*` |
@@ -185,7 +185,7 @@ its bearer token in `localStorage`, which this section forbids by omission
 frontend never holding a readable token in JS-accessible storage. This is
 the standard mitigation for XSS-driven token theft in a first-party SPA and
 matches `auth-contract.md`'s server-issued-session model. This is a code
-change in `apps/web`, out of scope for this docs-only workstream — see
+change in `apps/web`, out of scope for this docs-only workstream: see
 `code_followups`.
 - follow content security policy and same-origin rules
 - use artifact/content routes for large outputs

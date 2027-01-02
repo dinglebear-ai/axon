@@ -29725,7 +29725,7 @@
         "path": "crates/axon-error/src/testing.rs"
       },
       {
-        "checksum": "sha256:e629926dcfb011802fcddb3a21c32e4019aa921290710593469d3b4159ca38bc",
+        "checksum": "sha256:f18f94e8e1242846edea4a6d012346e4e4fa00053a7e5ab77a53a313019bd931",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/schemas/api-dto-schema.md"
       },

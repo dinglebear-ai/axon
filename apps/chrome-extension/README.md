@@ -1,34 +1,22 @@
-# Axon Chrome Extension
+# Axon Chrome extension
 
-> Current pre-#298 client docs. The future extension contract is
-> `docs/pipeline-unification/surfaces/chrome-extension-contract.md`; after the
-> source-pipeline cutover this extension should consume shared REST/API
-> contracts rather than owning ingestion semantics.
+Use Axon on the page you have open. The side panel lists everything Axon can do: save a page, save the whole site, search what you saved, or ask a question about it. The answer appears in the panel.
 
-An unpacked **Manifest V3** Chrome extension that brings Axon to the page you're
-on. The **side panel** is an Aurora-styled launcher: browse the full Axon action
-surface (scrape, crawl, extract, search, query, ask, …), run an action against the
-current tab, and read the result inline. Right-click **context menus** ("Scrape
-with Axon (copy markdown)", "Crawl this page with Axon", "Ask Axon about
-*selection*") pre-fill and run an action straight from the page.
+You need a running [Axon server](../../docs/guides/quickstart.md). Chrome doesn't offer the extension in its store yet, so you load it from this folder.
 
-The toolbar **popup** keeps the older command-line chat surface for quick CLI-style
-commands; both talk to the same Axon `/v1/*` HTTP API.
-
-## Load It
+## Load it
 
 1. Open `chrome://extensions`.
-2. Enable **Developer mode**.
-3. Click **Load unpacked** and select this `apps/chrome-extension` directory.
-4. Open the extension **Options** to set the Axon server URL + bearer token.
-5. Click the toolbar icon (or press **Ctrl/⌘+Shift+Space**) to open the side panel,
-   or pick *Axon* from Chrome's side-panel menu.
+2. Turn on **Developer mode**.
+3. Click **Load unpacked** and pick this folder, `apps/chrome-extension`.
+4. Open the extension's **Options** and fill in the address of your Axon server and its token. For Axon on the same computer, the address is `http://127.0.0.1:8001`.
+5. Click the toolbar icon, or press **Ctrl+Shift+Space** (**Command+Shift+Space** on a Mac).
 
-No build step — the side panel is plain HTML/CSS/JS on the Aurora design tokens
-(`aurora.css`), so the unpacked directory loads as-is. (MV3 forbids remote code,
-so everything ships in the package.)
+There is nothing to build: the extension is plain HTML, CSS and JavaScript.
 
-## Package It
+The address that is filled in at first, `http://198.51.100.4:8001`, is only an example and leads nowhere. Replace it with your own.
+
+## Package it
 
 For a distributable ZIP (sharing or Chrome Web Store upload):
 
@@ -43,7 +31,9 @@ inside one package path. `package.sh` ships the runtime files and copies the
 referenced assets into the staging directory, omitting dev-only files
 (`README.md`, `package.sh`).
 
-## Release It
+## Release it
+
+The planned shape of this app is in the [extension contract](../../docs/pipeline-unification/surfaces/chrome-extension-contract.md).
 
 The extension uses release-please. Merge the feature change without manually
 editing version files. Review and merge the generated Chrome release PR;
@@ -54,39 +44,24 @@ A manual workflow dispatch without `publish=true` builds a run artifact only.
 Publishing requires a matching existing release tag and GitHub Release. Direct
 tag pushes are not the normal release trigger.
 
-## Side panel — the launcher
+## What the side panel shows
 
-Recreated from the Aurora design handoff (`Axon Extension.html`):
+- At the top: whether Axon answers (a green or a red dot), its address, and a button for the settings.
+- **This page**: the address of the open tab, with the buttons **Scrape** and **Index site**.
+- All actions in groups, with a color for what they do: cyan reads, orange starts work that runs in the background, and rose asks an AI model. Background work also carries an `ASYNC` badge.
+- When you pick an action, you can change its address or question first. Then you see the result, such as search hits, a saved document, a list of addresses or a screenshot.
 
-- **Brand strip** — Axon mark + a server status dot (green online / red offline)
-  + the configured host + a Settings button.
-- **This page** card — the current tab URL with quick actions: **Scrape**,
-  **Crawl**, **Extract**.
-- **Action browse** — every action grouped by family (Fetch & Read · Crawl &
-  Ingest · Search & Discover · Reason · System), color-coded by tone
-  (cyan = read, orange = async jobs, rose = LLM). `ASYNC` badges mark lifecycle
-  jobs.
-- **Run → result** — tapping an action opens a result view with an editable
-  arg bar (URL prefilled from the active tab, or a query field) and renders the
-  real response: ranked query hits, web results, the sources library → **doc
-  viewer**, stats, doctor, status, accepted-job cards, brand palettes, endpoint
-  lists, diffs, screenshots, and a generic JSON fallback for anything else.
+The side panel and the popup share the address and token that you set in Options. Chrome keeps them in `chrome.storage`.
 
-Server URL + bearer token are read from `chrome.storage` (set on the Options
-page), shared with the popup.
+## Right-click menu
 
-## Context menus
+Right-click a page, a link or selected text:
 
-Right-click a page (or selection) to run Axon:
+- **Scrape with Axon (copy markdown)** reads the page or link and copies its text as Markdown.
+- **Index this site with Axon** saves the whole site.
+- **Ask Axon about "…"** asks about the text you selected.
 
-- **Scrape with Axon (copy markdown)** (`page`, `link`) → `scrape` the page/link URL and copy markdown.
-- **Crawl this page with Axon** (`page`) → `crawl` the page URL.
-- **Ask Axon about "…"** (`selection`) → `ask` with the selected text.
-
-Scrape and Crawl run directly from the background worker. Scrape uses a bundled
-offscreen document for the clipboard write, so no side panel or popup has to
-open. Both actions flash the extension badge and show a Chrome notification.
-Ask opens the side panel because the response needs a visible reading surface.
+The first 2 work in the background and tell you with a Chrome notification and a badge on the icon. Ask opens the side panel to show the answer. Copying goes through a small hidden page (`src/background/offscreen.html`), since the background script can't reach the clipboard.
 
 ## Agent OS regression
 
@@ -101,45 +76,33 @@ to `agent-os`, installs the latest Windows `axon.exe`, loads the extension into
 Chrome, configures it, runs the installed Scrape/Crawl handlers, then verifies
 clipboard markdown and `axon status`/`crawl list` output. The native Chrome
 context menu itself is not clicked because Windows-MCP cannot currently select
-Chrome's native right-click menu reliably; the test invokes the exact extension
+Chrome's native right-click menu reliably; the test calls the exact extension
 background handlers that the context menu dispatches.
 
-## Popup actions (toolbar)
+## The popup
 
-The popup chat still supports inline Axon commands and auto-scrape:
+The toolbar popup is an older chat window where you type commands. It can also:
 
-- **Scrape + crawl**: `POST /v1/sources` (`scope: "page"` for scrape,
-  `scope: "site"` for crawl), polling `GET /v1/jobs/{job_id}`.
-- **Auto-scrape visited pages**: optional background mode (Options). Sends
-  completed `http(s)` navigations to `POST /v1/sources`, at most once per URL
-  every 24 hours.
-- **Cancel crawl**, **Summarize**, **Map**, **Ask**, and the full set of CLI-style
-  commands typed into the composer.
+- Save a page or a whole site (`POST /v1/sources` with `scope: "page"` or `scope: "site"`) and follow the work (`GET /v1/jobs/{job_id}`).
+- Save every page you visit, if you turn that on in Options. It saves the same address at most once every 24 hours.
+- Cancel a crawl, sum up a page, list the pages of a site, and ask a question.
 
-## Authentication
+## Sign-in
 
-If `axon serve` is bound to loopback, Axon allows tokenless HTTP. If the server is
-non-loopback, uses `AXON_HTTP_TOKEN`, or runs OAuth/lab-auth mode, the request
-must authenticate. Paste the `AXON_HTTP_TOKEN` value into the Options token
-field; the extension sends it as:
+Axon needs no token when it listens only on its own computer and no sign-in is set up. In all other cases, paste the value of `AXON_HTTP_TOKEN` into the token field in Options. The extension sends it like this:
 
 ```http
 Authorization: Bearer <token>
 ```
 
-The default Axon server is `http://198.51.100.4:8001` (a Tailscale address);
-configure it from Options. If Chrome and Axon are on the same machine, use
-`http://127.0.0.1:8001`.
-
-Chrome blocks extension scripts on restricted pages like `chrome://extensions`,
-the Chrome Web Store, and some browser-owned pages.
+Chrome doesn't let extensions run on some pages, such as `chrome://extensions` and the Chrome Web Store.
 
 ## Files
 
 | File | Purpose |
 |---|---|
 | `manifest.json` | MV3 manifest (side panel, options, background, context menus, command) |
-| `src/background/background.js` | service worker — side-panel behavior, context menus, auto-scrape |
+| `src/background/background.js` | service worker: side-panel behavior, context menus, auto-scrape |
 | `src/background/offscreen.html` + `offscreen.js` | offscreen document for clipboard writes |
 | `src/auth/host-permissions.js` | per-origin optional host permission helper |
 | `src/redaction/capture-redaction.js` | client-side pre-redaction + blocked-scheme guard |
@@ -149,7 +112,7 @@ the Chrome Web Store, and some browser-owned pages.
 | `src/sidepanel/launcher-icons.js` | lucide-style icon set + the Axon neuron mark |
 | `src/sidepanel/launcher-data.js` | the action catalog + tone helpers |
 | `src/sidepanel/launcher-render.js` | DOM renders for each action result + response normalizers |
-| `src/sidepanel/launcher.js` | controller — config, `/v1/*` requests, browse → run → doc flow |
+| `src/sidepanel/launcher.js` | controller: config, `/v1/*` requests, browse → run → doc flow |
 | `src/popup/popup.html` + `popup-*.js` | toolbar popup (command chat) |
 | `src/options/options.html` + `options.js` | server URL + token settings |
-| `package.sh` | build a distributable zip — see [Package It](#package-it) |
+| `package.sh` | build a distributable zip: see [Package it](#package-it) |

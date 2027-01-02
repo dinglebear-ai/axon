@@ -1,10 +1,10 @@
-# Endpoints — API Endpoint Discovery, Verification & Protocol Probing
+# Endpoints: API endpoint discovery, verification & protocol probing
 
 Last Modified: 2026-06-01
 
 Canonical reference for the `axon endpoints` subsystem: how Axon discovers API
 endpoints from a web page, optionally verifies they are reachable, captures the
-live network surface via Chrome, and fingerprints discovered HTTP endpoints for
+live network surface through Chrome, and fingerprints discovered HTTP endpoints for
 JSON-RPC 2.0 / OpenRPC / MCP protocol support.
 
 > **Scope.** `endpoints` is a **single-page** operation, not a crawl. It fetches
@@ -14,10 +14,10 @@ JSON-RPC 2.0 / OpenRPC / MCP protocol support.
 > exclusions. For multi-page coverage, crawl first, then run `endpoints` per page.
 
 > **Terminology.** "Endpoint" carries two senses in this codebase: the **domain**
-> noun — a discovered API endpoint (`DiscoveredEndpoint`) — and the **surface**
-> noun — an HTTP route such as `/v1/endpoints`. This doc and the `endpoints`
+> noun; a discovered API endpoint (`DiscoveredEndpoint`), and the **surface**
+> noun; an HTTP route such as `/v1/endpoints`. This doc and the `endpoints`
 > service are named for the *domain*. When the HTTP surface is meant it is written
-> explicitly as `/v1/endpoints` — never "the endpoints endpoint".
+> explicitly as `/v1/endpoints`, never "the endpoints endpoint".
 
 ---
 
@@ -31,11 +31,11 @@ Five capabilities, layered (each strictly opt-in beyond static discovery):
 
 | Stage | Default | Flag | What it adds |
 |-------|---------|------|--------------|
-| **Static discovery** | always | — | Regex scan of HTML + first-party JS bundles for endpoint URLs |
+| **Static discovery** | always | none | Regex scan of HTML + first-party JS bundles for endpoint URLs |
 | **First-party bundles** | on | `--include-bundles` | Fetch & scan same-origin `<script src>` bundles |
 | **Verification** | off | `--verify` | Unauthenticated `HEAD`/`OPTIONS` probes for reachability |
-| **Network capture** | off | `--capture-network` | Chrome CDP observation of runtime requests (executes page JS) |
-| **RPC probing** | off | `--probe-rpc` | Fingerprint HTTP endpoints for JSON-RPC 2.0 / OpenRPC / MCP / ACP (optionally `mcp.<apex>` subdomain candidates via `--probe-rpc-subdomains`) |
+| **Network capture** | off | `--capture-network` | Chrome CDP observation of runtime requests (runs page JS) |
+| **RPC probing** | off | `--probe-rpc` | Fingerprint HTTP endpoints for JSON-RPC 2.0 / OpenRPC / MCP / ACP (optionally `mcp.<apex>` subdomain candidates through `--probe-rpc-subdomains`) |
 
 ---
 
@@ -91,17 +91,17 @@ stages in this fixed order:
 
 1. **Normalize + SSRF-validate** the target URL (`normalize_url` → `validate_url_with_dns`, 2 s DNS timeout).
 2. **Fetch target HTML** with a bounded streaming reader (`max_scan_bytes` cap; 8 s timeout). `error_for_status` required.
-3. **Discover script sources** — regex `<script src>` extraction; resolve relative URLs against the base; keep only `http(s)`; tag each first-party vs third-party; cap at `max_scripts`.
-4. **Fetch first-party bundles** (when `--include-bundles`) — concurrent, content-type-gated (must look JavaScript-like), capped at `MAX_BUNDLE_BYTES` (2 MiB) each, bounded by the bundle semaphore.
-5. **Extract endpoints** (`core::content::extract_endpoints`) — regex scan of the HTML and each bundle; classify, normalize, dedupe, drop noise.
-6. **Network capture** (when `--capture-network`) — Chrome CDP session observes runtime requests, merges new endpoints (`network_capture` source).
-7. **First-party filter** (when `--first-party-only`) — retain only first-party endpoints; recompute the host list.
-8. **Verify** (when `--verify`) — `HEAD` (fallback `OPTIONS` on 405/501) per endpoint; attach `EndpointVerification`.
-9. **Probe RPC** (when `--probe-rpc`) — protocol ladder per HTTP endpoint; attach `RpcProbeResult`.
+3. **Discover script sources**: regex `<script src>` extraction; resolve relative URLs against the base; keep only `http(s)`; tag each first-party vs third-party; cap at `max_scripts`.
+4. **Fetch first-party bundles** (when `--include-bundles`): concurrent, content-type-gated (must look JavaScript-like), capped at `MAX_BUNDLE_BYTES` (2 MiB) each, bounded by the bundle semaphore.
+5. **Extract endpoints** (`core::content::extract_endpoints`): regex scan of the HTML and each bundle; classify, normalize, dedupe, drop noise.
+6. **Network capture** (when `--capture-network`): Chrome CDP session observes runtime requests, merges new endpoints (`network_capture` source).
+7. **First-party filter** (when `--first-party-only`): retain only first-party endpoints; recompute the host list.
+8. **Verify** (when `--verify`): `HEAD` (fallback `OPTIONS` on 405/501) per endpoint; attach `EndpointVerification`.
+9. **Probe RPC** (when `--probe-rpc`): protocol ladder per HTTP endpoint; attach `RpcProbeResult`.
 10. Stamp `elapsed_ms`; return the `EndpointReport`.
 
-Output split: JSON data → stdout (`--json` or pretty by default in human mode);
-progress/logs → stderr. Keep this split intact for server/MCP callers.
+Output split: JSON data to stdout (`--json` or pretty by default in human mode);
+progress/logs to stderr. Keep this split intact for server/MCP callers.
 
 ---
 
@@ -128,7 +128,7 @@ crates/axon-web/src/server/handlers/exploration.rs # POST /v1/endpoints handler
 crates/axon-web/src/server/openapi.rs              # OpenAPI schema registration
 ```
 
-The pure-extraction layer (`core/content/endpoints*`) has **no** I/O — it scans
+The pure-extraction layer (`core/content/endpoints*`) has **no** I/O: it scans
 strings. All network work (bundle fetch, capture, verify, probe) lives in the
 services layer.
 
@@ -163,7 +163,7 @@ services layer.
 
 ### `EndpointVerification`
 `attempted_url`, `method` (`HEAD`/`OPTIONS`), `status` (u16?), `content_type`,
-`final_url`, `redirect_count` (always 0 — redirects are not followed),
+`final_url`, `redirect_count` (always 0: redirects are not followed),
 `reachable` (`status < 500`), `error` (`"<class>: <detail>"`, e.g.
 `ssrf_rejected`, `probe_error`).
 
@@ -181,8 +181,8 @@ forbid contradictory combinations.
 
 ### Sources scanned
 - **Inline HTML / scripts** (`inline_script`)
-- **HTML attributes** — `href` / `src` / `action` (`html_attribute`)
-- **First-party JS bundles** (`script_bundle`) — only when `--include-bundles`
+- **HTML attributes**: `href` / `src` / `action` (`html_attribute`)
+- **First-party JS bundles** (`script_bundle`): only when `--include-bundles`
 
 ### Patterns
 | regex | matches | kind |
@@ -198,7 +198,7 @@ Dropped before insertion: values `< 4` chars; bare `/api`, `/api/`, `/rest`,
 `/rest/`; spec/namespace hosts (`schema.org`, `json-schema.org`, `w3.org`,
 `example.com/org/net`); and static assets by extension (`.js .css .png .jpg
 .jpeg .gif .svg .ico .woff .woff2 .ttf .eot .otf .webp .avif .mp4 .webm .mp3
-.pdf .map`). Absolute URLs additionally pass `is_valid_absolute_host` — rejecting
+.pdf .map`). Absolute URLs additionally pass `is_valid_absolute_host`, rejecting
 minifier garbage like single-label hosts (`http://n/x`) and sub-2-char or
 non-alphabetic TLDs.
 
@@ -219,15 +219,15 @@ downloads are additionally capped at `MAX_BUNDLE_BYTES` (2 MiB) each.
 
 ## 7. Network capture (`endpoints/capture.rs`)
 
-`--capture-network` drives a headless Chrome via the Chrome DevTools Protocol to
-observe the page's **runtime** request surface — endpoints assembled by JS that
+`--capture-network` drives a headless Chrome through the Chrome DevTools Protocol to
+observe the page's **runtime** request surface: endpoints assembled by JS that
 never appear as literals in the source.
 
 - Requires a reachable Chrome management/CDP endpoint (`AXON_CHROME_REMOTE_URL` / `chrome.remote-url`); without it, the stage errors.
-- Creates a fresh `about:blank` target, attaches a flat session, enables `Network`, and intercepts **every** request **before dispatch** via `Fetch.enable` with `requestStage: Request`. Each paused request is SSRF-checked and either continued or failed at the network level — a private/loopback/link-local/`.local`/`.internal` target is blocked before Chrome ever connects, not filtered out afterward (bead `w2wf.5`).
+- Creates a fresh `about:blank` target, attaches a flat session, enables `Network`, and intercepts **every** request **before dispatch** through `Fetch.enable` with `requestStage: Request`. Each paused request is SSRF-checked and either continued or failed at the network level: a private/loopback/link-local/`.local`/`.internal` target is blocked before Chrome ever connects, not filtered out afterward (bead `w2wf.5`).
 - Records request URLs after `Page.loadEventFired` until the network stays quiet for `CAPTURE_IDLE_MS` = 750 ms, bounded by `network_idle_secs` (clamped 5–60 s) plus the CDP command timeout `CAPTURE_CDP_TIMEOUT_SECS` = 5 s; up to `CAPTURE_MAX_REQUESTS` = 500 requests.
 - Surviving URLs are SSRF-revalidated in the merge layer (`CAPTURE_VALIDATION_CONCURRENCY` = 32), classified (`websocket`/`graphql`/`absolute_url`), de-duplicated against existing endpoints, and merged with `source = network_capture`. Respects `--first-party-only` and `DEFAULT_MAX_ENDPOINTS`.
-- **Executes page JavaScript** — heavier and less safe than static discovery; opt-in only.
+- **Runs page JavaScript**: heavier and less safe than static discovery; opt-in only.
 
 ---
 
@@ -248,11 +248,11 @@ never appear as literals in the source.
 `--probe-rpc` fingerprints each eligible `http(s)` endpoint by a **first-match
 ladder** (`probe_one`):
 
-1. **MCP** — POST `initialize`; on a `result.serverInfo`, capture the `Mcp-Session-Id` header, send `notifications/initialized`, then POST `tools/list` (replaying the session id). Yields `protocol: mcp`, `server_name/version`, `tools`.
-2. **OpenRPC** — POST `rpc.discover`; requires an `openrpc` field; collects `methods[].name`.
-3. **`system.listMethods`** — POST; collects the returned method-name array → `protocol: jsonrpc2`.
-4. **JSON-RPC fingerprint** — POST a bogus method; accept if the error code is `-32601` (method not found) → `protocol: jsonrpc2`.
-5. **SSE transport** — GET with `Accept: text/event-stream`; a `text/event-stream` response → `protocol: mcp, transport: sse`.
+1. **MCP**: POST `initialize`; on a `result.serverInfo`, capture the `Mcp-Session-Id` header, send `notifications/initialized`, then POST `tools/list` (replaying the session id). Yields `protocol: mcp`, `server_name/version`, `tools`.
+2. **OpenRPC**: POST `rpc.discover`; requires an `openrpc` field; collects `methods[].name`.
+3. **`system.listMethods`**: POST; collects the returned method-name array → `protocol: jsonrpc2`.
+4. **JSON-RPC fingerprint**: POST a bogus method; accept if the error code is `-32601` (method not found) → `protocol: jsonrpc2`.
+5. **SSE transport**: GET with `Accept: text/event-stream`; a `text/event-stream` response → `protocol: mcp, transport: sse`.
 
 Transport handling: POSTs send `Accept: application/json, text/event-stream`.
 JSON responses are parsed directly; `text/event-stream` responses are parsed
@@ -319,13 +319,13 @@ Each is read once at first use (`LazyLock` semaphore), parsed as `usize`, floore
 
 ## 11. Surfaces
 
-### CLI — `axon endpoints`
+### CLI: `axon endpoints`
 `run_endpoints` (`src/cli/commands/endpoints.rs`) builds `EndpointOptions` from
 the config, calls `discover()`, and renders either pretty human output (one
 bullet per endpoint with `kind`, `source`, optional `status=…`, optional
 `rpc=<protocol>`) or `--json` (the full `EndpointReport`).
 
-### MCP — `action: "endpoints"`
+### MCP: `action: "endpoints"`
 `handle_endpoints` (`crates/axon-mcp/src/server/handlers_query.rs`). Request
 (`EndpointsRequest`, `crates/axon-mcp/src/schema.rs`):
 
@@ -338,11 +338,11 @@ bullet per endpoint with `kind`, `source`, optional `status=…`, optional
 ```
 
 `url` is required and MCP-URL-validated. Unset fields fall back to
-`options_from_config`. Result is the `EndpointReport` JSON via the standard
+`options_from_config`. Result is the `EndpointReport` JSON through the standard
 response-mode envelope. Authz: classified as an active/network action
-(`crates/axon-mcp/src/server/authz.rs`). **No `probe_rpc` field** — see §9 gap.
+(`crates/axon-mcp/src/server/authz.rs`). **No `probe_rpc` field**: see §9 gap.
 
-### HTTP — `POST /v1/endpoints`
+### HTTP: `POST /v1/endpoints`
 `handlers::exploration::endpoints` (`crates/axon-web/src/server/routing.rs`,
 `handlers/exploration.rs`). Scope: `axon:write` (active network op). Mirrors the
 MCP option set; returns the `EndpointReport` as JSON. Schemas registered in
@@ -355,8 +355,8 @@ MCP option set; returns the `EndpointReport` as JSON. Schemas registered in
 ## 12. Security
 
 - **SSRF guard everywhere.** The target URL, every bundle URL, every captured URL, every verify probe, and every RPC probe pass `validate_url_with_dns` (loopback/link-local/RFC-1918/IPv6-ULA/`localhost`/`.internal`/`.local` blocked) with a 2 s DNS timeout. Connect-time DNS-rebinding is additionally closed by the reqwest `SsrfBlockingResolver`. See `docs/operations/security.md` and `src/core/http/ssrf.rs`.
-- **Static discovery is read-only.** It fetches the page and same-origin bundles and never executes JS.
-- **`--capture-network` executes page JavaScript** in Chrome — opt-in, gated behind its own flag and a 1-wide Chrome semaphore. Capture intercepts requests **pre-dispatch** via CDP `Fetch.enable` and rejects private/loopback/link-local/`.local`/`.internal` targets at the network level before Chrome connects, so a page cannot use JS to reach an internal host even transiently.
+- **Static discovery is read-only.** It fetches the page and same-origin bundles and never runs JS.
+- **`--capture-network` runs page JavaScript** in Chrome: opt-in, gated behind its own flag and a 1-wide Chrome semaphore. Capture intercepts requests **pre-dispatch** through CDP `Fetch.enable` and rejects private/loopback/link-local/`.local`/`.internal` targets at the network level before Chrome connects, so a page cannot use JS to reach an internal host even transiently.
 - **`--verify` / `--probe-rpc` send live requests** to discovered (possibly third-party) hosts: `HEAD`/`OPTIONS` for verify, `POST`/`GET` for probe. Both are unauthenticated, capped, and short-timeout. Probing is more active than verifying (it POSTs JSON-RPC payloads); enable deliberately.
 - Verification uses a **non-redirecting** client so a probe cannot be bounced to an internal target post-validation.
 
@@ -405,7 +405,7 @@ enums; see `CHANGELOG.md`).
 ---
 
 ## Related docs
-- `docs/operations/security.md` — SSRF model and the DNS-rebinding resolver
-- `docs/reference/mcp/overview.md` / `docs/reference/mcp/tool-schema.md` — MCP action routing and wire schema
-- `docs/guides/configuration.md` — full environment-variable reference
-- `src/services/CLAUDE.md`, `src/core/CLAUDE.md` — services / core layer conventions
+- `docs/operations/security.md`: SSRF model and the DNS-rebinding resolver
+- `docs/reference/mcp/overview.md` / `docs/reference/mcp/tool-schema.md`: MCP action routing and wire schema
+- `docs/guides/configuration.md`: full environment-variable reference
+- `src/services/CLAUDE.md`, `src/core/CLAUDE.md`: services / core layer conventions

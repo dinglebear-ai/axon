@@ -1,4 +1,4 @@
-# Qdrant Payload Schema Contract
+# Qdrant payload schema contract
 
 Status: active
 Last updated: 2026-07-16
@@ -19,7 +19,7 @@ canonical payload fields below.
 
 ---
 
-## Required Fields
+## Required fields
 
 Every point built by `axon-vectors::point::build_payload` carries these fields
 unconditionally. They are exactly `VECTOR_REQUIRED_FIELDS` in
@@ -68,7 +68,7 @@ chunk text and the point builder always stamps it from the prepared chunk.
 
 ---
 
-## Optional Shared Fields
+## Optional shared fields
 
 These fields are declared in `VECTOR_SHARED_FIELDS` but are not required. Write
 them only when the adapter, preparer, or chunker has real data; do not emit null
@@ -92,7 +92,7 @@ family.
 
 ---
 
-## Source-Specific Fields
+## Source-specific fields
 
 Source-specific payload fields are grouped by `source_family` and must appear
 only in that family's allowlist. The allowlist is maintained in
@@ -109,7 +109,7 @@ above.
 
 ---
 
-## Payload Index Profile
+## Payload index profile
 
 Collections are created with named `dense` and `bm42` sparse vectors for hybrid
 RRF search. `required_retrieval_payload_indexes()` in
@@ -150,7 +150,7 @@ but are excluded from committed-only query paths.
 
 ---
 
-## Point Lifecycle
+## Point lifecycle
 
 ### Upsert
 
@@ -159,7 +159,7 @@ runs before conversion to Qdrant REST bodies, so unknown fields, forbidden
 field names, secret-looking values, failed redaction, and invalid generation
 shapes fail before writes. Point IDs are deterministic store-level IDs.
 
-### Retrieve And Query Visibility
+### Retrieve and query visibility
 
 Normal retrieval uses canonical target fields:
 
@@ -171,7 +171,7 @@ Retrieve/query paths exclude uncommitted generations, explicitly redacted
 points, and failed redaction status. Normal query/retrieve/delete paths must
 not depend on pre-unification payload field names.
 
-### Delete And Prune
+### Delete and prune
 
 Delete operations use generation-fenced selectors or canonical target fields.
 Point-id deletes are bounded at 1000 IDs per `points/delete?wait=true` request.
@@ -181,7 +181,7 @@ recreation belongs only to explicit reset flows with a receipt.
 
 ---
 
-## Design Rules
+## Design rules
 
 1. **Absent beats null.** Do not write `"field": null` for optional fields that
    are not applicable. Qdrant equality filters on absent fields produce no

@@ -4,7 +4,7 @@ created: 2026-07-15
 updated: 2026-09-29
 ---
 
-# Crate Structure
+# Crate structure
 
 Last reviewed: 2026-09-29
 

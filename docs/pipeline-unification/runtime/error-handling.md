@@ -120,7 +120,7 @@ Optional fields:
 | `validation` | missing fields, bad types, unsupported flags |
 | `resolving` | source resolution, canonical URI, authority |
 | `routing` | adapter/scope/provider selection |
-| `authorizing` | auth, credentials, execution policy |
+| `authorizing` | auth, passwords and keys, execution policy |
 | `planning` | source plan, prune plan |
 | `leasing` | job/watch/source lease |
 | `discovering` | manifest/map discovery |

@@ -1,10 +1,10 @@
-# Memory Review
+# Memory review
 Last Modified: 2026-07-15
 
 Memory review is the process of validating, correcting, superseding, or
 retiring durable memories.
 
-## Review Outcomes
+## Review outcomes
 
 | Outcome | Meaning |
 |---|---|

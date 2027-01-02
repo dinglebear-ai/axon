@@ -4,7 +4,7 @@ created: 2026-07-15
 updated: 2026-07-30
 ---
 
-# Boundary Map
+# Boundary map
 
 Last Modified: 2026-07-19
 
@@ -83,7 +83,7 @@ SourceRequest
 | `ask` (RAG answer) | `RetrievalEngine` + `LlmProvider` |
 | `chat` (direct LLM) | `LlmProvider` only |
 
-These stay separate in CLI, MCP, and REST — they are not folded into `source`.
+These stay separate in CLI, MCP, and REST: they are not folded into `source`.
 
 ## Review checklist
 

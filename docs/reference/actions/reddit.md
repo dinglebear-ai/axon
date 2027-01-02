@@ -1,4 +1,4 @@
-# axon reddit (removed — use `axon <source>`)
+# axon reddit (removed: use `axon <source>`)
 
 Last Modified: 2026-07-14
 
@@ -49,12 +49,12 @@ Replace `axon reddit` with `axon <source>`; inspect async work with `axon jobs`.
 | `--max-posts <n>` | `25` | Maximum posts to fetch (0 = unlimited) |
 | `--min-score <n>` | `0` | Minimum score threshold for posts and comments |
 | `--depth <n>` | `2` | Comment traversal depth |
-| `--scrape-links` | off | Scrape content of linked URLs in link posts. Presence flag — include to enable. |
+| `--scrape-links` | off | Scrape content of linked URLs in link posts. Presence flag: include to enable. |
 | `--wait <bool>` | `false` | Block until indexing completes |
 | `--collection <name>` | `axon` | Target Qdrant collection |
 | `--json` | `false` | Machine-readable output |
 
-## Job Subcommands
+## Job subcommands
 
 ```bash
 axon jobs status <job_id>   # show one source job
@@ -62,7 +62,7 @@ axon jobs cancel <job_id>   # cancel a pending/running job
 axon jobs list              # list recent jobs
 ```
 
-## Required Environment Variables
+## Required environment variables
 
 | Variable | Required | Description |
 |----------|----------|-------------|

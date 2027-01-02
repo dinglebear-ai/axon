@@ -1,4 +1,4 @@
-# Web Surface
+# Web surface
 
 Last Modified: 2026-07-19
 
@@ -6,7 +6,7 @@ The web surface is the browser control panel served by `axon-web` (Axum) at the
 configured bind address (`AXON_HTTP_HOST`/`AXON_HTTP_PORT`, default
 `127.0.0.1:8001`). It owns browser UI, panel session UX, setup flows, config
 editing, dashboards, and interactive inspection. All authoritative mutations go
-through the REST/SSE routes — the panel never bypasses services or invents
+through the REST/SSE routes: the panel never bypasses services or invents
 alternate source semantics.
 
 > Contract source:
@@ -47,7 +47,7 @@ session cookie.
 ## Rule
 
 The web UI must not reimplement source acquisition, retrieval, graph, memory,
-vector, provider, or job logic — it consumes shared DTOs and the REST/SSE
+vector, provider, or job logic: it consumes shared DTOs and the REST/SSE
 routes. Status vocabularies must match CLI/Palette/Android/extension.
 
 If the panel surface changes, update this file and

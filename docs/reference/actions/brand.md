@@ -17,7 +17,7 @@ Family-level navigation does not imply identical suboperations or request shapes
 <!-- END GENERATED ACTION SURFACES -->
 
 
-Analyze a URL's brand identity — extract colors, fonts, logos, and favicon.
+Analyze a URL's brand identity: extract colors, fonts, logos, and favicon.
 
 ## Synopsis
 
@@ -39,7 +39,7 @@ axon brand [OPTIONS] [URL]...
 | `--max-depth <n>` | `10` | Maximum traversal depth. |
 | `--render-mode <mode>` | `auto-switch` | Page fetch mode: `http`, `chrome`, or `auto-switch`. |
 | `--include-subdomains <bool>` | `false` | Include subdomains in the web traversal scope. |
-| `--header <HEADER>` | — | Custom HTTP request header (`Key: Value`). Repeatable. |
+| `--header <HEADER>` | none | Custom HTTP request header (`Key: Value`). Repeatable. |
 | `--skip-embed` | `false` | Fetch/analyze without indexing into Qdrant. |
 | `--collection <name>` | `axon` | Qdrant collection name. |
 | `--wait <bool>` | `false` | Block until async work completes. |
@@ -63,5 +63,5 @@ axon brand https://stripe.com https://vercel.com --json
 
 ## See also
 
-- [`extract`](extract.md) — LLM-powered structured data extraction.
-- [`screenshot`](screenshot.md) — capture a full-page screenshot.
+- [`extract`](extract.md): LLM-powered structured data extraction.
+- [`screenshot`](screenshot.md): capture a full-page screenshot.

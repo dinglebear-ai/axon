@@ -76,7 +76,7 @@ before enqueue and preserve request metadata, progress tokens and caller identit
 ## 4. Let the canonical schema generate the projections
 
 `server/tool_schema.rs` compares the typed request variants with the runtime
-allowlist in both directions. It invokes each real request-schema callback.
+allowlist in both directions. It calls each real request-schema callback.
 `server/operation_schema.rs` specializes fixed action/subaction constraints while
 preserving unions, required fields, nested payloads and reachable definitions.
 For a flat request DTO shared by several subactions, update its `leaf_fields`
@@ -126,7 +126,7 @@ Do not present an adjusted command as an unmodified default run.
 
 Extend the existing `scripts/e2e/adapters/mcp.py`, mcporter sweep and raw task
 wire harness. Exercise legacy, atomic and both over stdio and HTTP; in both mode
-actually invoke both forms. Compare complete actual inventories without hiding
+actually call both forms. Compare complete actual inventories without hiding
 extras, and verify a remote HTTP server's observed mode. Keep business success,
 expected denial, handled dependency error, skip and failure distinct. Use owned
 `axon_e2e_*` collections and disposable local state, never production reset or

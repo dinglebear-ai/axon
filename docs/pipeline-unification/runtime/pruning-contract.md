@@ -69,7 +69,7 @@ pub struct PruneResult {
 
 ## Safety Rules
 
-- default CLI/REST/MCP prune is dry-run unless explicitly executing
+- default CLI/REST/MCP prune is dry-run unless explicitly running
 - destructive prune requires `axon:admin`
 - source/generation vector deletes are generation-fenced
 - artifact deletes are artifact-id based, never arbitrary path based
@@ -87,11 +87,11 @@ store delete through this crate without passing through that check.
 **Automatic cleanup-debt drain is a documented exception, not a bypass.** The
 in-process cleanup-debt drain that `axon-services` runs automatically after
 every `index_source` call (`crates/axon-services/src/source/prune.rs::drain_cleanup_debt`)
-is system-trusted, in-process maintenance — not a user-invoked "delete my
-data" request — so it calls `PruneExecutor::execute()` with an explicit
+is system-trusted, in-process maintenance, not a user-called "delete my
+data" request, so it calls `PruneExecutor::execute()` with an explicit
 `PruneAuthz::admin()` passed at the call site (mirroring how
 `AuthSnapshot::trusted_system` is used elsewhere for system-triggered work).
-The admin check still executes on every call; it is simply pre-authorized for
+The admin check still runs on every call; it is simply pre-authorized for
 this specific, audited, system-owned path, and that authorization is visible
 in the call site rather than defaulted or silently skipped.
 

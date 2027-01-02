@@ -25,7 +25,7 @@ Start Axon's MCP server exposing a single unified tool: `axon`.
 axon mcp [--transport stdio|http|both]
 ```
 
-## Transport Modes
+## Transport modes
 
 `axon mcp` supports three transport modes:
 
@@ -41,7 +41,7 @@ Transport selection:
 | `axon serve mcp` | `http` | Unified web + MCP HTTP entrypoint |
 | `--transport` | command default | Explicit CLI transport selector |
 
-## HTTP Runtime Binding
+## HTTP runtime binding
 
 When HTTP transport is enabled (`http` or `both`), Axon starts the same unified
 HTTP server as `axon serve`. The web panel, first-party HTTP APIs, OAuth routes,
@@ -63,7 +63,7 @@ These environment variables control bind address:
 The primary HTTP MCP endpoint is mounted at `/mcp` on the same port as the web
 server. By default that is `http://127.0.0.1:8001/mcp`.
 
-## Tool Contract
+## Tool contract
 
 - Tool count: 1
 - Tool name: `axon`

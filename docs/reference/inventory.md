@@ -1,4 +1,4 @@
-# Component Inventory: Axon
+# Component inventory: Axon
 
 Last reviewed: 2026-09-29
 
@@ -48,7 +48,7 @@ See [MCP overview](mcp/overview.md).
 
 ## MCP resources
 
-The server exposes the legacy schema resource `axon://schema/mcp-tool`, the
+The server offers the legacy schema resource `axon://schema/mcp-tool`, the
 canonical operation/projection resource `axon://schema/mcp-operations`, and
 the dashboard UI resource `ui://axon/status-dashboard`, alongside its
 artifact/resource behavior. Discovery and read-resource authorization must
@@ -92,7 +92,7 @@ here. Durable jobs use SQLite and in-process workers, not a message broker.
 | [Axon usage plugin](../../plugins/axon/README.md) | Usage skills and Labby snippet source; no bundled binary |
 | [Install Axon plugin](../../plugins/install-axon/README.md) | Separate installation/setup workflow |
 
-A repository hook is not automatic plugin provisioning. Plugin configuration
+A repository hook is not automatic plugin setting up. Plugin configuration
 and available live gateway tools must be verified in the actual client.
 
 ## Worker and source ownership

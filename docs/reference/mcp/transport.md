@@ -1,4 +1,4 @@
-# Transport Methods -- Axon MCP
+# Transport methods
 
 Last reviewed: 2026-09-29
 
@@ -14,7 +14,7 @@ Transport selection does not create another source pipeline or job store.
 ## Stdio
 
 Configure the client with an absolute Axon executable path and `mcp` argument.
-Use the executing account's intended configuration and provider endpoints.
+Use the running account's intended configuration and provider endpoints.
 Stdout is protocol output; diagnostics belong on stderr. No HTTP bearer
 handshake is required for a local child process, but local execution
 authority and source/tool access policies still matter.
@@ -39,7 +39,7 @@ AXON_HTTP_HOST=127.0.0.1 AXON_HTTP_PORT=8001 axon serve mcp
 A non-loopback bind requires `AXON_HTTP_TOKEN` or configured OAuth. The
 listener uses the same HTTP auth/allowed-origin boundary as the REST API.
 Panel password/session unlock is separate and cannot substitute for API/MCP
-credentials. Use [MCP authentication](../../operations/auth/mcp-auth.md).
+passwords and keys. Use [MCP authentication](../../operations/auth/mcp-auth.md).
 
 | Route | Purpose |
 |---|---|

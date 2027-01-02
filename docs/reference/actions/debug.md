@@ -31,7 +31,7 @@ axon debug [context text ...] [FLAGS]
 |----------|-------------|
 | `[context text ...]` | Optional operator context appended to the LLM prompt. |
 
-## Environment Variables
+## Environment variables
 
 | Variable | Description |
 |----------|-------------|

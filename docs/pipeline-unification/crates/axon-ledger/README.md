@@ -44,11 +44,11 @@ testing.rs
 
 `axon-ledger` implements the `LedgerStore` trait and its SQLite backend; the
 DTOs it reads/writes are `axon-api` types, not ledger-owned re-declarations
-(repo-wide DTO-ownership rule — every wire/domain shape lives in `axon-api`,
+(repo-wide DTO-ownership rule: every wire/domain shape lives in `axon-api`,
 per `dto-contract.md`). This crate's own module files stay marker/impl-only
 for the shapes below:
 
-- `LedgerStore` (trait), `SqliteLedgerStore` (impl) — owned here
+- `LedgerStore` (trait), `SqliteLedgerStore` (impl): owned here
 - `axon_api::source::SourceSummary` (not `SourceRecord`)
 - `axon_api::source::SourceItemStatus` (not `SourceItemRecord`)
 - `axon_api::source::SourceManifest`
@@ -58,7 +58,7 @@ for the shapes below:
 - `axon_api::source::LeaseGuard` (not `LedgerLease`)
 - `axon_api::source::CleanupDebt`
 
-There is no `LedgerTransaction` DTO — commit/rollback across the manifest,
+There is no `LedgerTransaction` DTO: commit/rollback across the manifest,
 generation, and cleanup-debt tables is internal SQLite transaction handling
 in `transaction.rs`, not a wire-visible type.
 

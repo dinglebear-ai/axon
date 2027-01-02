@@ -20,13 +20,13 @@ Family-level navigation does not imply identical suboperations or request shapes
 Version: 1.0.0
 Last Updated: 20:29:46 | 03/03/2026 EST
 
-Web search via SearXNG when `AXON_SEARXNG_URL` is configured, otherwise Tavily.
+Web search through SearXNG when `AXON_SEARXNG_URL` is configured, otherwise Tavily.
 Returns ranked results (title, URL, snippet) and queues nothing by default. Set
 `--auto-source` (REST and MCP: `"auto_source": true`) to also enqueue one
 bounded Source job per result URL, so the hits are indexed into Qdrant. Runs
 synchronously.
 
-## Related Retrieval Commands
+## Related retrieval commands
 
 | Command | Meaning |
 |---|---|
@@ -50,7 +50,7 @@ axon search --query "<query>" [FLAGS]
 |----------|-------------|
 | `<query>` | Search query text (or use `--query`) |
 
-## Required Environment Variables
+## Required environment variables
 
 | Variable | Description |
 |----------|-------------|
@@ -63,9 +63,9 @@ All global flags apply. Key flags:
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--query <text>` | — | Query text (alternative to positional words). |
+| `--query <text>` | none | Query text (alternative to positional words). |
 | `--limit <n>` | `10` | Number of results to print. |
-| `--search-time-range <range>` | — | Optional time filter: `day`, `week`, `month`, `year`. Invalid values are rejected by clap at parse time. |
+| `--search-time-range <range>` | none | Optional time filter: `day`, `week`, `month`, `year`. Invalid values are rejected by clap at parse time. |
 | `--auto-source` | `false` | Queue one bounded Source job per result URL. |
 
 ## Examples
@@ -99,10 +99,10 @@ With `--json`, the payload includes: `query`, `limit`, `offset`,
 `not_queued` and both job lists are empty. Otherwise, each job is a canonical Source job created from a
 bounded page-scoped `SourceRequest`.
 
-## Behavior Notes
+## Behavior notes
 
 - `search` runs synchronously (the SearXNG/Tavily search and any Source-job enqueue both happen inline).
-- With `--auto-source`, `search` enqueues one bounded Source job per result URL (`search_and_index_sources` in `axon-services`). The Source jobs themselves run asynchronously via the in-process worker pool.
+- With `--auto-source`, `search` enqueues one bounded Source job per result URL (`search_and_index_sources` in `axon-services`). The Source jobs themselves run asynchronously through the in-process worker pool.
 - With `--auto-source`, if results were found but no URLs could be queued for Source indexing, `search` exits with an error reporting the first rejection reason.
 - `--wait` is not honored by `search` itself; inspect enqueued work with `axon jobs list` or `GET /v1/jobs`.
 - With `--json`, output is strict JSON on stdout.

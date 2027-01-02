@@ -31,9 +31,9 @@ pub struct RedactionContext {
 }
 ```
 
-**C1-V01 (2026-07-09 audit) — resolved for `axon-web`, reopened against
+**C1-V01 (2026-07-09 audit), resolved for `axon-web`, reopened against
 `axon-mcp`, 2026-07-24 review:** The chicken-and-egg dependency this note
-originally described is gone. `axon-authz` now exposes a real
+originally described is gone. `axon-authz` now offers a real
 `VisibilityPolicy` with `ceiling_for` (`crates/axon-authz/src/visibility.rs`,
 ~lines 20-66), and `axon-web` calls it instead of hardcoding a ceiling, at
 `handlers/sources.rs:228`, `handlers/source_watch.rs:312`,
@@ -79,7 +79,7 @@ Minimum detectors:
 | Detector | Required Pattern/Library Behavior |
 |---|---|
 | bearer tokens | case-insensitive Authorization/Bearer detection when the value is a known token family or credibly opaque token; short documentation examples are preserved |
-| API keys | semantic key-name detection for credential-bearing names; descriptive names such as `token_count` or `password_policy` are not sufficient evidence |
+| API keys | semantic key-name detection for credential-bearing names; descriptive names such as `token_count` or `password_policy` are not enough evidence |
 | OAuth client secrets | credential-shaped key context plus concrete value evidence; entropy is secondary, never context-free |
 | cookies | `cookie`/`set-cookie` values are sensitive when session/auth/CSRF/token semantics or credible opaque credential values are present; ordinary preference cookies are preserved |
 | private keys | PEM blocks beginning `-----BEGIN ... PRIVATE KEY-----` |
@@ -99,7 +99,7 @@ Implementation libraries:
 - use entropy checks only as a secondary signal with credential-shaped key/path context
 - treat security vocabulary as context, not proof; descriptive and pagination fields remain non-secret unless their values independently carry credential evidence
 - redact identifiable secret and host-path spans in place on public/log free-text surfaces; replace a complete value only when residual secret material cannot be safely isolated
-- signed URLs redact credentials, signatures, security tokens, and auth keys while retaining benign signing dates/expiry and pagination metadata
+- signed URLs redact passwords and keys, signatures, security tokens, and auth keys while retaining benign signing dates/expiry and pagination metadata
 - operational egress is deliberately more conservative than retrievable bodies: concrete Authorization values are scrubbed even when short, while generic documentation can preserve illustrative examples
 - retrievable `chunk_text` uses high-confidence detection before vectorization; concrete secret-bearing chunks are omitted, while low-confidence tutorial syntax remains searchable
 - normalize field/query names across snake_case, kebab-case, and camelCase, with explicit descriptive and pagination exemptions

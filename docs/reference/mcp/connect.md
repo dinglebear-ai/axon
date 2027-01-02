@@ -10,7 +10,7 @@ request to register the same server twice.
 ## Before connecting
 
 For stdio, use the absolute path to the intended Axon binary and verify its
-version, executing user, HOME, configuration, and provider endpoints.
+version, running user, HOME, configuration, and provider endpoints.
 `axon mcp` does not open an HTTP listener by default.
 
 For HTTP, run the intended native Axon service with `/mcp` mounted, typically
@@ -127,7 +127,7 @@ Legacy mode calls the aggregate `axon` tool with `action`; atomic mode uses
 the discovered leaf name without fixed action/subaction fields. Reconnect
 clients after a startup-static projection change. An HTTP `/healthz` success
 checks process health, not the MCP handshake or provider execution. A bare
-GET of `/mcp` can have protocol-specific requirements and is not a sufficient
+GET of `/mcp` can have protocol-specific requirements and is not a enough
 connection test.
 
 For queued source work, follow the returned job to terminal state. A client
@@ -141,7 +141,7 @@ authentication, MCP initialization/session, tool discovery, or provider/job
 execution. Record the client/server versions and safe diagnostics; do not
 paste secrets or entire environment files.
 
-`axon doctor` inspects the runtime where it executes. The bundled CLI does
+`axon doctor` inspects the runtime where it runs. The bundled CLI does
 not forward arbitrary commands to a remote `axon serve`; remote checks must
 use that server's REST/MCP surface. See [environment](env.md),
 [deployment](deploy.md), and [MCP overview](overview.md).

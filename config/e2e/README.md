@@ -4,7 +4,7 @@ Required E2E tests begin with zero quarantine entries. A failing scenario is a
 failure until an owner accepts a genuine flake by adding the minimal record in
 `quarantine.json`: scenario, owner, substantive rationale, tracked HTTPS issue,
 tier/environment, creation and expiration dates, and measurable restoration
-criteria. The scenario continues to execute. Its results remain in the
+criteria. The scenario continues to run. Its results remain in the
 canonical report, its first failure remains visible, and it contributes nothing
 to healthy coverage.
 

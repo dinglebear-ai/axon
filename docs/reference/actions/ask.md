@@ -19,7 +19,7 @@ Family-level navigation does not imply identical suboperations or request shapes
 
 RAG-powered Q&A. Retrieves relevant chunks from the local Qdrant knowledge base, reranks them by relevance, builds a context window, and calls the configured LLM to generate a grounded answer.
 
-## Related Retrieval Commands
+## Related retrieval commands
 
 | Command | Meaning |
 |---|---|
@@ -39,9 +39,9 @@ axon ask --query "<question>" [FLAGS]
 
 | Argument | Description |
 |----------|-------------|
-| `<question>` | Question to answer (positional, or via `--query`) |
+| `<question>` | Question to answer (positional, or through `--query`) |
 
-## Environment Variables
+## Environment variables
 
 | Variable | Description |
 |----------|-------------|
@@ -65,11 +65,11 @@ All global flags apply. Key flags:
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--query <text>` | — | Question text (alternative to positional argument). |
-| `--collection <name>` | `axon` | Qdrant collection to search. Also settable via `AXON_COLLECTION`. |
+| `--query <text>` | none | Question text (alternative to positional argument). |
+| `--collection <name>` | `axon` | Qdrant collection to search. Also settable through `AXON_COLLECTION`. |
 | `--no-hybrid-search` | `false` | Disable hybrid (dense + BM42 sparse + RRF) retrieval; force dense-only. Overrides `AXON_HYBRID_SEARCH=true`. |
-| `--since <date>` | — | Filter retrieved context to content indexed on or after this date. Accepts `7d`, `30d`, `1w`, `YYYY-MM-DD`, or RFC3339. |
-| `--before <date>` | — | Filter retrieved context to content indexed on or before this date. Same formats as `--since`. |
+| `--since <date>` | none | Filter retrieved context to content indexed on or after this date. Accepts `7d`, `30d`, `1w`, `YYYY-MM-DD`, or RFC3339. |
+| `--before <date>` | none | Filter retrieved context to content indexed on or before this date. Same formats as `--since`. |
 | `--diagnostics` | `false` | Print retrieval diagnostics (candidate/reranked pool, selected chunks, configured and effective context ceilings, complexity, authority ratios, corpus health, and top domains). Legacy full-doc/supplemental counters remain compatibility fields and are zero on the unified path. |
 | `--explain` | `false` | Emit a per-candidate ranking/context trace. Implies diagnostics and skips LLM synthesis; use with `--json` for the full payload. |
 | `--stream` | `true` | Stream answer tokens as they arrive for interactive use. Uses the in-process ask path; JSON and explain output remain buffered. |
@@ -78,7 +78,7 @@ All global flags apply. Key flags:
 | `--session <name>` | latest | Local ask session name used for saved turns and follow-up context. If omitted, Axon uses the most recently successful ask session, falling back to `default`. |
 | `--reset-session` | `false` | Clear the selected ask session before running this question. Mutually exclusive with `--new-session`. |
 | `--new-session` | `false` | Force a fresh ask session, deleting prior turns for the selected (or auto-generated) session name and running without follow-up context. Mutually exclusive with `--follow-up` and `--reset-session`. |
-| `--resume <name>` | — | Resume a named ask session. Shorthand for `--follow-up --session <name>`. Mutually exclusive with `--session` and `--new-session`. |
+| `--resume <name>` | none | Resume a named ask session. Shorthand for `--follow-up --session <name>`. Mutually exclusive with `--session` and `--new-session`. |
 | `--list-sessions` | `false` | Print all local ask sessions (name, turn count, last used, latest marker) and exit. Cannot be combined with a query argument; pair with `--json` for machine-readable output. |
 | `--json` | `false` | Machine-readable JSON output. |
 
@@ -138,9 +138,9 @@ axon ask "what are the source acquisition limits?" --json
 axon ask --no-stream "what changed in server mode?"
 ```
 
-## RAG Pipeline
+## RAG pipeline
 
-1. Embed the question via TEI
+1. Embed the question through TEI
 2. Query Qdrant for top `ask.candidate-limit` candidate chunks. The fallback is model-tiered unless explicitly set.
 3. Apply `ask.min-relevance-score` (default: 0.45) only when hybrid search is disabled and retrieval returns dense/cosine scores.
 4. When hybrid search is enabled, the retrieval engine issues dense + BM42 prefetch arms and Qdrant returns RRF fusion scores. RRF values are not cosine similarities, so the cosine threshold is skipped.
@@ -152,7 +152,7 @@ axon ask --no-stream "what changed in server mode?"
 10. Apply response-quality gates (citations + policy checks, including structured `citation_validation` when the model returns it)
 11. Print the normalized answer
 
-## Session Lifecycle
+## Session lifecycle
 
 The seven session-related flags interact as follows:
 
@@ -164,7 +164,7 @@ The seven session-related flags interact as follows:
 | `--resume <NAME>` | `<NAME>` | Yes | No | No |
 | `--reset-session` | from `--session` or `latest` | No (after wipe) | Yes (selected session) | No |
 | `--new-session` | from `--session` or auto-`auto-YYYY-MM-DD-HHMMSS` | No | Yes (selected/new) | No |
-| `--list-sessions` | — | — | — | Yes |
+| `--list-sessions` | none | none | none | Yes |
 
 Mutually exclusive combinations (clap enforces at parse time):
 
@@ -190,7 +190,7 @@ axon ask --new-session "let's look at a different topic"
 axon ask --list-sessions
 ```
 
-## Follow-Up Sessions
+## Follow-up sessions
 
 `axon ask` records successful non-explain turns to local JSONL files under
 `$AXON_DATA_DIR/ask-sessions/` (default: `~/.axon/ask-sessions/`). After each
@@ -211,7 +211,7 @@ Facts still need to come from retrieved Axon context and still need `[S#]`
 citations. Use `--reset-session` to clear a local session before changing
 topics.
 
-## Explain Trace
+## Explain trace
 
 Use `--diagnostics` for aggregate health counters. Use `--explain --json` when a ranking result looks wrong and you need the per-candidate math and context decisions. Explain mode returns the normal `AskResult` shape with `answer: ""`, `timing_ms.llm: 0`, `explain.llm_skipped: true`, and no Gemini call.
 
@@ -289,7 +289,7 @@ Compact example:
 
 `retrieval_score` scale depends on retrieval mode. Cosine/dense paths use cosine-like scores, apply `ask.min-relevance-score`, and may receive lexical/documentation/phrase rerank boosts. RRF paths use rank-fusion scores, skip the cosine threshold, and preserve Qdrant's fused relevance scale by marking those additive lexical components as `skipped`. Both paths still apply low-signal and named-product identity filtering. Dense mode keeps additive trust boosts; RRF caps the combined configured/product trust delta at the original fused score.
 
-## RAG Tuning
+## RAG tuning
 
 The core retrieval-selection knobs live in `~/.axon/config.toml` under `[ask]`.
 Env vars with the same names are compatibility overrides, not the normal place
@@ -300,7 +300,7 @@ to store these values.
 | `ask.min-relevance-score` | `AXON_ASK_MIN_RELEVANCE_SCORE` | `0.45` | Raise to tighten relevance on cosine/dense paths (0.6-0.7 for high-precision); lower if you get "no candidates". Skipped for hybrid/RRF named-vector mode because RRF scores are not cosine scores. |
 | `ask.candidate-limit` | `AXON_ASK_CANDIDATE_LIMIT` | Model-tiered | Raw candidates admitted to ask-specific reranking; more improves recall but costs rerank work. |
 | `ask.chunk-limit` | `AXON_ASK_CHUNK_LIMIT` | Model-tiered | Configured maximum chunks. Runtime complexity/model policy may use fewer. |
-| `ask.full-docs` | `AXON_ASK_FULL_DOCS` | `6` | Compatibility-only legacy control. Unified retrieval uses bounded chunk context and does not execute full-document backfill. |
+| `ask.full-docs` | `AXON_ASK_FULL_DOCS` | `6` | Compatibility-only legacy control. Unified retrieval uses bounded chunk context and does not run full-document backfill. |
 
 Additional ask controls:
 
@@ -315,7 +315,7 @@ Additional ask controls:
 ## Notes
 
 - LLM answer generation goes through the configured backend. By default this is Gemini headless; `AXON_SYNTHESIS_HEADLESS_GEMINI_MODEL` is the preferred Gemini model override, with `AXON_HEADLESS_GEMINI_MODEL` kept as a legacy alias. `openai-compat` requires both a valid `AXON_OPENAI_BASE_URL` and synthesis model.
-- The legacy full-document/backfill/cache controls remain parseable for configuration compatibility but are not executed by the unified retrieval-engine ask path. An explicit legacy override produces an ask warning instead of silently pretending it is active.
+- The legacy full-document/backfill/cache controls remain parseable for configuration compatibility but are not run by the unified retrieval-engine ask path. An explicit legacy override produces an ask warning instead of silently pretending it is active.
 - Normal product/documentation questions suppress session/log/cache sources unless the query explicitly asks for session, transcript, log, or history content. Built-in product authority is fail-closed to Axon's small registered official-domain map; arbitrary docs-looking hosts cannot self-declare authority by placing a product name in their hostname/path. Use `ask.authoritative-domains` for operator-controlled trust extensions. Web citations retain page-level URLs so multiple pages on the same documentation host remain distinct evidence sources.
 - The generic CLI forwarding mode was removed in 5.0.0. `AXON_SERVER_URL` does not route `axon ask` through HTTP; use `axon serve` directly for external REST/MCP clients.
 - If dense-only retrieval returns no candidates above the relevance threshold, lower `ask.min-relevance-score` or index more relevant content. Hybrid/RRF skips the cosine threshold and does not require general lexical overlap; candidates can still be rejected by low-signal or explicit named-product identity guards.
@@ -324,4 +324,4 @@ Additional ask controls:
 - `ask` enforces citation-quality gates:
   - Answers must include inline `[S#]` citations from retrieved context.
   - Non-trivial responses must satisfy `AXON_ASK_MIN_CITATIONS_NONTRIVIAL`.
-  - Failed gates return structured insufficient-evidence output with next-index suggestions.
+  - Failed gates return structured too little-evidence output with next-index suggestions.

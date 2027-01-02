@@ -134,7 +134,7 @@ Rules:
   to expose them
 - shell execution is disabled by default and limited to approved setup/doctor
   commands
-- Palette never executes arbitrary adapter/tool commands on its own
+- Palette never runs arbitrary adapter/tool commands on its own
 
 ## Presentation and Tokens
 

@@ -42,7 +42,7 @@ Required metadata per setting:
 
 ## Root Artifact Shape
 
-This is the generated schema output. The current implementation exposes
+This is the generated schema output. The current implementation offers
 `cargo xtask schemas config`; the runtime loader accepts the clean-break
 provider sections and preserves only the migration aliases documented in the
 env migration matrix.

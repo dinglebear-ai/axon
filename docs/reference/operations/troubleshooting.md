@@ -12,7 +12,7 @@ Troubleshooting starts with evidence from the real checkout and runtime.
 5. Inspect recent events and artifacts.
 6. Reproduce with the smallest command.
 
-## Common Areas
+## Common areas
 
 - Qdrant or TEI unavailable
 - Chrome/CDP render failures
