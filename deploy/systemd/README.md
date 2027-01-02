@@ -26,7 +26,7 @@ install -m 0640 -o root -g axon .env.example /etc/axon/axon.env
 nano /etc/axon/axon.env
 ```
 
-In `axon.env`, fill in `QDRANT_URL`, `TEI_URL`, `AXON_CHROME_REMOTE_URL` and `AXON_HTTP_TOKEN`. For the token, use something long that nobody can guess, such as the output of `openssl rand -hex 32`. Then start it:
+In `axon.env`, set both `AXON_DATA_DIR` and `AXON_HOME` to `/var/lib/axon`. If you leave them empty, Axon keeps its data in `/var/lib/axon/.axon` instead. Also fill in `QDRANT_URL`, `TEI_URL`, `AXON_CHROME_REMOTE_URL` and `AXON_HTTP_TOKEN`. For the token, use something long that nobody can guess, such as the output of `openssl rand -hex 32`. Then start it:
 
 ```bash
 install -m 0644 deploy/systemd/axon.service /etc/systemd/system/axon.service
