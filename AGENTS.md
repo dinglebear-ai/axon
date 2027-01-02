@@ -96,6 +96,8 @@ error occurred. Follow
 [error contracts](docs/pipeline-unification/runtime/error-handling.md) and
 [observability](docs/reference/runtime/observability.md).
 
+Before UI work, read [PRODUCT](PRODUCT.md) and [DESIGN](DESIGN.md).
+
 ## Configuration and deployment
 
 Axon precedence is CLI > environment > TOML > defaults. Change config/env
