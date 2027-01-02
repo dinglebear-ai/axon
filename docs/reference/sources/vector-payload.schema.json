@@ -969,6 +969,26 @@
             },
             {
               "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
+              ]
+            },
+            {
+              "required": [
                 "session_provider"
               ]
             },
@@ -1532,6 +1552,26 @@
             },
             {
               "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
+              ]
+            },
+            {
+              "required": [
                 "session_provider"
               ]
             },
@@ -2065,6 +2105,26 @@
             },
             {
               "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
+              ]
+            },
+            {
+              "required": [
                 "session_provider"
               ]
             },
@@ -2593,6 +2653,26 @@
             },
             {
               "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
+              ]
+            },
+            {
+              "required": [
                 "session_provider"
               ]
             },
@@ -3057,6 +3137,26 @@
             {
               "required": [
                 "package_version"
+              ]
+            },
+            {
+              "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
               ]
             },
             {
@@ -4242,6 +4342,26 @@
             },
             {
               "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
+              ]
+            },
+            {
+              "required": [
                 "graph_node_ids"
               ]
             },
@@ -4811,6 +4931,26 @@
             {
               "required": [
                 "package_version"
+              ]
+            },
+            {
+              "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
               ]
             },
             {
@@ -5398,6 +5538,26 @@
             },
             {
               "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
+              ]
+            },
+            {
+              "required": [
                 "session_provider"
               ]
             },
@@ -5917,6 +6077,26 @@
             {
               "required": [
                 "package_version"
+              ]
+            },
+            {
+              "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
               ]
             },
             {
@@ -6499,6 +6679,26 @@
             },
             {
               "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
+              ]
+            },
+            {
+              "required": [
                 "session_provider"
               ]
             },
@@ -7077,6 +7277,26 @@
             },
             {
               "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
+              ]
+            },
+            {
+              "required": [
                 "session_provider"
               ]
             },
@@ -7651,6 +7871,26 @@
             {
               "required": [
                 "package_version"
+              ]
+            },
+            {
+              "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
               ]
             },
             {
@@ -8243,6 +8483,26 @@
             },
             {
               "required": [
+                "package_license"
+              ]
+            },
+            {
+              "required": [
+                "package_author"
+              ]
+            },
+            {
+              "required": [
+                "package_keywords"
+              ]
+            },
+            {
+              "required": [
+                "package_homepage"
+              ]
+            },
+            {
+              "required": [
                 "session_provider"
               ]
             },
@@ -8816,7 +9076,19 @@
     "normalization_version": {
       "type": "string"
     },
+    "package_author": {
+      "type": "string"
+    },
     "package_ecosystem": {
+      "type": "string"
+    },
+    "package_homepage": {
+      "type": "string"
+    },
+    "package_keywords": {
+      "type": "string"
+    },
+    "package_license": {
       "type": "string"
     },
     "package_name": {
@@ -9788,7 +10060,11 @@
         "embedding_provider": "tei",
         "item_canonical_uri": "item_canonical_uri",
         "job_id": "job-package",
+        "package_author": "package_author",
         "package_ecosystem": "cargo",
+        "package_homepage": "package_homepage",
+        "package_keywords": "package_keywords",
+        "package_license": "package_license",
         "package_name": "axon",
         "package_version": "6.2.1",
         "payload_contract_version": "2026-07-01",
@@ -10773,7 +11049,7 @@
         "path": "crates/axon-vectors/src/payload.rs"
       },
       {
-        "checksum": "sha256:4417afd296fec6781597e5ca3aca8ca403c509a3babbf51a11e2b49b3e9b673d",
+        "checksum": "sha256:e192b06f63626db5aac63a1c03333b02411640c84453163bea9df91285cbdafc",
         "kind": "rust_module",
         "path": "crates/axon-vectors/src/payload_families.rs"
       },
@@ -10918,7 +11194,11 @@
         "fields": [
           "package_ecosystem",
           "package_name",
-          "package_version"
+          "package_version",
+          "package_license",
+          "package_author",
+          "package_keywords",
+          "package_homepage"
         ],
         "source_family": "package"
       },

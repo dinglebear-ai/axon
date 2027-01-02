@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.11] - 2027-01-02
+
+### Fixed
+
+- Read packages by name again. `npm:` and `pypi:` failed for every package with an author, a license, keywords or a homepage.
+- Read YouTube playlists, channels and Shorts as videos. They were treated as ordinary web pages.
+
+### Changed
+
+- Say in plain words what Axon is, in the README and the package.
+
 ## [7.5.10] - 2027-01-02
 
 ### Added

@@ -35,7 +35,7 @@ resolver = "2"
 # `axon` package keeps an explicit `version` too (the release checker reads it as
 # a string); `cargo xtask bump-version patch --component cli` moves both in lockstep.
 [workspace.package]
-version = "7.5.10"
+version = "7.5.11"
 edition = "2024"
 rust-version = "1.97.1"
 keywords = ["rag", "mcp", "qdrant", "embeddings", "crawler"]
@@ -43,7 +43,7 @@ categories = ["command-line-utilities", "text-processing", "database", "web-prog
 repository = "https://github.com/dinglebear-ai/axon"
 homepage = "https://axon.dinglebear.ai"
 authors = ["dinglebear.ai <hello@dinglebear.ai>"]
-description = "Self-hosted RAG engine in Rust: crawl, scrape, ingest, embed, and query any source, with hybrid retrieval and cited LLM synthesis over MCP, CLI, and REST."
+description = "Axon reads web pages, whole sites, code, packages, videos and your AI chats, and answers your questions about them. Every answer says where it comes from."
 readme = "README.md"
 license = "AGPL-3.0-only"
 
@@ -83,7 +83,7 @@ lab-auth = { path = "vendor/lab-auth" }
 
 [package]
 name = "axon"
-version = "7.5.10"
+version = "7.5.11"
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true

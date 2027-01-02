@@ -106,7 +106,7 @@
     "generated_by": "cargo xtask presentation generate",
     "source_inputs": [
       {
-        "checksum": "sha256:68c180468c6193ea181dbdaf32c99c37bf2b9ad810fd91dd31c50c4fa3d3736d",
+        "checksum": "sha256:87da21ddb195cdd5be58b0f762c1afed7759a05085028b43df10f1f8e167005e",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/surfaces/presentation-contract.md"
       },

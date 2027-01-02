@@ -16,7 +16,7 @@ See the family contract for declared output paths.
 |---|---|
 | `crates/axon-api/src/source/vector.rs` | `sha256:5997767a80a26ad2b9d632129d4067b63cf4364e5d142febb8fe69d3fa655cc3` |
 | `crates/axon-vectors/src/payload.rs` | `sha256:3f2b92811dfd0c0342a1b336ce11b718506b8193f943fc947e17a8ee2676ad41` |
-| `crates/axon-vectors/src/payload_families.rs` | `sha256:4417afd296fec6781597e5ca3aca8ca403c509a3babbf51a11e2b49b3e9b673d` |
+| `crates/axon-vectors/src/payload_families.rs` | `sha256:e192b06f63626db5aac63a1c03333b02411640c84453163bea9df91285cbdafc` |
 | `crates/axon-vectors/src/point.rs` | `sha256:ce4cb45eeb921a90accb517f3c04562c999b3457ee64e095d05071344976d016` |
 | `crates/axon-vectors/src/schema_registry.rs` | `sha256:039aed1c85daf7da804f6f3a79d0482c39e435122f7a24177d703a9b9f63768a` |
 | `docs/pipeline-unification/schemas/vector-payload-schema.md` | `sha256:9c49c3341d58013f62f7cb73114a167916492ab3631930599ecbade8675bc0f8` |
@@ -114,7 +114,7 @@ Payload validation rejects forbidden field names and concrete secret values befo
 | `social` | `reddit_author`, `reddit_created_utc`, `reddit_score`, `reddit_num_comments`, `reddit_upvote_ratio`, `reddit_subreddit`, `reddit_domain`, `reddit_is_video`, `reddit_distinguished`, `reddit_gilded`, `reddit_flair`, `reddit_permalink`, `reddit_kind` |
 | `media` | `video_id`, `title`, `media_url`, `channel`, `channel_url`, `yt_uploader_id`, `yt_upload_date`, `yt_duration`, `yt_view_count`, `yt_like_count`, `yt_tags`, `yt_categories`, `yt_thumbnail`, `segment_kind` |
 | `web` | `web_title`, `web_domain`, `web_status_code`, `web_status`, `web_depth`, `normalization_version`, `web_url`, `web_seed_url`, `web_origin`, `web_path`, `web_normalized_url`, `web_fetch_method`, `web_render_mode`, `web_render_bypass_reason`, `web_etag`, `web_last_modified`, `web_prior_etag`, `web_prior_last_modified`, `web_reuse_required`, `extractor_name`, `extractor_version`, `structured_payload_omitted`, `web_structured_kind`, `web_structured_blob` |
-| `package` | `package_ecosystem`, `package_name`, `package_version` |
+| `package` | `package_ecosystem`, `package_name`, `package_version`, `package_license`, `package_author`, `package_keywords`, `package_homepage` |
 | `session` | `session_provider`, `session_id`, `session_turn_index`, `session_tool_name`, `session_skill_name` |
 | `graph` | `graph_node_ids`, `graph_edge_ids`, `graph_confidence` |
 | `memory` | `memory_id`, `memory_importance`, `memory_status`, `memory_recallable`, `memory_type`, `memory_scope_kind`, `memory_scope_value`, `memory_confidence`, `memory_salience`, `memory_title`, `memory_acquire`, `memory_decay_profile`, `memory_embedding_ref_count`, `memory_link_count`, `memory_normalize` |

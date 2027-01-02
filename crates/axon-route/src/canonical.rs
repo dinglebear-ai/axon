@@ -26,7 +26,7 @@ pub fn canonicalize(raw: &str, requested_scope: Option<SourceScope>) -> Option<C
         .or_else(|| canonical_upload(source))
         .or_else(|| canonical_feed(source))
         .or_else(|| canonical_reddit(source))
-        .or_else(|| canonical_youtube(source))
+        .or_else(|| crate::youtube::canonical_youtube(source))
         .or_else(|| canonical_skills_sh(source))
         .or_else(|| canonical_registry(source))
         .or_else(|| canonical_gitlab(source))
@@ -221,37 +221,6 @@ fn canonical_reddit(raw: &str) -> Option<CanonicalSource> {
     ))
 }
 
-fn canonical_youtube(raw: &str) -> Option<CanonicalSource> {
-    let url = normalized_url(raw)?;
-    let host = url.host_str()?.trim_start_matches("www.");
-    if host == "youtu.be" {
-        let id = url.path().trim_start_matches('/');
-        if id.is_empty() {
-            return None;
-        }
-        return Some(youtube_video(id));
-    }
-    if is_youtube_host(host) && url.path() == "/watch" {
-        let id = url.query_pairs().find(|(key, _)| key == "v")?.1;
-        if id.trim().is_empty() {
-            return None;
-        }
-        return Some(youtube_video(&id));
-    }
-    None
-}
-
-fn youtube_video(id: &str) -> CanonicalSource {
-    basic(
-        format!("youtube://video/{id}"),
-        SourceKind::Youtube,
-        SourceScope::Video,
-        "youtube",
-        id,
-        "resolved as YouTube video source",
-    )
-}
-
 fn canonical_skills_sh(raw: &str) -> Option<CanonicalSource> {
     let mode = match raw.trim() {
         "skills.sh" | "skills.sh:" | "skills.sh:leaderboard" => "leaderboard",
@@ -403,7 +372,7 @@ fn canonical_web(raw: &str) -> Option<CanonicalSource> {
     Some(source)
 }
 
-fn normalized_url(raw: &str) -> Option<Url> {
+pub(crate) fn normalized_url(raw: &str) -> Option<Url> {
     let candidate = if raw.contains("://") {
         raw.to_string()
     } else if raw.contains('.') {
@@ -498,7 +467,7 @@ fn malformed_github_url(host: &str, url: &Url) -> bool {
     parts.get(1).is_some_and(|repo| *repo == ".git")
 }
 
-fn basic(
+pub(crate) fn basic(
     canonical_uri: String,
     source_kind: SourceKind,
     default_scope: SourceScope,
