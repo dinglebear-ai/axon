@@ -53,7 +53,9 @@ the domains listed in `app/src/main/res/xml/network_security_config.xml`:
 - `example-tailnet.tailvpn.net`
 
 These 2 are examples. To reach your own Tailscale network over `http://`, put its
-domain in that file and build the app yourself. Use `https://` for any other host.
+domain in that file and in `CLEARTEXT_TAILNET_SUFFIXES` in
+`app/src/main/java/com/axon/app/feature/settings/SettingsViewModel.kt`, and then build
+the app yourself. Both have to name it. Use `https://` for any other host.
 
 Panel endpoints require an explicit panel unlock in the app. `/api/panel/*`
 requests are blocked locally until a non-blank panel token has been stored from
