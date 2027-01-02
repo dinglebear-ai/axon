@@ -142,6 +142,9 @@ jobs:
           path: apps/web/out
       - name: cargo build --release --bin axon
         run: cargo build --release --locked --bin axon
+        env:
+          # `axon update` checks downloads against the key built in here.
+          AXON_UPDATE_MINISIGN_PUBKEY: ${{ vars.AXON_UPDATE_MINISIGN_PUBKEY }}
       - name: Verify release acquisition capabilities
         env:
           # `capabilities` initializes Config before reporting compile-time
@@ -196,11 +199,8 @@ jobs:
       - uses: ./.github/actions/setup-rust-kache
         with:
           toolchain: 1.97.1
-          s3-access-key: ${{ secrets.KACHE_S3_ACCESS_KEY }}
-          s3-secret-key: ${{ secrets.KACHE_S3_SECRET_KEY }}
-          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
-          s3-bucket: ${{ vars.KACHE_S3_BUCKET }}
-          s3-prefix: ${{ vars.KACHE_S3_PREFIX }}
+          # The pinned cache program in this action is for x86_64 only.
+          enable-cache: "false"
       - name: Install TLS fingerprinting build prerequisites
         run: |
           sudo apt-get update
@@ -215,6 +215,9 @@ jobs:
           path: apps/web/out
       - name: cargo build --release --bin axon
         run: cargo build --release --locked --bin axon
+        env:
+          # `axon update` checks downloads against the key built in here.
+          AXON_UPDATE_MINISIGN_PUBKEY: ${{ vars.AXON_UPDATE_MINISIGN_PUBKEY }}
       - name: Verify release acquisition capabilities
         env:
           TEI_URL: http://127.0.0.1:1
@@ -418,6 +421,8 @@ jobs:
       - name: cargo build --release --bin axon
         run: cargo build --release --locked --bin axon
         env:
+          # `axon update` checks downloads against the key built in here.
+          AXON_UPDATE_MINISIGN_PUBKEY: ${{ vars.AXON_UPDATE_MINISIGN_PUBKEY }}
           # The repo's rustc-wrapper is a bash script and can't run as a Windows
           # rustc wrapper ("%1 is not a valid Win32 application", os error 193).
           # Disable it here, matching the palette-windows job.

@@ -17,6 +17,7 @@ pub mod scope;
 pub mod source_id;
 pub mod testing;
 mod web_options;
+mod youtube;
 
 pub use alias::AliasRecord;
 pub use authority::{AuthorityRecord, InMemoryAuthorityRegistry};

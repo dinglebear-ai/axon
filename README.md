@@ -2,9 +2,9 @@
 
 # Axon
 
-Self-hosted RAG engine in Rust: crawl, scrape, ingest, embed, and query any source, with hybrid retrieval and cited LLM synthesis over MCP, CLI, and REST.
+Axon reads web pages, whole sites, code, packages, videos and your AI chats, and answers your questions about them. Every answer says where it comes from.
 
-Version: 7.5.10
+Version: 7.5.11
 
 Every source — a web page, a site, a local checkout, a Git repo, a package, a
 Reddit subreddit, a YouTube transcript, or an AI session export — enters

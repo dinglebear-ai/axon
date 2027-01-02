@@ -247,6 +247,10 @@ fn initial_source_specific_registry_allows_only_declared_family_fields() {
     assert!(source_family_allows_field("package", "package_ecosystem"));
     assert!(source_family_allows_field("package", "package_name"));
     assert!(source_family_allows_field("package", "package_version"));
+    assert!(source_family_allows_field("package", "package_license"));
+    assert!(source_family_allows_field("package", "package_author"));
+    assert!(source_family_allows_field("package", "package_keywords"));
+    assert!(source_family_allows_field("package", "package_homepage"));
     assert!(source_family_allows_field("session", "session_provider"));
     assert!(source_family_allows_field("session", "session_id"));
     assert!(source_family_allows_field("session", "session_turn_index"));

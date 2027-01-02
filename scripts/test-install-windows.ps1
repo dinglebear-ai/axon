@@ -61,3 +61,7 @@ function Expand-Archive {
 } finally {
     Remove-Item -Recurse -Force $Work
 }
+# The installer under test is meant to stop with an error, and GitHub's pwsh
+# shell passes the last native exit code on. Every failed check above throws,
+# so reaching this line means that the test passed.
+exit 0

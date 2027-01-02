@@ -124,7 +124,18 @@ pub const VECTOR_SOURCE_FAMILY_FIELDS: &[(&str, &[&str])] = &[
     ),
     (
         "package",
-        &["package_ecosystem", "package_name", "package_version"],
+        &[
+            "package_ecosystem",
+            "package_name",
+            "package_version",
+            // Also emitted by the registry adapter
+            // (`axon-adapters/src/registry_sources/metadata.rs`). Without these,
+            // every package with a license or an author was rejected.
+            "package_license",
+            "package_author",
+            "package_keywords",
+            "package_homepage",
+        ],
     ),
     (
         "session",
