@@ -14,7 +14,7 @@ execution, retry/recovery, discovery, and acquisition.
 
 An empty server allowlist disables server local-source submission. A detached
 server request is denied before its durable job row is created, and the
-persisted request is checked again when a worker executes or recovers it.
+persisted request is checked again when a worker runs or recovers it.
 Trusted-local mode is not a server-containment escape hatch: transports must
 not mint `TrustedLocal` snapshots for remote callers.
 
@@ -124,7 +124,7 @@ single shared instance the way every other source family can.
 `LocalSourceAdapter::new_contained` pins a `LocalRootHandle` to one
 `(source path, scope)` pair, and `root_for_discovery` rejects any plan whose
 source or scope does not match the pinned root. That pinning is what makes the
-descriptor boundary meaningful — the handle is opened against *this* request's
+descriptor boundary meaningful: the handle is opened against *this* request's
 root, not against configuration in general.
 
 `dispatch_local` therefore takes both the shared `Arc<dyn SourceAdapter>` from
@@ -137,8 +137,7 @@ the adapter registry and `&Config`:
   request, built from `cfg.source_local_allowed_roots`.
 
 A registry-built instance cannot carry per-request containment roots, and the
-plan types (`SourcePlan` / `RoutePlan`) carry no caller-trust signal —
-`ExecutionAffinity` describes *where* work runs, not who asked for it. Making
+plan types (`SourcePlan` / `RoutePlan`) carry no caller-trust signal: `ExecutionAffinity` describes *where* work runs, not who asked for it. Making
 the shared instance sufficient would require either adding a resolved
 containment decision to `SourcePlan` (a persisted, schema-bearing DTO) or
 demoting the decision from per-request auth mode to per-process configuration.

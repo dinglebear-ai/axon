@@ -24,9 +24,9 @@ The current CLI is flag-based, not `reset plan` / `reset exec`. Plans may
 persist their own review metadata; dry-run means the selected stores are not
 reset, not that no bookkeeping write can occur.
 
-## Execute a reviewed plan
+## Run a reviewed plan
 
-After explicit approval of the target and its effects, execute the returned
+After explicit approval of the target and its effects, run the returned
 plan ID with the same intended configuration and scope:
 
 ```bash

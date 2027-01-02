@@ -4,7 +4,7 @@ created: 2026-02-25
 updated: 2026-09-29
 ---
 
-# Security Model
+# Security model
 
 Last reviewed: 2026-09-29
 

@@ -4,7 +4,7 @@ created: 2026-04-04
 updated: 2026-07-30
 ---
 
-# Prerequisites -- Axon
+# Prerequisites
 
 Required tools and versions before developing or deploying.
 
@@ -12,7 +12,7 @@ Required tools and versions before developing or deploying.
 
 | Tool | Version | Install | Purpose |
 |------|---------|---------|---------|
-| Rust | 1.97.1 | [rustup.rs](https://rustup.rs/) | Compiler (pinned via `rust-toolchain.toml`) |
+| Rust | 1.97.1 | [rustup.rs](https://rustup.rs/) | Compiler (pinned through `rust-toolchain.toml`) |
 | Docker | 24+ | [docs.docker.com](https://docs.docker.com/get-docker/) | Infrastructure services |
 | Docker Compose | v2+ | Bundled with Docker | Service orchestration |
 | just | latest | `cargo install just` | Task runner |
@@ -61,7 +61,7 @@ This installs: Rust toolchain components and cargo tools, then runs `npm ci` for
 
 ## Infrastructure services
 
-Infrastructure runs via Docker Compose. No manual installation needed:
+Infrastructure runs through Docker Compose. No manual installation needed:
 
 | Service | Docker image | Host port | Purpose |
 |---------|-------------|-----------|---------|

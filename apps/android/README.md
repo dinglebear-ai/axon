@@ -1,15 +1,10 @@
 # Axon Android
 
-> Current pre-#298 Android client docs. The future Android/mobile contract is
-> `docs/pipeline-unification/surfaces/android-contract.md`; after the
-> source-pipeline cutover, Android route fixtures should assert the shared
-> source/job/memory/graph REST contract.
+The Axon app for Android. It talks to your [Axon server](../../docs/guides/quickstart.md) over its HTTP address, so you can save pages, search and ask questions from your phone.
 
-Native Android client for Axon. The app talks to the Axon HTTP API, uses the
-Aurora Android composite when available, and keeps mobile-specific safety checks
-close to the UI paths that submit work.
+This page is for people who build or change the app. The planned shape of the app is in the [Android contract](../../docs/pipeline-unification/surfaces/android-contract.md). The app uses the Aurora design components for Android when they are available.
 
-## Build And Verification
+## Build and verification
 
 Use the wrapper in this directory from the repository root. Dependency
 verification is enabled for these commands through
@@ -33,7 +28,7 @@ Refresh it only when Android dependencies intentionally change:
 apps/android/gradlew -p apps/android --write-verification-metadata sha256 <tasks> --no-daemon
 ```
 
-## Aurora Composite And Lint
+## Aurora composite and lint
 
 `settings.gradle.kts` auto-detects a local Aurora Android checkout unless
 `axonAuroraAndroidPath` or `AXON_AURORA_ANDROID_PATH` points elsewhere.
@@ -49,15 +44,18 @@ because the optional Aurora composite may compile SDK 36.
 while `lintDebug` still hits the lifecycle detector/Kotlin Analysis API crash;
 remove it after the detector runs normally with the current AGP/Kotlin pair.
 
-## Connection Security
+## Connection security
 
-The app rejects arbitrary `http://` server URLs. Cleartext is accepted only for
-the Tailscale domains declared in `app/src/main/res/xml/network_security_config.xml`:
+Your server needs an `https://` address. The app accepts plain `http://` only for
+the domains listed in `app/src/main/res/xml/network_security_config.xml`:
 
 - `example.ts.net`
 - `example-tailnet.tailvpn.net`
 
-Use `https://` for any other host.
+These 2 are examples. To reach your own Tailscale network over `http://`, put its
+domain in that file and in `CLEARTEXT_TAILNET_SUFFIXES` in
+`app/src/main/java/com/axon/app/feature/settings/SettingsViewModel.kt`, and then build
+the app yourself. Both have to name it. Use `https://` for any other host.
 
 Panel endpoints require an explicit panel unlock in the app. `/api/panel/*`
 requests are blocked locally until a non-blank panel token has been stored from
@@ -67,7 +65,7 @@ text is retained only inside `SettingsViewModel` for patching unchanged saves.
 Dirty redacted placeholders are filtered out before saves, so an unchanged
 masked secret is not written back over the real server value.
 
-## FAB And Jobs Behavior
+## FAB and jobs behavior
 
 FAB source inference uses the same host-aware validation as the dedicated source
 workflow. Canonical hosts and real subdomains are accepted;
@@ -79,12 +77,12 @@ then defer to Jobs for ongoing live status. The Jobs overview poller starts only
 while the drawer or Jobs screen is visible and stops when those composables leave
 the UI.
 
-## Document Parser Fixtures
+## Document parser fixtures
 
 The custom retrieve-output parser is fixture-driven. See
 `docs/document-parser-fixtures.md` before changing `DocumentParsing.kt`.
 
-## OpenAPI Client Generation
+## OpenAPI client generation
 
 Android can generate Kotlin client/model code from `../../apps/web/openapi/axon.json`:
 

@@ -4,7 +4,7 @@ created: 2026-03-04
 updated: 2026-09-18
 ---
 
-# Context Injection Pipeline
+# Context injection pipeline
 
 How Axon retrieves, ranks, and assembles the `Context:` block that is injected into the RAG LLM prompt for `ask` and `evaluate`.
 
@@ -35,7 +35,7 @@ Context:
 
 ---
 
-## Stage 1 — Embed the Query
+## Stage 1: embed the query
 
 `crates/axon-retrieval/src/engine.rs`
 
@@ -50,23 +50,23 @@ Dense vector
 
 ---
 
-## Stage 2 — Retrieve Candidates from Qdrant
+## Stage 2: retrieve candidates from Qdrant
 
 `crates/axon-services/src/query/ask_retrieval.rs → axon-retrieval → axon-vectors`
 
 `ask` calls the shared retrieval service with a result limit of `max(ask_candidate_limit, ask_chunk_limit, 1)`. Hybrid mode sends both the dense embedding and a BM42 sparse vector to Qdrant's `/points/query` RRF path. `ask_hybrid_candidates` controls the dense and sparse prefetch window per arm; dense-only mode omits the sparse arm.
 
 Each result carries:
-- `score` — cosine-style on dense-only paths; unitless RRF fusion score on hybrid paths
-- `canonical_uri` — canonical source identity used for trust, diversity, and citations
-- `text` — retrieved chunk text
+- `score`: cosine-style on dense-only paths; unitless RRF fusion score on hybrid paths
+- `canonical_uri`: canonical source identity used for trust, diversity, and citations
+- `text`: retrieved chunk text
 - canonical citation metadata from the retrieval boundary
 
 The shared retrieval engine also enforces source/generation filters before the ask-specific ranking policy runs.
 
 ---
 
-## Stage 3 — Filter
+## Stage 3: filter
 
 `crates/axon-services/src/query/ask_retrieval/ranking.rs`
 
@@ -80,7 +80,7 @@ Dropped candidates remain visible in `ask --explain` with explicit filter decisi
 
 ---
 
-## Stage 4 — Mode-Aware Ranking
+## Stage 4: mode-aware ranking
 
 `crates/axon-services/src/query/ask_retrieval/ranking.rs`
 
@@ -101,11 +101,11 @@ Hybrid RRF uses a different score scale. Axon preserves Qdrant's fused relevance
 
 ---
 
-## Stage 5 — Build the Context String
+## Stage 5: build the context string
 
 `crates/axon-services/src/query/ask_retrieval.rs`
 
-The active unified ask path assembles context directly from ranked chunks. Legacy full-document fetch and supplemental-backfill controls remain compatibility fields, but they are not executed by this path.
+The active unified ask path assembles context directly from ranked chunks. Legacy full-document fetch and supplemental-backfill controls remain compatibility fields, but they are not run by this path.
 
 Before selection, Axon derives an effective budget from the configured synthesis model tier and coarse query complexity (simple, complex, or exhaustive). The effective chunk count and character budget never exceed the configured `ask_chunk_limit` / `ask_max_context_chars` ceilings.
 
@@ -125,7 +125,7 @@ The final `Sources:` context is bounded in Unicode scalar values, not UTF-8 byte
 
 ---
 
-## How Context Is Injected into the LLM
+## How context is injected into the LLM
 
 `streaming.rs → ask_llm_streaming / ask_llm_streaming_tagged`
 
@@ -143,26 +143,26 @@ The system prompt (`ASK_RAG_SYSTEM_PROMPT`) instructs the model:
 - Answer **only** from the retrieved context. No unstated prior knowledge.
 - Perform a relevance check first (keyword overlap ≠ topical alignment).
 - If relevant context exists: answer with inline citations like `[S1]`, `[S4]`.
-- If no relevant context: say so and suggest what to index — **do not hallucinate**.
+- If no relevant context: say so and suggest what to index, **do not hallucinate**.
 - End with a single `## Sources` section.
 
 Temperature is fixed at `0.1` for both RAG and baseline calls, keeping outputs deterministic.
 
 ---
 
-## Evaluate — Differences from Ask
+## Evaluate: differences from ask
 
 `evaluate.rs` reuses `build_ask_context` for the RAG arm but adds:
 
 - **Baseline arm**: runs the exact same question with no context (baseline system prompt tells the LLM to use its training knowledge).
-- **Concurrent streaming**: both arms (`with_context` and `without_context`) stream simultaneously via a shared `mpsc::unbounded_channel::<TaggedToken>`, dispatched with `tokio::select!`.
+- **Concurrent streaming**: both arms (`with_context` and `without_context`) stream simultaneously through a shared `mpsc::unbounded_channel::<TaggedToken>`, dispatched with `tokio::select!`.
 - **Judge reference**: a second independent retrieval runs after both answers complete (`build_judge_reference`), fetching up to 8 diverse chunks for the judge LLM to use as ground truth. This is separate from the RAG context so the judge has an unbiased reference.
 - **Judge prompt**: the judge receives both answers, timing info, source list, and the reference chunks. It scores each answer on Accuracy, Relevance, Completeness, and Specificity (each X/5), then issues a verdict.
 - **Auto-suggest**: if RAG scores below baseline, `discover_crawl_suggestions` is called automatically and the suggested URLs plus reasons are returned as data. Evaluate does not enqueue crawl jobs by default.
 
 ---
 
-## Configuration Reference
+## Configuration reference
 
 | Env var | What it controls | Typical default |
 |---------|-----------------|-----------------|
@@ -171,9 +171,9 @@ Temperature is fixed at `0.1` for both RAG and baseline calls, keeping outputs d
 | `AXON_ASK_MIN_RELEVANCE_SCORE` | Raw dense/cosine relevance floor; not applied to RRF | 0.45 |
 | `AXON_ASK_CHUNK_LIMIT` | Configured selected-chunk ceiling; adaptive runtime budget may be lower | Model-tiered: 50 large, 28 GPT/Codex, 20 local Gemma, 10 unknown |
 | `AXON_ASK_FULL_DOCS` | Compatibility-only legacy full-document control on unified ask | No active full-doc fetch on unified ask |
-| `AXON_ASK_DOC_CHUNK_LIMIT` | Compatibility-only legacy full-document chunk control | Not executed by unified ask |
-| `AXON_ASK_DOC_FETCH_CONCURRENCY` | Compatibility-only legacy full-document concurrency | Not executed by unified ask |
-| `AXON_ASK_BACKFILL_CHUNKS` | Compatibility-only legacy supplemental-backfill control | Not executed by unified ask |
+| `AXON_ASK_DOC_CHUNK_LIMIT` | Compatibility-only legacy full-document chunk control | Not run by unified ask |
+| `AXON_ASK_DOC_FETCH_CONCURRENCY` | Compatibility-only legacy full-document concurrency | Not run by unified ask |
+| `AXON_ASK_BACKFILL_CHUNKS` | Compatibility-only legacy supplemental-backfill control | Not run by unified ask |
 | `AXON_ASK_MAX_CONTEXT_CHARS` | Configured Unicode-character ceiling; adaptive runtime budget may be lower | Model-tiered: 1,000,000 large, 400,000 GPT/Codex, 128,000 local Gemma, 40,000 unknown |
 | `AXON_ASK_AUTHORITATIVE_DOMAINS` | Comma-separated domains that receive an authority boost | (empty) |
 | `AXON_ASK_AUTHORITATIVE_BOOST` | Score boost for authoritative domains | 0.0 |
@@ -183,7 +183,7 @@ Model-tiered ask defaults are resolved in `crates/axon-core/src/config/parse/tun
 
 ---
 
-## Data Flow Diagram
+## Data flow diagram
 
 ```
 User query string

@@ -4,17 +4,17 @@ created: 2026-07-07
 updated: 2026-07-30
 ---
 
-# Adding a New Source (End-to-End Checklist)
+# Adding a new source (end-to-end checklist)
 
 This is the end-to-end checklist for bringing a whole new source **family**
-online — everything from URI resolution through docs generation. For the
+online: everything from URI resolution through docs generation. For the
 narrower "how do I write the `SourceAdapter` implementation" mechanics, see
 [`adding-source-adapter.md`](adding-source-adapter.md); this page is the
 onboarding checklist that sits above it.
 
 Canonical contract:
 `docs/pipeline-unification/sources/new-source-contract.md` (this guide
-summarizes and links out to the per-area contracts it references — treat the
+summarizes and links out to the per-area contracts it references, treat the
 contract doc as authoritative if the two ever diverge).
 
 ## Every source enters through one pipeline
@@ -28,14 +28,14 @@ SourceRequest -> SourceResolver -> SourceRouter -> SourceAdapter
 No new source may bypass this by writing `PreparedDocument`, vector points,
 graph rows, or transport responses directly. Source-specific behavior is
 only allowed behind adapter, parser, chunking, metadata, auth, and graph
-contracts — not by inventing a second pipeline.
+contracts, not by inventing a second pipeline.
 
 ## Required onboarding checklist
 
 Every row below must be implemented before a new source family is
 considered onboarded. This is the same 15-row shape
 `crates/axon-adapters/src/onboarding.rs::onboarding_status()` mechanically
-checks against your `SourceAdapterSpec` — use that function to sanity-check
+checks against your `SourceAdapterSpec`: use that function to sanity-check
 you haven't left a row empty, but note it only checks *declared*, not
 *correct*, behavior.
 
@@ -65,11 +65,11 @@ Every source registers one `SourceAdapterSpec` in
 list and required rules). Key naming/versioning rules from the contract:
 
 - `adapter` is a stable snake_case name used in logs, payloads, docs, and
-  capability output — do not rename it casually once shipped.
+  capability output: do not rename it casually once shipped.
 - `version` changes when emitted documents, metadata, graph facts, or parser
-  behavior materially changes — downstream consumers (ledger item keys,
+  behavior materially changes: downstream consumers (ledger item keys,
   cleanup debt selectors) may key off it.
-- `source_kinds` use the closed `SourceKind` enum — do not invent a
+- `source_kinds` use the closed `SourceKind` enum: do not invent a
   source-specific string kind.
 - `supported_schemes` declare explicit URI schemes or prefixes (e.g.
   `github:`, `npm:`, `youtube:`, `mcp:`, `file:`) so the resolver can route
@@ -92,9 +92,9 @@ Per the contract's global constraints (also enforced structurally by the
 ## Existing families as reference implementations
 
 Rather than starting from a blank page, read an existing family end to end:
-`crates/axon-adapters/src/local.rs` (filesystem — simplest, no network),
+`crates/axon-adapters/src/local.rs` (filesystem, simplest, no network),
 `crates/axon-adapters/src/git.rs` (repository), or
-`crates/axon-adapters/src/feed.rs` (RSS/Atom/JSON — smallest network-facing
+`crates/axon-adapters/src/feed.rs` (RSS/Atom/JSON, smallest network-facing
 example). Each has a sidecar `_tests.rs` file and a fixture tree under
 `crates/axon-adapters/fixtures/<family>/`.
 
@@ -109,5 +109,4 @@ cargo xtask generated-contracts check
 ```
 
 Run this after registering a new `SourceAdapterSpec` so generated capability
-docs and payload/provider-capability schemas stay in sync with the matrix —
-do not hand-edit generated output.
+docs and payload/provider-capability schemas stay in sync with the matrix: do not hand-edit generated output.

@@ -1,14 +1,14 @@
-# Axon Palette Tauri
+# Axon Palette
 
-> Current Palette client docs. The source-pipeline contract is
-> `docs/pipeline-unification/surfaces/palette-contract.md`; generated
-> DTOs/OpenAPI should drive source/job/graph and memory surfaces.
+A small window for Axon that opens with a keyboard shortcut. Type an address to save it, a question to ask, or a command. It runs on desktop computers and on Android, and talks to your [Axon server](../../docs/guides/quickstart.md).
 
-Tauri v2 desktop + Android palette for the Axon HTTP API. The frontend uses React, Aurora registry components installed through the shadcn CLI, and an OpenAPI-generated TypeScript type layer.
+To connect, open Settings and fill in the address of your server. Then sign in with Google, or paste the server's token.
 
-> **Note (M1):** OpenAPI types are generated into `src/lib/axon-api.d.ts` via `pnpm generate:api`.  Request execution is currently hand-coded in `src/lib/axonClient.ts`; a full migration to the generated request helpers is tracked in issue #177 (finding M1).  Known state: the generated `axon-api.d.ts` is **not yet imported anywhere** — it serves only as a reference for the wire shapes hand-coded in `axonClient.ts`, and responses are read by **key-probing** untyped payloads rather than against the generated types. Closing #177 is what wires the generated types in.
+The rest of this page is for people who build or change the app. It is a Tauri v2 app with a React front end and Aurora components, and its types come from Axon's OpenAPI file. The planned shape of the app is in the [Palette contract](../../docs/pipeline-unification/surfaces/palette-contract.md).
 
-On desktop, the shell launches hidden, registers a global shortcut, and exposes a tray/menu entry for showing the palette, opening settings, and quitting. The desktop main window is an undecorated transient palette that hides on Escape, close, and blur by default. Android uses a normal visible full-screen main window with a phone-oriented top-anchored command surface.
+> **Note (M1):** OpenAPI types are generated into `src/lib/axon-api.d.ts` through `pnpm generate:api`.  Request execution is currently hand-coded in `src/lib/axonClient.ts`; a full migration to the generated request helpers is tracked in issue #177 (finding M1).  Known state: the generated `axon-api.d.ts` is **not yet imported anywhere**; it serves only as a reference for the wire shapes hand-coded in `axonClient.ts`, and responses are read by **key-probing** untyped payloads rather than against the generated types. Closing #177 is what wires the generated types in.
+
+On a desktop computer the app starts hidden. Open it with its keyboard shortcut or from its icon in the tray or menu bar, where you also find Settings and Quit. The window goes away when you press Escape, close it or click elsewhere. On Android it is a normal full-screen app.
 
 ## Commands
 
@@ -83,7 +83,7 @@ pnpm exec tauri android build --apk --aab --ci --config src-tauri/tauri.ci.conf.
 
 The mobile surface intentionally excludes desktop-local actions whose semantics do not carry over safely: **Browser**, **Files/SFTP**, and **Terminal** are removed from mobile discovery, slash commands, and help, and their Rust IPC commands reject direct calls on mobile. Desktop-only global-shortcut, hide-on-blur, and hide-palette controls are also hidden. Remote Axon HTTP actions, GitHub browsing, settings, history, and OAuth remain available.
 
-Android Back is routed through Tauri's native back-button listener into the same Palette unwind order used by desktop Escape: close Settings, unwind History/Browse, clear action/query state, then exit the app only at the true root. Root exit goes through the Tauri app lifecycle so `RunEvent::Exit` cleanup still executes.
+Android Back is routed through Tauri's native back-button listener into the same Palette unwind order used by desktop Escape: close Settings, unwind History/Browse, clear action/query state, then exit the app only at the true root. Root exit goes through the Tauri app lifecycle so `RunEvent::Exit` cleanup still runs.
 
 `.github/workflows/ci.yml` has a required `palette-tauri-android` lane that builds an ARM64 debug APK whenever Palette changes. `palette-release.yml` builds APK + AAB artifacts for the Palette `palette-v*` release stream. Release publishing requires `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Manual non-publishing runs can emit explicitly `-unsigned` inspection artifacts when those secrets are absent.
 
@@ -93,7 +93,7 @@ When using the browser dev entry against a public reverse-proxied Axon endpoint
 for live QA, set `AXON_DEV_SERVER` to the live server and `AXON_DEV_TOKEN` to a
 token the dev proxy can inject as `authorization` and `x-api-key` headers.
 Set `AXON_DEV_STRIP_ORIGIN=true` explicitly only if browser-origin POSTs are
-rejected before Axon handles auth; this mode is not sufficient on its own
+rejected before Axon handles auth; this mode is not enough on its own
 without `AXON_DEV_TOKEN`. This is a privileged server-side proxy mode: Vite
 strips the browser `Origin` header, forwards to `AXON_DEV_SERVER`, injects the
 dev token when configured, and marks origin-stripped requests with
@@ -105,21 +105,21 @@ so public-origin/CORS drift remains visible.
 
 The palette authenticates to Axon two ways, and both can be configured at once:
 
-- **Static bearer token** — enter it in the **Bearer token** field in Settings.
-- **OAuth "Sign in with Google"** — click **Sign in with Google** in the Connection tab's **Authentication** block. The palette runs an OAuth 2.0 Authorization Code + PKCE flow (RFC 8414 discovery → RFC 7591 dynamic client registration → server-native callback polling → `/token` exchange) **entirely in the Rust shell**. The system browser is launched through Tauri's cross-platform `tauri-plugin-opener` and completes on the Axon server's HTTPS `/native/callback` endpoint; the palette polls `/native/poll` for the short-lived authorization code and then exchanges it with PKCE. No webview HTTP and no new Tauri capabilities or CSP changes are involved.
+- **Static bearer token**: enter it in the **Bearer token** field in Settings.
+- **OAuth "Sign in with Google"**: click **Sign in with Google** in the Connection tab's **Authentication** block. The palette runs an OAuth 2.0 Authorization Code + PKCE flow (RFC 8414 discovery → RFC 7591 dynamic client registration → server-native callback polling → `/token` exchange) **entirely in the Rust shell**. The system browser is launched through Tauri's cross-platform `tauri-plugin-opener` and completes on the Axon server's HTTPS `/native/callback` endpoint; the palette polls `/native/poll` for the short-lived authorization code and then exchanges it with PKCE. No webview HTTP and no new Tauri capabilities or CSP changes are involved.
 
-Issued credentials are stored beside `settings.json` as `<app config dir>/oauth.json` (mode `0o600`, holding the refresh token) and cached in-process. The access token is refreshed proactively (60s skew) with single-flight safety: concurrent requests at expiry produce exactly one `/token` call and one disk write, against the `token_endpoint` persisted from discovery (so reverse-proxy deployments refresh correctly). **When signed in, the OAuth token takes precedence over the static token**; if no valid OAuth token exists for the active server, the static token is used.
+The sign-in tokens are stored beside `settings.json` as `<app config dir>/oauth.json` (mode `0o600`, holding the refresh token) and cached in-process. The access token is refreshed proactively (60s skew) with single-flight safety: concurrent requests at expiry produce exactly one `/token` call and one disk write, against the `token_endpoint` persisted from discovery (so reverse-proxy deployments refresh correctly). **When signed in, the OAuth token takes precedence over the static token**; if no valid OAuth token exists for the active server, the static token is used.
 
-OAuth requires the network calls and browser-open URL to be `https` (or loopback `http`), and the target server must run with `AXON_AUTH_MODE=oauth` and dynamic client registration enabled — otherwise sign-in reports that the server does not support OAuth login and you should use a static bearer token.
+OAuth requires the network calls and browser-open URL to be `https` (or loopback `http`), and the target server must run with `AXON_AUTH_MODE=oauth` and dynamic client registration enabled: otherwise sign-in reports that the server does not support OAuth login and you should use a static bearer token.
 
-**Known tradeoff:** each sign-in dynamically registers a fresh client on the server for the fixed native callback endpoint advertised by discovery. Registrations are still not reused because the palette keeps the login flow stateless across launches; server-side registration is rate-limited and bounded by operator policy, and the palette does not garbage-collect prior registrations.
+**Known tradeoff:** each sign-in dynamically registers a fresh client on the server for the fixed native callback endpoint advertised by discovery. Registrations are still not reused because the palette keeps the login flow stateless across launches; server-side registration is rate-limited and bounded by admin policy, and the palette does not garbage-collect prior registrations.
 
 ## Notes
 
 - **Frozen lockfile:** use `pnpm install --frozen-lockfile` (or `pnpm verify`) for reproducible installs.  An `.npmrc` with `frozen-lockfile=true` is included so CI tools that default to `pnpm install` also pick it up.
 - **Rust tests:** `apps/palette-tauri/src-tauri` is isolated from the root Cargo workspace.  Run Rust tests explicitly with `cargo test --manifest-path apps/palette-tauri/src-tauri/Cargo.toml`.  The `palette-tauri` job in `.github/workflows/ci.yml` already includes this step.
-- **CSP — `style-src 'unsafe-inline'`:** Tailwind CSS v4 emits inline `<style>` blocks via the Vite plugin, and shadcn/aurora components use CSS custom properties that cannot be nonce-hashed.  Removing `'unsafe-inline'` breaks all styling in production.  Migration path: adopt Vite's experimental CSP nonce support once stable.
-- **Networking model:** In production, the renderer makes **no direct network calls** — all HTTP traffic flows through the Rust bridge via Tauri IPC (`connect-src` only allows IPC transports).  In development (`vite:dev`), a Vite proxy (see `vite.config.ts`) forwards `/v1/*` requests to the configured `AXON_DEV_SERVER` so the renderer can be tested in a plain browser.
+- **CSP: `style-src 'unsafe-inline'`:** Tailwind CSS v4 emits inline `<style>` blocks through the Vite plugin, and shadcn/aurora components use CSS custom properties that cannot be nonce-hashed.  Removing `'unsafe-inline'` breaks all styling in production.  Migration path: adopt Vite's experimental CSP nonce support once stable.
+- **Networking model:** In production, the renderer makes **no direct network calls**; all HTTP traffic flows over Tauri IPC through the Rust bridge (`connect-src` only allows IPC transports).  In development (`vite:dev`), a Vite proxy (see `vite.config.ts`) forwards `/v1/*` requests to the configured `AXON_DEV_SERVER` so the renderer can be tested in a plain browser.
 
 Aurora tokens/components are rooted in the installed registry output:
 

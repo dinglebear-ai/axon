@@ -4,7 +4,7 @@ created: 2026-06-09
 updated: 2026-08-03
 ---
 
-# Android APK Release Workflow
+# Android APK release workflow
 
 Android is a release-please-driven component. Release-please is the sole
 normal owner of its version edits, changelog, `android-v*` tag, and GitHub

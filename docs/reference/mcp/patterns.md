@@ -1,11 +1,11 @@
-# MCP Code Patterns -- Axon
+# MCP code patterns
 
 Axon MCP uses one canonical dispatcher with legacy aggregate `axon`,
 atomic leaf, and combined projections, plus an auxiliary dashboard tool.
 MCP handlers are transport adapters over shared `axon-api` DTOs and
 `axon-services` entrypoints.
 
-## Dispatch Pattern
+## Dispatch pattern
 
 ```text
 presented tool + arguments + metadata
@@ -26,7 +26,7 @@ The live action allowlist is `MCP_ACTION_SPECS` in
 the request DTO and generated schema; unknown action names fail parsing before
 handler dispatch.
 
-## Source Indexing
+## Source indexing
 
 `action=source` remains the universal source surface. Focused `scrape`,
 `crawl`, `embed`, and `ingest` projections map to the same `SourceRequest`
@@ -41,7 +41,7 @@ pipeline; read-only `code_search` queries committed local-code vectors.
 The source handler calls `axon_services::source`/`index_source` and receives a
 transport-neutral `SourceResult`.
 
-## Services Layer
+## Services layer
 
 All MCP handlers call services, not infrastructure directly:
 
@@ -52,7 +52,7 @@ MCP handler -> axon-services -> domain/adapters -> axon-api result DTO
 Service functions return typed results. Handlers are responsible only for MCP
 auth, request conversion, response-mode handling, and error mapping.
 
-## Error Mapping
+## Error mapping
 
 | Condition | MCP error |
 |---|---|
@@ -62,7 +62,7 @@ auth, request conversion, response-mode handling, and error mapping.
 | Provider/service failure | `internal_error` |
 | Authorization failure | `invalid_request` with required scope |
 
-## Jobs Pattern
+## Jobs pattern
 
 Durable async work is surfaced through `action=jobs`, not through one action
 per source or operation kind. Use `subaction=list|get|events|stream|cancel|retry|recover|
@@ -76,7 +76,7 @@ Protocol tasks require separate capability negotiation; only extraction
 start currently supports task augmentation. Preserve caller identity and
 progress metadata, and reject unsupported task calls before enqueue.
 
-## Response Modes
+## Response modes
 
 Handlers support `artifact`, `inline`, `both`, and `auto_inline` where the result
 shape can be artifact-backed. Artifact responses contain opaque `artifact_id`

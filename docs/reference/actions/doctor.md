@@ -40,7 +40,7 @@ All global flags apply. Key flags for this command:
 |------|---------|-------------|
 | `--json` | `false` | Print full structured report JSON. |
 
-## Checks Performed
+## Checks performed
 
 `doctor` probes and reports:
 
@@ -51,7 +51,7 @@ All global flags apply. Key flags for this command:
 - Stale and pending job counts
 - Probe timing metrics
 
-### SQLite Job Runtime
+### SQLite job runtime
 
 The current runtime stores jobs in SQLite and runs workers in-process. The
 doctor report includes:

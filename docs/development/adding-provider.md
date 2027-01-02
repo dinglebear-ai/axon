@@ -4,12 +4,12 @@ created: 2026-07-07
 updated: 2026-07-30
 ---
 
-# Adding a Provider (Embedding or Vector Store)
+# Adding a provider (embedding or vector store)
 
 "Provider" covers two distinct trait boundaries that are easy to conflate:
 **embedding providers** (`axon-embedding`, turn text into vectors) and
 **vector stores** (`axon-vectors`, persist/search vectors). This guide covers
-both — pick the section for the boundary you're extending.
+both: pick the section for the boundary you're extending.
 
 See also: crate guides `crates/axon-embedding/src/CLAUDE.md` and
 `crates/axon-vectors/src/CLAUDE.md`; behavior contracts
@@ -18,7 +18,7 @@ See also: crate guides `crates/axon-embedding/src/CLAUDE.md` and
 
 **Rule of thumb:** embedding providers generate vectors and never persist
 them; vector stores persist/search vectors and never generate them. Neither
-crate may depend on the other's concrete implementation — `axon-vectors` may
+crate may depend on the other's concrete implementation: `axon-vectors` may
 depend on `axon-embedding` **types** only (enforced by
 `cargo xtask check-layering`).
 
@@ -35,7 +35,7 @@ pub trait EmbeddingProvider: Send + Sync {
 ```
 
 Real implementations to read before writing a new one:
-`crates/axon-embedding/src/tei.rs` (TEI — the real reqwest-backed `/embed`
+`crates/axon-embedding/src/tei.rs` (TEI; the real reqwest-backed `/embed`
 client, with 413 batch-splitting and 429/5xx retry with backoff) and
 `crates/axon-embedding/src/openai_compat.rs` (OpenAI-compatible embeddings
 endpoint).
@@ -47,16 +47,16 @@ endpoint).
    src/batch.rs`'s `validate_batch` to validate the incoming
    `EmbeddingBatch` before dispatching.
 2. **Preserve input order and ids.** `EmbeddingBatch`/`EmbeddingResult` are
-   order-preserving — callers correlate outputs to inputs positionally; do
+   order-preserving: callers correlate outputs to inputs positionally; do
    not reorder or drop items silently.
 3. Report explicit, accurate dimensions and model identity in
-   `capabilities()` (`ProviderCapability`) — this is what the vector-store
+   `capabilities()` (`ProviderCapability`): this is what the vector-store
    collection sizing and payload stamping (`embedding_model`,
    `embedding_dimensions`) depend on. See `TeiEmbeddingProvider::
    derive_embedding_identity` in `tei.rs` for the pattern of probing the live
    provider rather than hardcoding a constant.
 4. Route provider failures through retry/degradation, not silent corruption
-   of document status — TEI's retry/backoff/413-split behavior in `tei.rs`
+   of document status: TEI's retry/backoff/413-split behavior in `tei.rs`
    is the reference implementation.
 5. Use `crates/axon-embedding/src/reservation.rs`'s throughput reservation
    pattern if your provider needs overload/cooling protection; all embedding

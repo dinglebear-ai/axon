@@ -1,4 +1,4 @@
-# Axon MCP Server Guide
+# Axon MCP server guide
 Last reviewed: 2026-09-27
 
 `axon mcp` supports legacy and atomic MCP tool projections. The server tool
@@ -19,7 +19,7 @@ The live machine-readable schema is generated at
 `docs/reference/mcp/tool-schema.json`; the markdown reference is
 `docs/reference/mcp/pipeline-tool-schema.md`.
 
-## Source Indexing
+## Source indexing
 
 All MCP indexing uses the shared source pipeline, through the universal
 source operation or supported focused projections. The following JSON Lines
@@ -57,7 +57,7 @@ HTTP transport shares the same listener as `axon serve`.
 Tokenless HTTP is allowed only on loopback binds. Non-loopback binds require
 OAuth mode or `AXON_HTTP_TOKEN`.
 
-## Request Pattern
+## Request pattern
 
 ```json
 {
@@ -77,7 +77,7 @@ Grouped actions use `subaction`, for example:
 { "action": "prune", "subaction": "plan", "source": "https://example.com" }
 ```
 
-## Response Modes
+## Response modes
 
 | Mode | Behavior |
 |---|---|
@@ -91,7 +91,7 @@ operations default to artifact-backed responses. MCP responses never expose a
 server filesystem path; follow the returned `artifact_id` through the artifact
 resource surface.
 
-## Smoke Examples
+## Smoke examples
 
 ```bash
 mcporter --config config/mcporter.json call axon.axon action:doctor --output json

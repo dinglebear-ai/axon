@@ -20,7 +20,7 @@ Consequences:
 
 ## Goals
 
-1. Every measurable source-pipeline stage exposes cumulative, monotonic progress.
+1. Every measurable source-pipeline stage reports cumulative, monotonic progress.
 2. Every source adapter receives useful progress without requiring adapter-specific instrumentation.
 3. Adapters may provide finer-grained progress when work occurs inside one runner batch.
 4. Progress remains source-family-neutral in storage and becomes human-specific only at presentation boundaries.

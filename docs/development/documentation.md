@@ -217,7 +217,7 @@ Historical reports/plans/sessions retain their original evidence and are
 classified separately rather than rewritten into present-tense claims.
 Illustrative code paths are diagnostic hints, not automatic failures; a
 placeholder or explicitly removed path is different from broken navigation.
-The audit does not fetch external URLs, execute examples, or prove every
+The audit does not fetch external URLs, run examples, or prove every
 semantic assertion in prose. Source-level review and actual runtime tests
 remain necessary for those claims.
 

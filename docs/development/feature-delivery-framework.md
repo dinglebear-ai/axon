@@ -4,7 +4,7 @@ created: 2026-02-26
 updated: 2026-09-29
 ---
 
-# Feature Delivery Framework
+# Feature delivery framework
 
 Last reviewed: 2026-09-29
 

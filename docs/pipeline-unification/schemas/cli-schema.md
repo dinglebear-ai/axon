@@ -312,7 +312,7 @@ Fail when:
 - command contract lists command absent from clap
 - generated help differs from `axon-help.md`
 - removed command appears
-- command maps to non-existent DTO
+- command maps to missing DTO
 - flag default differs from config contract
 - command example fails to parse
 - global flag is accepted by a command that cannot honor it

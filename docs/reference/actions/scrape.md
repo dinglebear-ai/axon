@@ -40,7 +40,7 @@ axon scrape <url> [FLAGS]
 |----------|-------------|
 | `<url>` | One URL to fetch/render/normalize as exactly one page |
 
-## URL Input Rules
+## URL input rules
 
 - Exactly one URL is required.
 - The URL is resolved through the same source router and web adapter used by other unified source requests.
@@ -55,7 +55,7 @@ All global flags apply. Key flags:
 | `--inline` | `false` | Return the cleaned page body inline when it fits the output policy. |
 | `--json` | `false` | Emit the unified source result as structured JSON. |
 
-## Related Config
+## Related config
 
 | Config | Default | Description |
 |--------|---------|-------------|
@@ -77,7 +77,7 @@ axon scrape https://example.com --inline
 axon scrape https://example.com --no-embed
 ```
 
-## Behavior Notes
+## Behavior notes
 
 - `scrape` is page-scoped: it fetches/renders/normalizes exactly the requested page and does not follow links.
 - Embedding is on by default because single pages can be valuable source material. Use `--no-embed` only for content-output-only workflows.

@@ -1,4 +1,4 @@
-# Runtime Auth
+# Runtime auth
 
 Last Modified: 2026-07-19
 
@@ -30,7 +30,7 @@ struct CallerContext {
 
 `AuthScope` variants: `Read`, `Write`, `Admin`, `Execute`, `Local`.
 
-**String literals (do not alter — baked into issued OAuth tokens; changing
+**String literals (do not alter, baked into issued OAuth tokens; changing
 invalidates every existing token):** `axon:read`, `axon:write`, `axon:admin`,
 `axon:execute`, `axon:local` (plus `AXON_FULL_ACCESS_SCOPE`).
 
@@ -63,9 +63,9 @@ transport; the trusted CLI receives implicit local permissions only when config
 allows. All REST/MCP write/admin routes require auth unless loopback
 trusted-dev mode is active.
 
-- Loopback bind (`127.0.0.1`/`::1`) — tokenless allowed, or `AXON_HTTP_TOKEN`,
+- Loopback bind (`127.0.0.1`/`::1`): tokenless allowed, or `AXON_HTTP_TOKEN`,
   or OAuth.
-- Non-loopback bind — `AXON_HTTP_TOKEN` (bearer / `x-api-key`) **or** OAuth
+- Non-loopback bind: `AXON_HTTP_TOKEN` (bearer / `x-api-key`) **or** OAuth
   (`AXON_AUTH_MODE=oauth`).
 
 OAuth email allowlisting is the access boundary: allowed OAuth users receive
@@ -75,7 +75,7 @@ full Axon server access; `AXON_AUTH_ADMIN_EMAIL` grants admin scope.
 
 Every job stores an immutable `auth_snapshot`: caller id, transport kind,
 granted scopes, visibility ceiling, request time, policy version. Workers
-enforce the snapshot — a job must **not** gain broader permission because server
+enforce the snapshot: a job must **not** gain broader permission because server
 config changed after enqueue. Scope-satisfaction is deterministic and
 closed-by-default; ambiguous decisions fail closed; denied decisions carry
 stable machine-readable reasons. `AuthSnapshot::trusted_system` is used for

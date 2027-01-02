@@ -89,7 +89,7 @@ pub trait SecurityPolicy: Send + Sync {
 
 Note: `HealthProbe` (`crates/axon-core/src/boundary.rs`) is the one trait
 above that already uses the shared `ProviderCapability`/`HealthProbeRequest`/
-`HealthReport` types instead of a bespoke per-trait request/result pair — the
+`HealthReport` types instead of a bespoke per-trait request/result pair; the
 other provider traits still use their own dedicated capability structs
 (`LlmProviderCapability`, `EmbeddingProviderCapability`, etc., all real types
 in `crates/axon-api/src/source/capability.rs`).

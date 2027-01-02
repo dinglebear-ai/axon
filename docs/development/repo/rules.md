@@ -4,7 +4,7 @@ created: 2026-04-04
 updated: 2026-09-29
 ---
 
-# Coding Rules -- Axon
+# Coding rules
 
 Last reviewed: 2026-09-29
 
@@ -31,7 +31,7 @@ separate version contracts.
 
 The usage plugin at `plugins/axon/` ships no Axon binary, and its manifest
 must not gain a `version` key. Installer/setup behavior lives in the separate
-installer plugin. Hook installation does not imply plugin provisioning.
+installer plugin. Hook installation does not imply plugin setting up.
 
 ## Monolith policy (enforced)
 

@@ -56,7 +56,7 @@ The previous Axon-only top-level fields contractVersion, candidateId, jobId, sou
 
 ## Correlation
 
-The shared candidate exposes crawlGenerationId and crawlJobId. The Axon batch wrapper additionally carries source_id/job_id/generation for delivery-level correlation.
+The shared candidate carries crawlGenerationId and crawlJobId. The Axon batch wrapper additionally carries source_id/job_id/generation for delivery-level correlation.
 
 Axon's source_item_key is not promoted into the neutral top-level schema. Artifact-aware Axon adapters place it in bounded manifestMetadata.axonSourceItemKey, which the shared executor validates against the normalized changed-document batch before accepting a candidate for later delivery.
 

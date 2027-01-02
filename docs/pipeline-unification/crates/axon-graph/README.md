@@ -47,7 +47,7 @@ testing.rs
 - `GraphCandidateIngest`
 - `AuthorityLink`
 - `GraphMergePolicy`
-- `GraphQueryRequest` / `GraphQueryResult` — querying is a `GraphStore::query()`
+- `GraphQueryRequest` / `GraphQueryResult`: querying is a `GraphStore::query()`
   trait method, not a standalone `GraphQuery` type or `query.rs` module
 - `FakeGraphStore`
 

@@ -41,7 +41,7 @@ axon endpoints https://example.com --probe-rpc --probe-rpc-subdomains --json
 | `--max-scripts <n>` | `40` | Maximum script bundle URLs to fetch and scan. |
 | `--max-scan-bytes <n>` | `8388608` (8 MiB) | Maximum HTML plus JavaScript bytes to scan. |
 | `--verify` | `false` | Probe discovered HTTP endpoints without credentials (Layer 2). |
-| `--capture-network` | `false` | Capture browser network requests. Executes page code and requires Chrome (Layer 3). |
+| `--capture-network` | `false` | Capture browser network requests. Runs page code and requires Chrome (Layer 3). |
 | `--probe-rpc` | `false` | Probe discovered endpoints for JSON-RPC 2.0 / MCP / ACP protocol support. |
 | `--probe-rpc-subdomains` | `false` | Also probe `mcp.<apex>` subdomain candidates for MCP/JSON-RPC. No-op without `--probe-rpc`. |
 
@@ -56,7 +56,7 @@ Layer 1 is static discovery. Axon fetches the target page through the
 SSRF-guarded HTTP client, parses inline scripts and `<script src>` references,
 fetches bounded first-party JavaScript bundles, and scans text for API-like
 relative paths, absolute HTTP(S) URLs, GraphQL endpoints, and WebSocket URLs.
-JavaScript is not executed in this layer.
+JavaScript is not run in this layer.
 
 Layer 2 is optional verification with `--verify`. Axon resolves relative
 endpoints against the page origin and probes HTTP endpoints without cookies,
@@ -66,7 +66,7 @@ safe unauthenticated methods. Probe failures are reported per endpoint and do
 not make the command fail.
 
 Layer 3 is optional browser network capture with `--capture-network`. This mode
-executes page code and can trigger real network calls. It requires a configured
+runs page code and can trigger real network calls. It requires a configured
 Chrome endpoint and fails clearly when Chrome capture is unavailable.
 
 Layer 4 is optional protocol probing with `--probe-rpc`. Axon probes discovered
@@ -100,11 +100,11 @@ Endpoint kinds are `relative_path`, `absolute_url`, `graphql`, and
 `websocket`. Sources are `inline_script`, `script_bundle`, `html_attribute`,
 and `network_capture`.
 
-## Security and Scope
+## Security and scope
 
 Endpoint discovery performs active outbound network I/O: it fetches the target
 page, fetches first-party JavaScript bundles, optionally probes discovered
-endpoints, and optionally executes page code in Chrome to observe runtime
+endpoints, and optionally runs page code in Chrome to observe runtime
 requests. All public access (MCP `action=endpoints`, REST `/v1/endpoints`)
 requires the `axon:write` scope. A future offline-only parse mode over
 already-stored HTML/JS may require only `axon:read`.
@@ -120,28 +120,28 @@ Verification probes use `HEAD` first with `OPTIONS` fallback when `HEAD` returns
 Chrome network capture blocks unsafe browser requests before Chrome dispatches
 them using CDP `Fetch.enable` request interception. Private, loopback,
 link-local, `.local`, and `.internal` targets are rejected at the network
-level — not filtered from the results after the fact.
+level, not filtered from the results after the fact.
 
-## Resource Controls
+## Resource controls
 
 All defaults match the bead w2wf acceptance criteria and are enforced
-process-wide via semaphores:
+process-wide through semaphores:
 
 | Control | Default | Env Override |
 |---------|---------|--------------|
-| Script count cap (`--max-scripts`) | 40 | — |
-| Scan byte cap (`--max-scan-bytes`) | 8,388,608 bytes (8 MiB) | — |
-| Endpoint output cap | 2,000 | — |
-| Page fetch byte cap | 4,194,304 bytes (4 MiB) | — |
-| Bundle fetch byte cap | 2,097,152 bytes (2 MiB) | — |
+| Script count cap (`--max-scripts`) | 40 | none |
+| Scan byte cap (`--max-scan-bytes`) | 8,388,608 bytes (8 MiB) | none |
+| Endpoint output cap | 2,000 | none |
+| Page fetch byte cap | 4,194,304 bytes (4 MiB) | none |
+| Bundle fetch byte cap | 2,097,152 bytes (2 MiB) | none |
 | Bundle fetch global semaphore | 8 concurrent across all requests | `AXON_ENDPOINT_BUNDLE_CONCURRENCY` |
-| Verification probe cap | 100 endpoints | — |
-| Verification concurrency | 4 per request | — |
-| Verification timeout | 2 seconds per probe | — |
+| Verification probe cap | 100 endpoints | none |
+| Verification concurrency | 4 per request | none |
+| Verification timeout | 2 seconds per probe | none |
 | Verification global semaphore | 16 concurrent across all requests | `AXON_ENDPOINT_VERIFY_CONCURRENCY` |
-| Chrome capture request-event cap | 500 | — |
-| Chrome page-load timeout | 15 seconds | — |
-| Chrome network-idle timeout | 5 seconds | — |
+| Chrome capture request-event cap | 500 | none |
+| Chrome page-load timeout | 15 seconds | none |
+| Chrome network-idle timeout | 5 seconds | none |
 | Chrome capture global semaphore | 1 concurrent across all requests | `AXON_ENDPOINT_CHROME_CONCURRENCY` |
 
 Bundle fetches enforce content-type checks (JavaScript-like types only) and

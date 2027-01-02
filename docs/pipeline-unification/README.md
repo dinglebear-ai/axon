@@ -1,7 +1,7 @@
 # Pipeline Unification Contracts
 Last Modified: 2026-06-30
 
-> **Planning artifact, written 2026-06-30 — not a live-behavior reference.**
+> **Planning artifact, written 2026-06-30, not a live-behavior reference.**
 > This packet is the pre-implementation design contract for issue #298. 88 of
 > the roughly 98 dated files under this tree still carry
 > `Last Modified: 2026-06-30`, and 18 of them include a "Current

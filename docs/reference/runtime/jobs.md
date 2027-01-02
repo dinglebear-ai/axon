@@ -1,4 +1,4 @@
-# Runtime Jobs
+# Runtime jobs
 
 Last Modified: 2026-07-19
 
@@ -11,7 +11,7 @@ no per-source-family job store.
 > [`docs/pipeline-unification/runtime/job-contract.md`](../../pipeline-unification/runtime/job-contract.md).
 > Implementation: [`crates/axon-jobs/src/`](../../../crates/axon-jobs/src/)
 > (`JobStore`, `ServiceJobRuntime`). Workers run in-process in the same Tokio
-> runtime as `axon serve` — no broker, Postgres, Redis, or AMQP.
+> runtime as `axon serve`, no broker, Postgres, Redis, or AMQP.
 
 ## Job kinds (canonical)
 
@@ -39,13 +39,13 @@ all terminal statuses (`completed`/`completed_degraded`/`failed`/`canceled`/
 with explicit degradation codes / affected stages / missing optional
 capabilities.
 
-Retry is **not** a transition — it appends a new `JobAttempt` under the same
+Retry is **not** a transition: it appends a new `JobAttempt` under the same
 `job_id`.
 
 ## Entity tree
 
 `Job → JobAttempt → JobStage → JobEvent → JobHeartbeat → JobArtifact →
-JobResult → JobStatus`. Every async/detached op returns a `JobDescriptor`
+JobResult to JobStatus`. Every async/detached op returns a `JobDescriptor`
 (`kind`, `id`, `status_url`, `events_url`, `stream_url`, `poll_after_ms`).
 
 Attempts/stages/events/heartbeats/artifacts all carry `job_id`, `attempt`,
@@ -78,8 +78,8 @@ Site-scope source jobs get a separate conservative Chrome/CDP concurrency rail.
 |---|---|---|---|
 | `AXON_JOB_STALE_TIMEOUT_SECS` | `jobs.stale-after-secs` | 300 | seconds a running job may stay idle before stale |
 | `AXON_JOB_STALE_CONFIRM_SECS` | `jobs.stale-grace-secs` | 60 | seconds stale must stay unchanged before reclaim |
-| `AXON_WATCHDOG_SWEEP_SECS` | — | 15 | periodic sweep interval |
-| `AXON_WORKER_STARVATION_SECS` | — | 120 | lane starvation safety net (0 disables) |
+| `AXON_WATCHDOG_SWEEP_SECS` | none | 15 | periodic sweep interval |
+| `AXON_WORKER_STARVATION_SECS` | none | 120 | lane starvation safety net (0 disables) |
 | `AXON_JOBS_WORKER_IDLE_EXIT_SECS` | `jobs.worker-idle-exit-secs` | 300 | spawned-worker linger/exit |
 
 Cancellation records intent; workers observe at safe interruption points; the

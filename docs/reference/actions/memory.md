@@ -22,18 +22,18 @@ Persistent agent memory. Content and embeddings are stored in the dedicated Qdra
 > Memory already lives in the first-class `axon-memory` crate (not a stub) and
 > the decay/reinforcement/review lifecycle described in
 > [`docs/reference/runtime/memory.md`](../runtime/memory.md) is implemented
-> and tested today — `crates/axon-memory/src/decay.rs` (score formula) and
+> and tested today: `crates/axon-memory/src/decay.rs` (score formula) and
 > `crates/axon-memory/src/sqlite/lifecycle.rs` (reinforce/contradict/
 > set_status/review) are live, not future #298 targets. What remains
 > unfinished is **transport wiring**: this page's subaction table below (CLI/
 > REST/MCP `remember`/`list`/`search`/`show`/`link`/`supersede`/`context`)
-> only covers part of the full lifecycle — `reinforce`, `contradict`, `pin`,
+> only covers part of the full lifecycle, `reinforce`, `contradict`, `pin`,
 > `archive`, `forget`, `review`, and `compact` exist in the crate but are not
 > yet exposed as CLI subcommands, MCP subactions, or REST routes. That gap is
 > tracked in Task 9 of
 > `docs/pipeline-unification/plans/2026-07-04-phase-3b-security-error-memory-completion.md`.
 > The `axon-memory::graph` module (graph-mirror integration) genuinely is
-> still a marker/design-stage module — see the "Graph mirror" section of
+> still a marker/design-stage module: see the "Graph mirror" section of
 > `docs/reference/runtime/memory.md` for what is and isn't real there.
 > Memory is not a source adapter.
 
@@ -66,7 +66,7 @@ axon memory context --project axon --query "memory storage architecture" --token
 `link` accepts `--type relates_to|supersedes`.
 `context` accepts `--query`, `--project`, `--repo`, `--file`, `--limit`, and `--token-budget`.
 
-## Session Recall Helper
+## Session recall helper
 
 The Axon Claude plugin **no longer registers a SessionStart hook** (removed
 2026-07-27). The recall logic survives as a standalone, best-effort script,

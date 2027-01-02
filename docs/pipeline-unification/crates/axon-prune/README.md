@@ -71,7 +71,7 @@ testing.rs
 
 ## Tests
 
-- dry-run and execute plans report the same targets before mutation
+- dry-run and run plans report the same targets before mutation
 - cleanup debt execution is idempotent
 - deletion receipts include source ids, generations, counts, and skipped reasons
 - broad destructive cleanup requires explicit request flags at service boundary

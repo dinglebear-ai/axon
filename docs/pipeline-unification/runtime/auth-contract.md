@@ -47,7 +47,7 @@ pub enum AuthScope {
 ### `axon:read` / `axon:write` compatibility widening (deliberate)
 
 For the two broad operation classes above (`axon:read` routes and `axon:write`
-routes — not `axon:admin`/`axon:execute`/`axon:local`), holding **either**
+routes, not `axon:admin`/`axon:execute`/`axon:local`), holding **either**
 broad Axon scope satisfies a required broad Axon scope. Newly issued OAuth
 tokens default to `AXON_FULL_ACCESS_SCOPE` (`"axon:read axon:write"`, both
 scopes together), and the static-bearer/OAuth default-scope configuration
@@ -58,7 +58,7 @@ compatibility affordance, not an oversight: it exists so a route that gets
 reclassified between the broad groups does not invalidate every previously
 issued token. It does **not** extend to the fine-grained `axon:admin` /
 `axon:execute` / `axon:local` scopes, which still require the caller to hold
-that exact scope — see the paragraph above.
+that exact scope: see the paragraph above.
 
 ### Strict scope elevation (`mutates_if`)
 
@@ -76,8 +76,7 @@ synchronous `call_tool` dispatch path and the deferred task-tool path in
 
 Because the compatibility widening above already treats `axon:read` as
 satisfying `axon:write` for ordinary broad routes, this elevation check
-deliberately does **not** use the same broad `scope_satisfies` matcher —
-doing so would make the elevation a silent no-op (CWE-863): a caller holding
+deliberately does **not** use the same broad `scope_satisfies` matcher, doing so would make the elevation a silent no-op (CWE-863): a caller holding
 only `axon:read` would already "satisfy" the elevated `axon:write`
 requirement before the elevation is even consulted. Instead, elevation checks
 use `axon_authz::has_explicit_scope`, which requires the caller to hold the

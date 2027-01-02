@@ -1,4 +1,4 @@
-# Memory Overview
+# Memory overview
 Last Modified: 2026-07-15
 
 Axon memory stores durable facts, decisions, and context for later retrieval.

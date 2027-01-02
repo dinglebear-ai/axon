@@ -1,11 +1,11 @@
-# REST Overview
+# REST overview
 
 Last Modified: 2026-07-19
 
 The REST surface (`/v1/*`) is a transport over `axon-api` DTOs and
 `axon-services`. It is a clean-break projection over the shared `SourceRequest`
 model: `HTTP request → axon-api request DTO → axon-services → transport-neutral
-result → HTTP response`. REST does not reimplement source resolution, adapter
+result to HTTP response`. REST does not reimplement source resolution, adapter
 selection, graph writes, watch behavior, metadata rules, pruning, or error
 taxonomy.
 
@@ -21,11 +21,11 @@ taxonomy.
 panel, and OpenAPI/Swagger UI on one Axum listener at
 `AXON_HTTP_HOST:AXON_HTTP_PORT` (default `127.0.0.1:8001`):
 
-- `/v1/*` — REST API (see [routes.md](routes.md)).
-- `/mcp` — MCP streamable HTTP (same DTOs, same auth).
-- `/docs` — Swagger UI; `/openapi.json` — OpenAPI document.
-- `/healthz`, `/readyz`, `/metrics` — operational endpoints.
-- `/api/panel/*` — local setup/config panel APIs (panel-password session auth,
+- `/v1/*`: REST API (see [routes.md](routes.md)).
+- `/mcp`: MCP streamable HTTP (same DTOs, same auth).
+- `/docs`: Swagger UI; `/openapi.json`, OpenAPI document.
+- `/healthz`, `/readyz`, `/metrics`: operational endpoints.
+- `/api/panel/*`: local setup/config panel APIs (panel-password session auth,
   excluded from the public SDK).
 
 ## Shared envelope
@@ -84,17 +84,17 @@ prepared upload.
 
 ## Rules
 
-- REST routes do not own alternate pipeline behavior — they project over
+- REST routes do not own alternate pipeline behavior: they project over
   `axon-services`.
 - OpenAPI is generated from the live route and DTO surface.
-- Removed pre-unification routes return normal 404 — no aliases, no tombstones.
+- Removed pre-unification routes return normal 404, no aliases, no tombstones.
 - Source acquisition uses the canonical `/v1/sources` route.
 
 ## Generated files
 
-- [`openapi.json`](openapi.json) — route-contract JSON schema (`AxonOpenApiSchema`).
-- [`openapi.md`](openapi.md), [`schemas.md`](schemas.md) — generator-produced markdown.
-- [`routes.md`](routes.md) — route-family summary (this tree).
+- [`openapi.json`](openapi.json): route-contract JSON schema (`AxonOpenApiSchema`).
+- [`openapi.md`](openapi.md), [`schemas.md`](schemas.md): generator-produced markdown.
+- [`routes.md`](routes.md): route-family summary (this tree).
 
-If the REST surface changes, regenerate via `cargo xtask schemas openapi` and
+If the REST surface changes, regenerate through `cargo xtask schemas openapi` and
 update `apps/web/openapi/axon.json` in the same PR.

@@ -43,9 +43,9 @@ Implemented today:
   `POST /v1/prune/plan` and confirmed `POST /v1/prune/exec` lifecycle. Watch
   execution uses `POST /v1/watches/{watch_id}/exec`. The retained CLI
   `axon scrape <url>` maps to `/v1/sources` with `scope=page`.
-  `/v1/extract`, by contrast, is **not** slated for removal — it stays the
+  `/v1/extract`, by contrast, is **not** slated for removal; it stays the
   canonical explicit-structured-extraction route in this contract's end-state
-  too (see "Extraction Routes" below) — and REST still exposes it today
+  too (see "Extraction Routes" below), and REST still has it today
   alongside `/v1/search`, `/v1/research`, `/v1/query`, `/v1/retrieve`,
   `/v1/map`, `/v1/ask`, and `/api-docs/openapi.json`.
 - `POST /v1/extract` remains the explicit structured-extraction start route,
@@ -236,10 +236,10 @@ authorizes the read.
 | `POST` | `/v1/uploads/{upload_id}/complete` | write | Finalize upload and return an artifact/source reference. |
 | `DELETE` | `/v1/uploads/{upload_id}` | write | Abort upload and delete staged bytes. |
 | `POST` | `/v1/prune/plan` | write/admin | Dry-run prune plan. |
-| `POST` | `/v1/prune/exec` | write/admin | Execute prune plan. |
+| `POST` | `/v1/prune/exec` | write/admin | Run prune plan. |
 | `GET` | `/v1/prune/jobs/{job_id}` | read | Prune job status projection. |
 | `POST` | `/v1/reset/plan` | write/admin | Plan destructive clean-slate reset. |
-| `POST` | `/v1/reset/exec` | write/admin | Execute confirmed clean-slate reset. |
+| `POST` | `/v1/reset/exec` | write/admin | Run confirmed clean-slate reset. |
 | `GET` | `/v1/mobile/sessions` | read | List mobile chat/session state. |
 | `GET` | `/v1/mobile/sessions/{session_id}` | read | Mobile session detail. |
 | `PUT` | `/v1/mobile/sessions/{session_id}` | write | Upsert mobile session state. |
@@ -252,7 +252,7 @@ authorizes the read.
 | `PUT` | `/api/panel/env` | panel | Set or clear one explicitly allowlisted non-secret env key without returning its prior value. |
 | `GET` | `/api/panel/status` | panel | Panel status projection. |
 | `GET` | `/api/panel/doctor` | panel | Panel doctor projection. |
-| `POST` | `/api/panel/command` | panel | Execute panel-approved command. |
+| `POST` | `/api/panel/command` | panel | Run panel-approved command. |
 | `GET` | `/api/panel/ops` | panel | Panel operations metadata. |
 | `GET` | `/api/panel/collections` | panel | Panel collection list. |
 | `GET` | `/api/panel/stack` | panel | Stack/service status. |
@@ -775,7 +775,7 @@ enriched by graph filters.
 `POST /v1/retrieve` fetches stored documents/chunks for a source, URL, graph
 node, or document id.
 
-`POST /v1/ask` and `POST /v1/ask/stream` execute retrieval plus synthesis. They
+`POST /v1/ask` and `POST /v1/ask/stream` run retrieval plus synthesis. They
 use `LlmProvider`, not transport-specific LLM code.
 
 Common retrieval filters:
@@ -1136,7 +1136,7 @@ score instead of treating vector similarity as the only signal.
 `POST /v1/prune/plan` returns a dry-run pruning plan for source ids,
 generations, vector points, artifacts, graph edges, or orphaned records.
 
-`POST /v1/prune/exec` executes a previously returned plan id or an inline plan
+`POST /v1/prune/exec` runs a previously returned plan id or an inline plan
 request. It must write a job, emit progress, and verify deletes before clearing
 cleanup debt.
 
@@ -1275,7 +1275,7 @@ Completion response:
 scope names, option schemas, default scope, whether watch is supported, whether
 remote execution is allowed, and required credentials.
 
-Capability response must be sufficient for CLI help, MCP help, and generated
+Capability response must be enough for CLI help, MCP help, and generated
 REST clients to render supported source shapes without hardcoded adapter lists.
 
 ## Envelopes
@@ -1494,7 +1494,7 @@ access logs/metrics.
 | `POST /v1/prune/exec` | body `{ "prune_plan_id" }` or inline plan plus `confirm=true` | `JobDescriptor` | creates prune execution job |
 | `GET /v1/prune/jobs/{job_id}` | path `job_id` | prune job status, delete counts, verification state | none |
 | `POST /v1/reset/plan` | body `{ "stores", "dry_run": true, "collection"?, "include_artifacts"?, "include_config"?, "reason"? }` | `ResetPlan` with counts, risk flags, confirmation requirements | computes destructive reset plan only |
-| `POST /v1/reset/exec` | body `{ "reset_plan_id", "confirm": true, "reason"? }` | `JobDescriptor` or `ResetResult` when waited | executes selected destructive reset and writes receipt artifact |
+| `POST /v1/reset/exec` | body `{ "reset_plan_id", "confirm": true, "reason"? }` | `JobDescriptor` or `ResetResult` when waited | runs selected destructive reset and writes receipt artifact |
 | `GET /v1/collections` | query `include_stats=true` | collection summaries with vector modes, payload indexes, counts | may probe VectorStore |
 | `GET /v1/collections/{collection}` | path `collection`; query `include=payload_indexes,segments` | collection detail, health, schema/index state, source counts | may probe VectorStore |
 
@@ -1524,7 +1524,7 @@ panel control plane.
 | `PUT /api/panel/env` | body `{ "key", "value" }`; `null` clears | save result and restart flag | updates one explicitly allowlisted non-secret `.env` key; rejects all other keys |
 | `GET /api/panel/status` | panel cookie | panel status projection | none |
 | `GET /api/panel/doctor` | panel cookie | panel doctor projection | dependency probes only |
-| `POST /api/panel/command` | body approved command request | command result | executes allowlisted panel command |
+| `POST /api/panel/command` | body approved command request | command result | runs allowlisted panel command |
 | `GET /api/panel/ops` | panel cookie | qdrant/tei/collection/server metadata | none |
 | `GET /api/panel/collections` | panel cookie | collection list | may probe VectorStore |
 | `GET /api/panel/stack` | panel cookie | compose/service/runtime stack status | dependency probes only |

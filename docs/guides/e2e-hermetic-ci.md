@@ -11,7 +11,7 @@ workflow of the same name. This exact, case-sensitive job name is the repository
 branch-protection context. It builds Axon, denies non-loopback network
 access, runs the composed double-backed scenarios, verifies teardown, and
 retains only a sanitized JSON report. The report is uploaded even when a time
-budget or report-validation gate fails so operators can diagnose the run.
+budget or report-validation gate fails so you can diagnose the run.
 
 Task `axon_rust-nnzde.24` promotes the repository contract; it does not mutate
 GitHub branch protection. An administrator may separately add that context only

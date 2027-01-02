@@ -1,4 +1,4 @@
-# Runtime Storage
+# Runtime storage
 
 Last Modified: 2026-07-19
 
@@ -9,7 +9,7 @@ Config files are for bootstrap, not runtime state.
 
 > Contract source:
 > [`docs/pipeline-unification/runtime/storage-contract.md`](../../pipeline-unification/runtime/storage-contract.md).
-> On-disk layout: `~/.axon/` (flat — see [configuration guide](../../guides/configuration.md)).
+> On-disk layout: `~/.axon/` (flat; see [configuration guide](../../guides/configuration.md)).
 
 ## Store registry
 
@@ -86,7 +86,7 @@ registry; this is distinct from plan-based store pruning. Debt fields:
 `created_at`, `attempts`, `last_error`, `next_retry_at`, `completed_at`.
 
 See [pruning.md](pruning.md) for execution; `axon-ledger` records debt,
-`axon-prune` executes it.
+`axon-prune` runs it.
 
 ## Retention defaults
 

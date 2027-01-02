@@ -12,8 +12,8 @@ disabled by default, and uses a dedicated server-host `CODEX_HOME`.
 
 ## Enable the control plane
 
-Set an absolute control home and enable only the mutation families the operator
-intends to manage:
+Set an absolute control home and enable only the groups of changes that you
+intend to manage:
 
 ```text
 AXON_CODEX_CONTROL_ENABLED=true
@@ -43,7 +43,7 @@ Open **Codex app-server** from the Palette footer. The resource tabs show the
 server account summary, models, persisted/active config, MCP servers, plugins,
 skills, hooks, and apps. Data belongs to the Axon server host, never the Palette
 client device. Auth tokens and secret-shaped event fields are not returned.
-The method-inventory tab exposes the complete pinned app-server request and
+The method-inventory tab shows the complete pinned app-server request and
 notification inventory so unsupported or deferred protocol areas remain
 discoverable instead of disappearing from the control UI.
 
@@ -51,7 +51,7 @@ Changes use three explicit stages:
 
 1. Prepare records an idempotent durable operation with a redacted request.
 2. Approve issues a random, single-use capability for that exact digest.
-3. Execute revalidates the home, boot, policy, revision, method, and parameters.
+3. Run revalidates the home, boot, policy, revision, method, and parameters.
 
 Config values are entered as JSON so booleans, numbers, strings, arrays, objects,
 and `null` retain their types. The Palette batch editor accepts a JSON array of at least two
@@ -62,8 +62,8 @@ are shown inline before Prepare is enabled.
 
 Lost responses after a side effect become `ambiguous`; interrupted executions
 become `recovery_required` on restart and are not retried blindly. Server-initiated
-approval and MCP elicitation requests appear separately and require an operator
-approve or deny response.
+approval and MCP elicitation requests appear separately and need you to
+approve or deny them.
 
 MCP definitions are written with Codex config RPCs. Apply **Reload MCP servers**
 as a separate approved operation before expecting the active MCP runtime to use

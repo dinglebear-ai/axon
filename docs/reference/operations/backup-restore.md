@@ -1,4 +1,4 @@
-# Backup And Restore
+# Backup and restore
 
 Last reviewed: 2026-09-29
 

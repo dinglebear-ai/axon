@@ -59,7 +59,7 @@ One `job_id` ties together:
 
 ## Event Sink Trait
 
-`axon-observe` exposes the event sink boundary used by jobs, domain crates, and
+`axon-observe` has the event sink boundary used by jobs, domain crates, and
 transports. This is the required trait shape; implementations may add batching
 internals but must preserve these semantics.
 
@@ -97,7 +97,7 @@ Implemented today:
 - Heartbeat/worker freshness is implemented today by refreshing job row
   `updated_at`, lifecycle updates, worker heartbeat guards, and a starvation
   watchdog. It is not a durable heartbeat event stream/table yet.
-- `SourceProgressEvent` (`axon-api::source`, emitted via `axon-observe`'s
+- `SourceProgressEvent` (`axon-api::source`, emitted through `axon-observe`'s
   `EventCollector::emit`) is implemented and real, not target-only.
 - `GET /v1/jobs/{id}/events` and `GET /v1/jobs/{id}/stream` both exist
   (`crates/axon-web/src/server/handlers/jobs.rs`), backed by
@@ -191,7 +191,7 @@ Severity:
 | `debug` | diagnostic only |
 | `info` | normal progress |
 | `warning` | non-fatal issue |
-| `degraded` | functionality reduced |
+| `degraded` | features reduced |
 | `error` | operation item failed |
 | `fatal` | operation failed |
 
@@ -374,7 +374,7 @@ Counters:
 by the document preparer). `axon_vector_points_written_total` is a
 **publish-stage** count (points actually upserted to the vector store). The two
 can differ when a chunk's payload trips the secret-redaction `ForbiddenValue`
-check and the chunk is skipped (do-not-index-secrets) — see "Vector point
+check and the chunk is skipped (do-not-index-secrets): see "Vector point
 redaction skips" below. Publish-write invariants (`ensure_full_write`) compare
 two publish-stage numbers (`points_attempted` vs `points_written`), never a
 preparation-stage count against a publish-stage count.

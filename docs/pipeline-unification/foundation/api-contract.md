@@ -21,7 +21,7 @@ Implemented today:
 - `SourceRequest`/`SourceResult` (`crates/axon-api/src/source/lifecycle.rs`),
   `SuccessEnvelope`/`ErrorEnvelope` (`crates/axon-api/src/source/status.rs`),
   and `CapabilityDocument` (`crates/axon-api/src/source/capability.rs`) are
-  implemented, unit-tested types — not target-only. `SourceRequest` alone has
+  implemented, unit-tested types, not target-only. `SourceRequest` alone has
   40+ call sites across `axon-services` and `axon-cli`.
 - The crate comments still describe DTO migration as in progress; that is
   still accurate for the routes/services that have not yet switched to the

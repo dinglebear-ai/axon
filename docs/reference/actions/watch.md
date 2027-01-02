@@ -48,12 +48,12 @@ axon watch history <id-or-source> [--limit <n>]
 
 `axon watch` with no subcommand defaults to `list`.
 
-## Subcommand Details
+## Subcommand details
 
 | Subcommand | Arguments | Description |
 |------------|-----------|-------------|
 | `create` | `<source>` | Create a new source watch. `axon watch <source>` is equivalent |
-| `list` | — | List source watches |
+| `list` | none | List source watches |
 | `get` | `<id>` | Show a source watch |
 | `status` | `<id-or-source>` | Show the watch row and latest source job status |
 | `update` | `<id>` | Update a source watch schedule or collection |

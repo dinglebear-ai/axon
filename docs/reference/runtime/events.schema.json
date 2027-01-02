@@ -3256,7 +3256,7 @@
         "path": "crates/axon-observe/src/schema_registry.rs"
       },
       {
-        "checksum": "sha256:11698f7a5004224ceac5d1697af2f880ab9676cfa89e2e25a4cfd2f2308b7596",
+        "checksum": "sha256:b4cfd54493976159058bd7ff338dc86398c533c9dd3828c897aceb2d81d332f7",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/schemas/event-schema.md"
       }

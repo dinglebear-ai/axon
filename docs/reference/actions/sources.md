@@ -30,7 +30,7 @@ axon sources [FLAGS]
 
 None.
 
-## Required Environment Variables
+## Required environment variables
 
 | Variable | Description |
 |----------|-------------|
@@ -44,9 +44,9 @@ All global flags apply. Key flags:
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--collection <name>` | `axon` | Qdrant collection to inspect. Also settable via `AXON_COLLECTION`. |
+| `--collection <name>` | `axon` | Qdrant collection to inspect. Also settable through `AXON_COLLECTION`. |
 | `--json` | `false` | Emits a JSON object with `count`, `limit`, `offset`, and `urls` for unfiltered output. Domain-filtered JSON uses `cursor` / `next_cursor` instead of `offset`. |
-| `--domain <host-or-url>` | — | Filter indexed source URLs by exact domain/host. URL input is accepted and normalized to its host. |
+| `--domain <host-or-url>` | none | Filter indexed source URLs by exact domain/host. URL input is accepted and normalized to its host. |
 | `--all` | `false` | With `--domain`, export up to `AXON_SOURCES_DOMAIN_LIMIT` matching URLs instead of the normal `--limit` page. |
 
 ## Examples
@@ -71,7 +71,7 @@ axon sources --domain https://docs.rs/std --limit 50 --json
 axon sources --domain docs.rs --all --json
 ```
 
-## Tuning Environment Variable
+## Tuning environment variable
 
 | Variable | Default | Description |
 |----------|---------|-------------|
@@ -83,6 +83,6 @@ axon sources --domain docs.rs --all --json
 - `sources` uses Qdrant facet aggregation on `url`.
 - If facet results hit the configured limit, human output prints a truncation hint.
 - `--domain` uses exact `payload.domain` matching. `example.com` does not include `docs.example.com`.
-- `--domain` output is bounded by default via `--limit`; use `--all` only for explicit export.
+- `--domain` output is bounded by default through `--limit`; use `--all` only for explicit export.
 - REST/MCP domain-filtered sources use `next_cursor` pagination. CLI `--domain` starts at the first page; `--all` raises the one-page cap for explicit exports.
 - Domain-filtered REST/MCP calls reject numeric `offset`; pass the returned `next_cursor` as `cursor` instead.

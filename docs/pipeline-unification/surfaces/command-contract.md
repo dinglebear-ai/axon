@@ -72,25 +72,25 @@ Implemented today:
   `preflight`, `smoke`, `compose`, `completions`, `config`, `update`,
   `palette`, `jobs`, and `reset`.
   `dedupe` and `purge` are **not** live subcommands anywhere in the CLI (0
-  grep hits in `crates/axon-cli/src/`) — the live prune surface today is
+  grep hits in `crates/axon-cli/src/`): the live prune surface today is
   `axon prune plan|exec` (`crates/axon-cli/src/commands/prune.rs`); the
   target-grammar `axon prune dedupe`/`axon prune purge <target>` rows further
   below in this doc are not-yet-implemented design, not current state.
 - Async job subcommands are consolidated under `jobs` (`axon jobs --help`)
   rather than remaining family-specific per `crawl`/`extract`/`embed`/
-  `ingest` — those parent commands no longer exist to hang job subcommands
+  `ingest`: those parent commands no longer exist to hang job subcommands
   off of.
 - `--json` output is command-specific today. For example, `search --json`,
   `query --json`, and job output do not share one strict envelope.
 
 Remaining gap vs. this contract:
 
-- `axon <source>` is implemented via an explicit `source` subcommand plus
+- `axon <source>` is implemented through an explicit `source` subcommand plus
   argv-rewriting, not as a literal top-level positional in the clap grammar
   itself. The contract's grammar block (`axon [global-options] <source>
   [source-options]`) is satisfied behaviorally but not structurally.
 - CLI JSON output is not yet rendered from one shared `axon-api` envelope
-  across all commands — it remains command-specific.
+  across all commands: it remains command-specific.
 - Job, watch, artifact, prune, graph, provider, and collection operations are
   partially grouped (`jobs`, `watch`, `sync`, `config`) but not all under one
   canonical grouped-command taxonomy this contract describes.
@@ -525,8 +525,7 @@ axon memory compact <memory_id>...
 **CLI wiring gap (not a missing feature):** `crates/axon-cli/src/commands/memory.rs`
 today only implements `remember`, `list`, `search`, `show`, `link`, `supersede`,
 and `context` as CLI subcommands. `reinforce`, `contradict`, `pin`, `archive`,
-`forget`, `review`, and `compact` are not yet wired into the CLI's `clap` tree —
-running any of them fails as an unrecognized subcommand. The underlying
+`forget`, `review`, and `compact` are not yet wired into the CLI's `clap` tree: running any of them fails as an unrecognized subcommand. The underlying
 lifecycle **is** implemented in `axon-memory` (see
 `crates/axon-memory/src/CLAUDE.md` and the reinforcement/decay/review/pin/
 archive/forget/compact operations there); this is purely a CLI transport gap.
@@ -574,7 +573,7 @@ Memory is not a source adapter.
 process: it drains the durable queue, keeps serving while work keeps
 arriving, and exits after the configured idle window (`--idle-exit-secs`,
 default `jobs.worker-idle-exit-secs`, `0` = run until stopped). It acquires the
-worker drain lock — a `BEGIN EXCLUSIVE` SQLite file beside the jobs DB — before
+worker drain lock, a `BEGIN EXCLUSIVE` SQLite file beside the jobs DB, before
 constructing any job-claiming runtime, so a losing invocation exits immediately
 having claimed nothing. Every worker-bearing runtime holds that same lock:
 `axon serve` and HTTP `axon mcp` hold it for their lifetime, so a worker (manual
@@ -822,7 +821,7 @@ Exit codes:
 | 5 | source resolution/acquisition failure |
 | 6 | job failed or canceled |
 | 7 | output/write/artifact failure |
-| 8 | removed command invoked |
+| 8 | removed command called |
 
 Structured error fields:
 
@@ -857,12 +856,12 @@ axon fresh <sub>
 `plans/finish-unification-metaplan.md` all already treat them as removed
 (`axon refresh ...` → `axon <source> --refresh` or a source operation;
 `axon fresh ...` → `axon watch ...` or source freshness config). This was a
-doc-sync gap in this file, not a scope decision — the canonical list above now
+doc-sync gap in this file, not a scope decision: the canonical list above now
 matches those contracts.
 
 The final parser should reserve removed command tokens in command position and
 fail before service dispatch with a replacement hint and exit code 8. This is
-not a runtime alias: removed commands must not execute legacy behavior or remap
+not a runtime alias: removed commands must not run legacy behavior or remap
 into a hidden handler. Literal sources with removed-command names remain
 available through explicit source syntax such as `axon source crawl` or a local
 path like `./crawl`.

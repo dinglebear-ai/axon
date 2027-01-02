@@ -9,7 +9,7 @@ This directory now stays intentionally small:
 - `main.rs` loads the process environment and calls the library entrypoint.
 - `lib.rs` re-exports `axon_cli::run`.
 
-## Related Docs
+## Related docs
 - [Repository README](../README.md)
 - [Architecture](../docs/architecture/overview.md)
 - [Docs Index](../docs/README.md)

@@ -65,7 +65,7 @@ pub trait LedgerStore: Send + Sync {
 Note: `publish_generation`'s request/return shape (`PublishGenerationRequest` in,
 `SourceGeneration` out) is the landed CAS discipline. `dto-contract.md` and
 `ledger-contract.md` disagree with each other and with this signature on the
-exact `PublishGenerationRequest` field set — see F3-09 in the alignment audit;
+exact `PublishGenerationRequest` field set: see F3-09 in the alignment audit;
 that field-shape mismatch is unresolved and tracked separately from this
 trait-signature sync.
 

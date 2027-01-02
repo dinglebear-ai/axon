@@ -48,7 +48,7 @@ All global flags apply. Key flags:
 1. **Sitemap + llms.txt discovery** (primary): fetches `robots.txt`, the default sitemap paths, and `/llms.txt` in parallel with seed URL resolution. Sitemap paths checked: `sitemap.xml`, `sitemap_index.xml`, `sitemap-index.xml`, `wp-sitemap.xml`, `sitemap/sitemap-index.xml`. When `scrape.discover-llms-txt = true` (default), `/llms.txt` at the site root is parsed for markdown links, host-scoped, and **merged** (deduped) into the sitemap URL set. Disable with `scrape.discover-llms-txt = false`.
 2. **Bounded root-anchor discovery** (when neither a sitemap nor an llms.txt yields URLs): fetches the scope root page once and extracts anchor hrefs (up to 500 URLs, or `--max-pages` when set). The "scope root" is the path-anchored root for the requested URL: `axon map https://site/docs` fetches `https://site/docs`, not `https://site/`.
 
-> **Important:** the fallback to bounded-structure is triggered by whether any sitemap **or** llms.txt URL was discovered, not by the URL count. If a sitemap was found but all URLs were out of scope, `map_source` will be `"sitemap"` and the URL list will be empty — no anchor fallback is applied in this case.
+> **Important:** the fallback to bounded-structure is triggered by whether any sitemap **or** llms.txt URL was discovered, not by the URL count. If a sitemap was found but all URLs were out of scope, `map_source` will be `"sitemap"` and the URL list will be empty, no anchor fallback is applied in this case.
 
 ## Examples
 
@@ -78,7 +78,7 @@ JSON mode returns:
 | `warning` | string or null | Non-null when bounded root-anchor discovery returns fewer than 5 URLs or cannot fetch the scope root. |
 | `urls` | array | All discovered URLs, sorted and deduplicated |
 
-## Behavior Notes
+## Behavior notes
 
 - `map` validates the URL before any network calls.
 - `map` resolves redirects before deriving its scope. Sitemap discovery runs against the original host in parallel with redirect resolution.

@@ -12,7 +12,7 @@ manual dispatch. It must never be enabled for pull requests, forks,
 `pull_request_target`, reusable workflows, merge refs, or privileged
 `workflow_run` checkout.
 
-Operators configure Tailscale workload identity federation from
+Whoever runs the lab configures Tailscale workload identity federation from
 `config/tailscale/axon-ci-wif.json`. The credential has only writable
 `auth_keys`, only for the ephemeral `tag:axon-ci-e2e`; it cannot manage devices,
 policy, SSH, DNS, API tokens, or other tags. GitHub stores the client ID and
@@ -59,14 +59,14 @@ to the already validated numeric address. The Chrome service therefore needs
 `NET_ADMIN`; it fails startup if either address-family policy cannot be installed.
 
 Required deployment settings are the four exact `*_PEER` MagicDNS identities,
-four independent `*_JOIN_KEY` enrollment credentials, four independent
-`*_TOKEN` management credentials, and the Qdrant, TEI, and LLM `*_UPSTREAM`
+four independent `*_JOIN_KEY` join keys, four independent
+`*_TOKEN` management tokens, and the Qdrant, TEI, and LLM `*_UPSTREAM`
 URLs. Set `*_UPSTREAM_TOKEN` only when the upstream itself requires auth. Keep
 all of these values in the host secret store; never commit the deployment
 environment file. The CI environment receives gateway URLs, peer identities,
-and the four management credentials as protected environment secrets. Lease
+and the four management tokens as protected environment secrets. Lease
 creation returns a short-lived, lease-specific data credential, so the tested
-binary never receives a gateway management credential.
+binary never receives a gateway management token.
 
 Every scenario renews every provider-visible heartbeat. A mismatched or expired
 lease trips the provider circuit breaker before later mutation. Queue governance

@@ -48,19 +48,19 @@ testing.rs
 ## Public API
 
 The event type itself, `axon_api::source::SourceProgressEvent`, is an
-`axon-api` DTO — `axon-observe` owns emission helpers and sink-based fan-out
+`axon-api` DTO, `axon-observe` owns emission helpers and sink-based fan-out
 over it, not a standalone `ObserveEvent`/`EventEmitter` pair:
 
 - `SourceProgressEvent` builder functions in `event.rs` (`EventBuilderExt`)
 - `ObservabilitySink` (trait), `NoopObservabilitySink`,
   `InMemoryObservabilitySink`, `SqliteObservabilitySink`,
-  `TracingObservabilitySink` — sink-based, not a single `EventEmitter`
+  `TracingObservabilitySink`: sink-based, not a single `EventEmitter`
 - `PhaseDescriptor` and `phase::describe`/`label`/`meaning`/`applies_to`/`is_terminal`
 - `ProgressUpdate` (`progress.rs`)
 - `heartbeat()`/`JobHeartbeatExt` (`heartbeat.rs`)
 - `MetricSample` (`metric.rs`)
 - `SpanFieldSet` (`span.rs`)
-- `SequenceRegistry` (`sequence.rs`) — per-job event ordering
+- `SequenceRegistry` (`sequence.rs`): per-job event ordering
 - `InMemoryObservabilitySnapshot`, `test_error` (`testing.rs`)
 
 ## Dependencies Allowed

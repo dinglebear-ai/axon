@@ -1,4 +1,4 @@
-# URL Normalization
+# URL normalization
 
 Last Modified: 2026-07-19
 
@@ -101,7 +101,7 @@ web probes.
 ## Where normalized identity is used
 
 Source ids, manifest diffing, duplicate detection, vector payloads, graph
-edges, and cleanup selectors all derive from the canonical URI — which is why
+edges, and cleanup selectors all derive from the canonical URI, which is why
 normalization correctness is load-bearing for refresh correctness.
 
 If the resolution rules change, update this file and `crates/axon-route/src/`

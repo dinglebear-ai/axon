@@ -22,7 +22,7 @@ See the family contract for declared output paths.
 | `crates/axon-web/src/schema_registry/graph_routes.rs` | `sha256:11e98efece91d4ff1dc7201fb031de58300ed3651111277b12573170c3211716` |
 | `crates/axon-web/src/schema_registry/helpers.rs` | `sha256:2ba52309e46521a200a37950aea2edb5afc76ec1aa72417d9d0b777ed2b58856` |
 | `crates/axon-web/src/schema_registry/memory_routes.rs` | `sha256:0042da0f2f28c2e35a9e9aa620f1037c87b4634fa8ce04a411390c61b82d2c61` |
-| `docs/pipeline-unification/schemas/openapi-schema.md` | `sha256:b6b77f73e8b7f0ace2ab340b338ddf2a911273a5258928bf32070aeaceb8c0c7` |
+| `docs/pipeline-unification/schemas/openapi-schema.md` | `sha256:d5b57093bb6bfc5a12d3c8e55a30965a3169dbcc3a0d97641fa9d0c5c76da350` |
 | `xtask/src/schemas/families.rs` | `sha256:1ce146caece97865cf0b61b18081b2c68ee86899a7418d96d996585c45d33dd7` |
 | `xtask/src/schemas/families/bundles.rs` | `sha256:b2932485a582231afb5c91e581d418e5068a8d31edbd4764decb67c20d5ca250` |
 | `xtask/src/schemas/families/family_specs.rs` | `sha256:53ea1fdb922f3ee33393af107e211b614444af565b6c771f1474c4f8c10b4b5a` |

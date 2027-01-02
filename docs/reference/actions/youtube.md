@@ -1,4 +1,4 @@
-# axon youtube (removed — use `axon <source>`)
+# axon youtube (removed: use `axon <source>`)
 
 Last Modified: 2026-07-14
 
@@ -52,7 +52,7 @@ pipx install yt-dlp
 |----------|-------------|
 | `<TARGET>` | YouTube video URL, playlist URL, channel URL, `@handle`, or bare 11-character video ID |
 
-## Auto-detected Target Formats
+## Auto-detected target formats
 
 | Input | Detected as |
 |-------|------------|
@@ -71,7 +71,7 @@ pipx install yt-dlp
 | `--collection <name>` | `axon` | Target Qdrant collection |
 | `--json` | `false` | Machine-readable output |
 
-## Job Subcommands
+## Job subcommands
 
 ```bash
 axon jobs status <job_id>   # show one source job
@@ -79,7 +79,7 @@ axon jobs cancel <job_id>   # cancel a pending/running job
 axon jobs list              # list recent jobs
 ```
 
-## Required Environment Variables
+## Required environment variables
 
 None required for YouTube. Qdrant (`QDRANT_URL`) and TEI (`TEI_URL`) must be running.
 

@@ -17,7 +17,7 @@ Family-level navigation does not imply identical suboperations or request shapes
 <!-- END GENERATED ACTION SURFACES -->
 
 
-Compare two URLs and report what changed between them — content, metadata, and links.
+Compare two URLs and report what changed between them: content, metadata, and links.
 
 ## Synopsis
 
@@ -40,7 +40,7 @@ axon diff [OPTIONS] <URL_A> <URL_B>
 | `--max-depth <n>` | `10` | Maximum traversal depth. |
 | `--render-mode <mode>` | `auto-switch` | Page fetch mode: `http`, `chrome`, or `auto-switch`. |
 | `--include-subdomains <bool>` | `false` | Include subdomains in the web traversal scope. |
-| `--header <HEADER>` | — | Custom HTTP request header (`Key: Value`). Repeatable. |
+| `--header <HEADER>` | none | Custom HTTP request header (`Key: Value`). Repeatable. |
 | `--skip-embed` | `false` | Fetch/compare without indexing into Qdrant. |
 | `--collection <name>` | `axon` | Qdrant collection name. |
 | `--wait <bool>` | `false` | Block until async work completes. |
@@ -64,5 +64,5 @@ axon diff https://a.example.com https://b.example.com --skip-embed --json
 
 ## See also
 
-- [`scrape`](scrape.md) — fetch a single URL to markdown.
-- [`brand`](brand.md) — extract brand identity from a URL.
+- [`scrape`](scrape.md): fetch a single URL to markdown.
+- [`brand`](brand.md): extract brand identity from a URL.

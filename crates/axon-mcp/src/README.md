@@ -8,12 +8,12 @@ Axon MCP server crate backing the `axon mcp` command.
 - Tool request schema and strict parser (`schema.rs`)
 - Runtime config loading (`config.rs`)
 
-## Public Contract
-- MCP projection: `legacy`, `atomic`, or `both` via `AXON_MCP_TOOL_PROJECTION`
+## Public contract
+- MCP projection: `legacy`, `atomic`, or `both` through `AXON_MCP_TOOL_PROJECTION`
 - Legacy compatibility tool: `axon`
 - Atomic tools: unprefixed canonical leaf tools such as `query`, `jobs_get` and `jobs_cancel`
-- Transport: `http`, `stdio`, or `both` via `axon mcp --transport ...`
-- Legacy request shape: action-routed requests via `action` + `subaction`
+- Transport: `http`, `stdio`, or `both` through `axon mcp --transport ...`
+- Legacy request shape: action-routed requests through `action` + `subaction`
 - Parser is strict (no fallback action keys, no alias remapping)
 - Context-safe default: large payloads written artifact-first to `~/.axon/artifacts/<context>/` (small payloads return inline)
 - Canonical operations resource: `axon://schema/mcp-operations` (schemas, safety, task support and active names)
@@ -25,7 +25,7 @@ See source-of-truth docs:
 - `docs/reference/mcp/overview.md`
 - `docs/reference/mcp/tool-schema.md`
 
-## Local Development
+## Local development
 ```bash
 cargo check --bin axon
 cargo run --bin axon -- mcp
@@ -35,7 +35,7 @@ cargo run --bin axon -- mcp --transport both
 
 HTTP MCP transport is the default, and the CLI also supports stdio-only and dual-transport modes. See `docs/reference/mcp/overview.md`.
 
-## Schema Validation / Smoke Tests
+## Schema validation / smoke tests
 Primary MCP smoke path:
 
 ```bash
@@ -52,14 +52,14 @@ The smoke harness uses SQLite/in-process jobs. `source` is the canonical
 acquisition action; `crawl`, `scrape`, `embed`, and `ingest` are supported
 focused projections over the same pipeline. Use `jobs` for lifecycle work.
 
-## Change Rule
+## Change rule
 When changing tool behavior, update in the same commit:
 1. `src/schema.rs` and the shared `axon-api` request DTO
 2. `src/server.rs` / the focused `src/server/handlers_*.rs` module
 3. `docs/reference/mcp/overview.md`
 4. schema/parity tests, then regenerate `docs/reference/mcp/tool-schema.md`
 
-## Related Docs
+## Related docs
 - [Repository README](../../../README.md)
 - [Architecture](../../../docs/architecture/overview.md)
 - [MCP Runtime Guide](../../../docs/reference/mcp/overview.md)
@@ -69,7 +69,7 @@ callbacks. `server/tool_schema.rs` checks that it matches the typed request enum
 `server/operations.rs` derives finite leaves. `server/projection.rs` composes
 routes by cloning the original dispatcher handler, while
 `server/projection_call.rs` resolves fixed selectors before shared authorization,
-task admission and caller-local execution context. `schema_registry.rs` exposes
+task admission and caller-local execution context. `schema_registry.rs` has
 these views to xtask; do not add a separate generator name list.
 
 Read [Adding an MCP action](../../../docs/development/adding-mcp-action.md) before

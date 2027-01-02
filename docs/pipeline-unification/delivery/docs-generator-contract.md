@@ -251,7 +251,7 @@ Example categories:
 | event JSON | validates against event schema |
 | payload JSON | validates against vector payload schema |
 
-Examples that cannot be executed in CI must have a fixture proving the shape.
+Examples that cannot be run in CI must have a fixture proving the shape.
 
 ## Link and Anchor Contract
 

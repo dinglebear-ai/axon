@@ -1,4 +1,4 @@
-# REST Routes
+# REST routes
 
 Last Modified: 2026-07-19
 
@@ -25,24 +25,24 @@ the live OpenAPI 3.1.0 spec at
 
 | Method | Path |
 |---|---|
-| POST | `/v1/sources` — canonical acquisition (`SourceRequest`) |
-| GET | `/v1/sources` — list indexed sources |
+| POST | `/v1/sources`: canonical acquisition (`SourceRequest`) |
+| GET | `/v1/sources`: list indexed sources |
 | GET | `/v1/sources/{source_id}` |
-| POST | `/v1/resolve` — resolve a source string without acquiring |
-| POST | `/v1/map` — discover items without embedding |
+| POST | `/v1/resolve`: resolve a source string without acquiring |
+| POST | `/v1/map`: discover items without embedding |
 
 ## Documents / retrieval
 
 | Method | Path |
 |---|---|
-| POST | `/v1/retrieve` — fetch a source's chunks/documents |
+| POST | `/v1/retrieve`: fetch a source's chunks/documents |
 
 ## Jobs (durable lifecycle)
 
 | Method | Path |
 |---|---|
-| GET | `/v1/jobs` — list |
-| DELETE | `/v1/jobs` — clear |
+| GET | `/v1/jobs`: list |
+| DELETE | `/v1/jobs`: clear |
 | POST | `/v1/jobs/cleanup`, `/v1/jobs/recover` |
 | GET | `/v1/jobs/{id}`, `/v1/jobs/{id}/artifacts`, `/v1/jobs/{id}/events`, `/v1/jobs/{id}/stream` |
 | POST | `/v1/jobs/{id}/cancel`, `/v1/jobs/{id}/retry` |
@@ -124,4 +124,4 @@ compatibility aliases. Universal acquisition is `/v1/sources`; watches are
 `/v1/watches`; memories are `/v1/memories/*`.
 
 If routes change, update `crates/axon-web/src/schema_registry.rs` and
-regenerate via `cargo xtask schemas openapi` in the same PR.
+regenerate through `cargo xtask schemas openapi` in the same PR.

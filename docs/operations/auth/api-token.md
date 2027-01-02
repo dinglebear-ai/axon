@@ -4,7 +4,7 @@ created: 2026-03-10
 updated: 2026-09-30
 ---
 
-# API Tokens and Panel Credentials
+# API tokens and panel Credentials
 
 Last reviewed: 2026-09-29
 
@@ -13,7 +13,7 @@ credentials. This is a navigation map, not a complete inventory of every
 secret used by an installation. See [security](../security.md) and the
 [generated environment registry](../../reference/config/env.md).
 
-## Quick Map
+## Quick map
 
 | Credential | Purpose | Reference |
 |---|---|---|
@@ -38,7 +38,7 @@ protection. Verify the effective service configuration and listener.
 
 Generate a strong secret through the approved credential process and place
 its literal value in the actual service environment. A dotenv file does not
-execute shell command substitution: do not put a literal
+run shell command substitution: do not put a literal
 `$(openssl rand -hex 32)` expression into it and assume a random token was
 created. Do not expose token values in shell history, logs, or examples.
 

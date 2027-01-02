@@ -17,7 +17,7 @@ Family-level navigation does not imply identical suboperations or request shapes
 <!-- END GENERATED ACTION SURFACES -->
 
 
-Monitor job lifecycle events as a line-oriented stream — useful for shells, dashboards, and CI.
+Monitor job lifecycle events as a line-oriented stream: useful for shells, dashboards, and CI.
 
 ## Synopsis
 
@@ -56,12 +56,12 @@ axon monitor jobs --watch --interval-secs 2 --state-file /tmp/axon-monitor.json
 ## Behavior
 
 - Each event line corresponds to a job-state transition (start, completion, failure, cancel) across canonical job kinds such as source and extract.
-- Without `--watch`, it emits a single batch of new events since the last run and exits — ideal for cron or one-shot checks.
+- Without `--watch`, it emits a single batch of new events since the last run and exits: ideal for cron or one-shot checks.
 - With `--watch`, it polls on `--interval-secs` and streams events until interrupted.
 - The state file records last-seen statuses so repeated runs do not re-emit events that were already reported.
 - `--jsonl` makes the stream machine-parseable; without it, events render as human-readable lines.
 
 ## See also
 
-- [`status`](status.md) — point-in-time snapshot of the job queue.
-- [Job lifecycle](../job-lifecycle.md) — job states and the SQLite-backed queue.
+- [`status`](status.md): point-in-time snapshot of the job queue.
+- [Job lifecycle](../job-lifecycle.md): job states and the SQLite-backed queue.

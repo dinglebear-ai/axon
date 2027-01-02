@@ -36,14 +36,14 @@ axon screenshot --url-glob "https://docs.example.com/{1..10}" [FLAGS]
 |----------|-------------|
 | `<url>...` | One or more URLs to capture |
 
-## URL Input Rules
+## URL input rules
 
-- At least one URL is required via positional args, `--urls`, or `--url-glob`.
+- At least one URL is required through positional args, `--urls`, or `--url-glob`.
 - URL inputs are normalized and deduplicated before execution.
 
-## Required Runtime
+## Required runtime
 
-- Chrome endpoint must be configured via `AXON_CHROME_REMOTE_URL`.
+- Chrome endpoint must be configured through `AXON_CHROME_REMOTE_URL`.
 - If Chrome is unavailable, the command fails fast with a configuration error.
 
 ## Flags
@@ -54,7 +54,7 @@ All global flags apply. Key flags:
 |------|---------|-------------|
 | `--screenshot-full-page <bool>` | `true` | Capture full scrollable page (`true`) or viewport only (`false`). |
 | `--viewport <WIDTHxHEIGHT>` | `1920x1080` | Screenshot viewport dimensions. |
-| `--output <path>` | — | Output file path. If omitted, auto-generates under `<output-dir>/screenshots/`. |
+| `--output <path>` | none | Output file path. If omitted, auto-generates under `<output-dir>/screenshots/`. |
 | `--output-dir <dir>` | `.cache/axon-rust/output` | Base output directory for generated screenshot files. |
 | `--json` | `false` | Emit per-URL JSON with `url`, `path`, and `size_bytes`. |
 
@@ -80,7 +80,7 @@ axon screenshot https://example.com --json
 axon screenshot https://example.com --json
 ```
 
-## Behavior Notes
+## Behavior notes
 
 - Screenshots are PNG byte captures from Chrome.
 - Screenshot files are written through the shared service artifact writer, which rejects paths outside the output root and uses a temporary file plus rename to avoid partial final files.

@@ -1,4 +1,4 @@
-# Deployment Guide -- Axon MCP
+# Deployment guide
 
 Last reviewed: 2026-09-29
 

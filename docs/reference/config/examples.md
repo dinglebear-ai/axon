@@ -1,4 +1,4 @@
-# Config Examples
+# Config examples
 
 Last Modified: 2026-07-19
 
@@ -17,10 +17,10 @@ CLI flags  >  environment variables  >  ~/.axon/config.toml  >  built-in default
 
 `.env` holds URLs, secrets, auth, and runtime bootstrap. `config.toml` holds
 non-secret tuning (search, workers, chunking, providers). Service endpoint
-URLs are **not** accepted from `config.toml` — they must be env vars
+URLs are **not** accepted from `config.toml`: they must be env vars
 (`QDRANT_URL`, `TEI_URL`, `AXON_CHROME_REMOTE_URL`).
 
-## Example A — minimal local loopback (bearer)
+## Example A: minimal local loopback (bearer)
 
 `~/.axon/.env`:
 
@@ -45,7 +45,7 @@ default-collection = "axon"
 Tokenless HTTP is allowed **only** when `AXON_HTTP_HOST=127.0.0.1`; non-loopback
 binds require OAuth or a set `AXON_HTTP_TOKEN`.
 
-## Example B — OpenAI-compatible LLM backend
+## Example B: OpenAI-compatible LLM backend
 
 For llama.cpp server, LM Studio, vLLM, etc.:
 
@@ -75,11 +75,11 @@ openai-max-client-batch-size = 32
 openai-max-concurrent = 32
 ```
 
-Alternatives: `AXON_LLM_BACKEND=gemini-headless` (default; OAuth via
+Alternatives: `AXON_LLM_BACKEND=gemini-headless` (default; OAuth through
 `$HOME/.gemini` or `GEMINI_API_KEY`), or `AXON_LLM_BACKEND=codex-app-server`
 (`codex app-server` over stdio in an isolated `CODEX_HOME`).
 
-## Example C — external Qdrant + SearXNG
+## Example C: external Qdrant + SearXNG
 
 When Qdrant lives on another host and you self-host search:
 
@@ -108,7 +108,7 @@ research-full-content = true        # fetch full page + synthesize vs snippet-on
 For Docker Compose, set `AXON_QDRANT_URL` (the compose-interpolation var) to
 the external host. SearXNG must have JSON format enabled in its `settings.yml`.
 
-## Example D — OAuth mode (non-loopback bind)
+## Example D: OAuth mode (non-loopback bind)
 
 To expose Axon on a non-loopback address behind Google OAuth:
 
@@ -137,7 +137,7 @@ accepted in dual-mode).
 - `mkdir -m 700 ~/.axon` and `chmod 600 ~/.axon/config.toml`.
 - Unknown TOML keys and stale pre-contract section names (`[llm]`, `[tei]`,
   `[scrape]`, `[workers]`) fail with a clear deprecation error naming the new
-  section — they are not silently accepted as aliases.
+  section: they are not silently accepted as aliases.
 - Local-path source requests from server transports are fail-closed unless
   under `AXON_SOURCE_LOCAL_ALLOWED_ROOTS` (comma-separated).
 

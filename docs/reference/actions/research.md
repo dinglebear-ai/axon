@@ -38,7 +38,7 @@ axon research --query "<query>" [FLAGS]
 |----------|-------------|
 | `<query>` | Research query text (or use `--query`) |
 
-## Environment Variables
+## Environment variables
 
 | Variable | Description |
 |----------|-------------|
@@ -57,12 +57,12 @@ All global flags apply. Key flags:
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--query <text>` | — | Query text (alternative to positional words). |
+| `--query <text>` | none | Query text (alternative to positional words). |
 | `--limit <n>` | `10` | Maximum search results processed. |
-| `--search-time-range <range>` | — | Filter search results by time range: `day`, `week`, `month`, `year`. |
-| `--research-depth <n>` | — | Number of sources the LLM synthesizes over. When set, it overrides `--limit`; when unset, falls back to `--limit` (default `10`). |
+| `--search-time-range <range>` | none | Filter search results by time range: `day`, `week`, `month`, `year`. |
+| `--research-depth <n>` | none | Number of sources the LLM synthesizes over. When set, it overrides `--limit`; when unset, falls back to `--limit` (default `10`). |
 | `--auto-source` | `false` | Queue one bounded Source job per result URL. |
-| `--skip-embed` | — | With `--auto-source`, queue the Source jobs without embedding their output. Embedding is enabled by default. |
+| `--skip-embed` | none | With `--auto-source`, queue the Source jobs without embedding their output. Embedding is enabled by default. |
 
 The synthesis model is selected through `AXON_LLM_BACKEND` and its backend-specific model variables (see [`docs/guides/configuration.md`](../../guides/configuration.md)). Gemini and Claude Opus model selections preserve full fetched source bodies instead of per-source truncating them.
 
@@ -91,7 +91,7 @@ axon research "Claude Code hooks" --auto-source
 4. A single configured-LLM completion synthesizes the evidence into a summary.
 5. With `--auto-source`, research queues one bounded Source job per result URL so those sources are indexed asynchronously.
 
-## Behavior Notes
+## Behavior notes
 
 - Configure either `AXON_SEARXNG_URL` or `TAVILY_API_KEY`.
 - `--search-time-range` is applied to the search step before synthesis.

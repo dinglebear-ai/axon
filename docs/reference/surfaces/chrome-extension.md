@@ -1,4 +1,4 @@
-# Chrome Extension Surface
+# Chrome extension surface
 Last Modified: 2026-07-15
 
 The Chrome extension is a client surface over the shared Axon API.

@@ -3,7 +3,7 @@ Last Modified: 2026-06-30
 
 ## Purpose
 
-`axon-mcp` owns the MCP transport surface for Axon. It exposes the shared action
+`axon-mcp` owns the MCP transport surface for Axon. It has the shared action
 model through MCP tools and maps all calls into `axon-services`.
 
 ## Owns

@@ -101,20 +101,20 @@ specific extension property, never on the whole DTO.
 **Current implementation (2026-07-12):** the real DTO registry that gates
 generation is xtask-local, not exposed from `axon-api` itself, because schemas
 are derived directly from the real `axon_api::source::*` (and sibling module)
-types via `schemars::JsonSchema` rather than hand-maintained per-field specs:
+types through `schemars::JsonSchema` rather than hand-maintained per-field specs:
 
-- `xtask/src/schemas/api_defs.rs::PHASE_1_REQUIRED_API_DEFS` — a flat
+- `xtask/src/schemas/api_defs.rs::PHASE_1_REQUIRED_API_DEFS`: a flat
   `&[&str]` of DTO names that must appear as `$defs` entries in the generated
   `docs/reference/api/schemas.json`. Each entry is produced by
   `schema_def::<T>()`, which calls `schemars::schema_for!(T)` against the real
   Rust type (e.g. `schema_def::<axon_api::source::SourceRequest>("SourceRequest")`)
-  — the JSON shape always matches the Rust struct because it's derived from it,
+ : the JSON shape always matches the Rust struct because it's derived from it,
   not hand-copied.
-- `xtask/src/schemas/api_defs.rs::PHASE_1_DEFERRED_API_DEFS` — `(name,
+- `xtask/src/schemas/api_defs.rs::PHASE_1_DEFERRED_API_DEFS`: `(name,
   owner_plan_doc, reason)` triples for DTOs intentionally not yet required
   (e.g. `QueryRequest`/`AskRequest` pending `phase-3b-security-error-memory.md`
   policy work), checked only for having a non-empty owner and reason.
-- `crates/axon-api/src/schema_registry.rs::removed_dto_names()` — the
+- `crates/axon-api/src/schema_registry.rs::removed_dto_names()`: the
   removed-DTO-name list (`EmbedRequest`, `IngestRequest`, `CrawlRequest`,
   `ScrapeRequest`, `CodeSearchRequest`) consumed by
   `xtask/src/schemas/registry.rs`'s `check_removed_api_dto_shapes` /
@@ -132,7 +132,7 @@ types via `schemars::JsonSchema` rather than hand-maintained per-field specs:
 
 The richer per-field `DtoSchemaSpec`/`DtoFieldSpec`/`DtoExtensionPoint` shape
 below remains this contract's **target** shape for a future explicit registry
-with field-level metadata, examples, and extension-point policy — it is not
+with field-level metadata, examples, and extension-point policy: it is not
 yet implemented by either the real xtask registry above or by `axon-api`
 itself. Do not treat it as describing current behavior:
 

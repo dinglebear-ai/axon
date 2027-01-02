@@ -29,7 +29,7 @@ axon stats [FLAGS]
 
 None.
 
-## Required Environment Variables
+## Required environment variables
 
 | Variable | Description |
 |----------|-------------|
@@ -43,7 +43,7 @@ All global flags apply. Key flags:
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--collection <name>` | `axon` | Qdrant collection to inspect. Also settable via `AXON_COLLECTION`. |
+| `--collection <name>` | `axon` | Qdrant collection to inspect. Also settable through `AXON_COLLECTION`. |
 | `--json` | `false` | Full stats payload as JSON. |
 
 ## Examples
@@ -59,7 +59,7 @@ axon stats --json
 axon stats --collection docs-local
 ```
 
-## Output Sections
+## Output sections
 
 Human output prints five sections:
 - `Vector Stats` (collection status, vector counts, docs estimate, average chunks per doc, sampled average chunk/doc token estimates, dimension/distance, segments, payload schema)

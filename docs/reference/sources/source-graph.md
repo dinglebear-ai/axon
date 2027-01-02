@@ -1,9 +1,9 @@
-# Source Graph
+# Source graph
 
 Last Modified: 2026-07-19
 
 The source graph records relationships between sources, documents, entities,
-and extracted facts. Edges are never "just true" — they are evidence-backed
+and extracted facts. Edges are never "just true": they are evidence-backed
 claims with authority and confidence.
 
 > Authoritative schema: [`graph.schema.json`](graph.schema.json). Contract
@@ -14,14 +14,14 @@ claims with authority and confidence.
 ## Nodes and edges
 
 **Node:** `node_id`, `kind`, `canonical_uri`, `display_name`, `authority`,
-`confidence`, `source_id` (optional — some nodes aren't directly indexed
+`confidence`, `source_id` (optional, some nodes aren't directly indexed
 sources), `metadata`, `created_at`, `updated_at`.
 
 **Edge:** `edge_id`, `kind`, `from_node_id`, `to_node_id`, `authority`,
 `confidence`, `evidence[]`, `created_at`, `updated_at`. Each evidence item
 carries `kind`, `value`, `source`, `job_id`, `observed_at`.
 
-`GraphNodeKind` and `GraphEdgeKind` are **closed** Rust enums — currently
+`GraphNodeKind` and `GraphEdgeKind` are **closed** Rust enums: currently
 **55 node kinds** and **83 edge kinds**.
 
 ## Node kinds (selection)
@@ -75,7 +75,7 @@ the registry names are `web_origin`/`repo`/`repo_file`/`api_operation`.
 
 **Merge/conflict rules:** candidate ingestion is **idempotent**; evidence is
 required for every non-manual edge (or explicit authority record); **conflicting
-evidence is preserved — the system does not silently pick a winner**;
+evidence is preserved; the system does not silently pick a winner**;
 user-pinned mappings win for routing but the graph retains conflicting
 non-user evidence; official package/repo metadata outranks community/derived;
 derived sources should not become official unless official evidence exists;
@@ -100,7 +100,7 @@ manifest and upserts container/document/containment skeleton from
 kind enums before merge.
 
 > **Not yet wired:** no graph REST/MCP surface or graph-aware ask/retrieval
-> reads from `GraphStore` at runtime today — the graph is written during
+> reads from `GraphStore` at runtime today; the graph is written during
 > indexing but not yet read by any transport. Memory has its own smaller
 > SQLite graph-like model independent of `GraphStore`.
 
@@ -108,7 +108,7 @@ kind enums before merge.
 
 Graph writes happen through graph services and source-pipeline stages, not
 through transport-specific side effects. Module map: `store.rs` (GraphStore
-trait + `query()`), `sqlite.rs` (`SqliteGraphStore` — only concrete impl),
+trait + `query()`), `sqlite.rs` (`SqliteGraphStore`, only concrete impl),
 `candidate.rs` (idempotent ingest), `merge.rs` (`GraphMergePolicy`),
 `authority.rs` (`AuthorityDecision`), `schema_registry.rs` (kind registries
 consumed by schema generation).

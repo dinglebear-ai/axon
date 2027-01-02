@@ -1,10 +1,10 @@
-# Metadata Payload
+# Metadata payload
 
 Last Modified: 2026-09-30
 
 Every vector point carries a structured payload that makes it traceable to its
 source, generation, document, chunk, and embedding. Payloads are the queryable
-surface for filtering, grouping, pruning, and citation — prose-only fields are
+surface for filtering, grouping, pruning, and citation: prose-only fields are
 not allowed for values clients need to filter on.
 
 > Authoritative schema:
@@ -39,7 +39,7 @@ MCP/REST object.
 > **Shipped divergences:** the `registry` adapter stamps the invalid
 > `source_family="registry"` and `axon-services` remaps it to `package` (and
 > `pkg_*` → `package_*`) before validation. Reddit ships `reddit_*` field names
-> (not `social_*`); YouTube ships `yt_*` (not `transcript_*`) — deliberate
+> (not `social_*`); YouTube ships `yt_*` (not `transcript_*`): deliberate
 > deferred promotions, since renaming shipped indexed fields is a breaking
 > payload change.
 
@@ -89,7 +89,7 @@ does not delete the shared document and its other paths.
 `code_is_test`, `code_is_generated`, `code_parser`, `code_parser_version`,
 `code_parse_status` (`parsed`/`partial`/`fallback`/`unsupported`/`failed`),
 `code_chunk_source` (`ast_symbol`/`ast_node`/`markdown_fence`/`line_window`),
-**`code_symbol_name`** / **`code_symbol_kind`** (not bare `symbol_*` — bare
+**`code_symbol_name`** / **`code_symbol_kind`** (not bare `symbol_*`: bare
 forms are rejected for the `code` family), `symbol_kind` ∈
 {`function`,`method`,`struct`,`class`,`module`,`trait`},
 `symbol_qualified_name`, `symbol_signature`, `symbol_visibility`,
@@ -116,7 +116,7 @@ or `source_context`; a document summary does not overwrite that chunk's method.
   `derived`.
 - **`redaction_status`** (required, stamped immediately before validation):
   `clean`, `redacted`, `failed`.
-- **Hashing** — all SHA-256 over UTF-8 bytes, encoded `sha256:<lowercase hex>`:
+- **Hashing**: all SHA-256 over UTF-8 bytes, encoded `sha256:<lowercase hex>`:
   `raw_content_hash` (pre-normalization), `content_hash` (post-normalization),
   `chunk_hash` (chunk text + locator metadata).
 

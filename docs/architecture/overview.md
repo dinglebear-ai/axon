@@ -4,11 +4,11 @@ created: 2026-02-25
 updated: 2026-09-29
 ---
 
-# Axon Architecture
+# Axon architecture
 
 Last reviewed: 2026-09-29
 
-Axon exposes one Rust service layer through CLI, MCP, and HTTP/app surfaces.
+Axon offers one Rust service layer through CLI, MCP, and HTTP/app surfaces.
 The unified source pipeline is implemented, not a future migration. Source
 acquisition, document preparation, embedding, publication, graph updates, and
 cleanup share source identity, generations, and a durable job lifecycle.
@@ -90,7 +90,7 @@ process configuration.
 
 The entry points in
 [`axon-services::source`](../../crates/axon-services/src/source.rs) resolve
-and authorize a `SourceRequest`, invoke adapter-owned acquisition, and run
+and authorize a `SourceRequest`, call adapter-owned acquisition, and run
 the shared document/publication pipeline.
 
 ```mermaid
@@ -147,7 +147,7 @@ and authorized CLI/MCP tools reuse the same adapter and source contracts.
 Use the [adapter scope registry](../reference/sources/adapter-scopes.md) for
 supported scopes, and [source onboarding](../development/adding-source.md)
 when extending acquisition. Provider metadata discovery does not grant
-permission to execute a tool.
+permission to run a tool.
 
 ## Durable jobs and workers
 

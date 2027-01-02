@@ -1,4 +1,4 @@
-# MCP Tool Contract
+# MCP tool contract
 
 Last reviewed: 2026-09-29
 
@@ -52,7 +52,7 @@ Example arguments for the legacy aggregate:
 
 This submits work when actually called; it is not a read-only capability
 probe. Host-local inputs require server-side allowed roots and acquisition
-authorization. CLI/MCP tool-source discovery is not permission to execute
+authorization. CLI/MCP tool-source discovery is not permission to run
 the discovered tool. See [source scopes](../sources/adapter-scopes.md).
 
 ## Response modes and artifacts

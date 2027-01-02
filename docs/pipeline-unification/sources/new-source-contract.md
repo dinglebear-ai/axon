@@ -116,7 +116,7 @@ Resolver behavior:
 
 ## Scope Requirements
 
-Each source exposes `SourceScopeCapability` rows.
+Each source has `SourceScopeCapability` rows.
 
 Required fields:
 
@@ -131,7 +131,7 @@ Required fields:
 | `may_access_local_paths` | Whether local filesystem reads are possible. |
 | `may_perform_network_fetches` | Whether network access is possible. |
 | `may_call_render_provider` | Whether browser rendering may be used. |
-| `may_execute_tools` | Whether local/remote tools may be executed. |
+| `may_execute_tools` | Whether local/remote tools may be run. |
 | `accepts_uploads` | Whether staged uploads can satisfy this source. |
 | `output_item_kind` | Primary item kind emitted. |
 | `option_schema` | Scope-specific option schema. |
@@ -169,7 +169,7 @@ pub trait SourceAdapter {
 ```
 
 Adapters do not resolve or plan. `SourceResolver` resolves raw user input,
-`SourceRouter` creates `SourcePlan`, and adapters execute discovery, acquisition,
+`SourceRouter` creates `SourcePlan`, and adapters run discovery, acquisition,
 and normalization for that plan.
 
 Adapters must:
@@ -316,7 +316,7 @@ Required declarations:
 | `auth_scope` | Required Axon caller scope. |
 | `network_policy` | Allowed hosts, redirects, private-network policy. |
 | `local_path_policy` | Allowed local roots or path prompts. |
-| `tool_execution_policy` | Whether tools/commands may execute. |
+| `tool_execution_policy` | Whether tools/commands may run. |
 | `redaction_policy` | Fields/content that must be scrubbed. |
 
 Secrets stay in `.env` or `CredentialProvider`. Source options may reference a

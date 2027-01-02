@@ -32,7 +32,7 @@ axon domains [FLAGS]
 
 None.
 
-## Required Environment Variables
+## Required environment variables
 
 | Variable | Description |
 |----------|-------------|
@@ -46,9 +46,9 @@ All global flags apply. Key flags:
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--collection <name>` | `axon` | Qdrant collection to inspect. Also settable via `AXON_COLLECTION`. |
+| `--collection <name>` | `axon` | Qdrant collection to inspect. Also settable through `AXON_COLLECTION`. |
 | `--json` | `false` | JSON output format. |
-| `--domain <host-or-url>` | — | Check whether one exact indexed domain/host has at least one stored URL. URL input is accepted and normalized to its host. |
+| `--domain <host-or-url>` | none | Check whether one exact indexed domain/host has at least one stored URL. URL input is accepted and normalized to its host. |
 
 ## Examples
 
@@ -69,14 +69,14 @@ axon domains --domain docs.rs
 axon domains --domain https://docs.rs/std --json
 ```
 
-## Domain Modes
+## Domain modes
 
 | Mode | How to enable | Output |
 |------|---------------|--------|
 | Fast (default) | `AXON_DOMAINS_DETAILED` unset/false | `domain -> vectors` |
 | Detailed | `AXON_DOMAINS_DETAILED=1` | `domain -> urls + vectors` |
 
-## Tuning Environment Variable
+## Tuning environment variable
 
 | Variable | Default | Description |
 |----------|---------|-------------|

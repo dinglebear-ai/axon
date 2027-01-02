@@ -71,7 +71,7 @@ Repository code does not mutate branch protection. Details are in
 
 ## Live WIF, grants, and provider gateways
 
-Operators, not repository automation, deploy:
+A person, not repository automation, deploys:
 
 - `config/tailscale/axon-ci-wif.json`, which binds immutable GitHub owner,
   repository, workflow, audience, environment/ref, token lifetime, and replay.
@@ -85,7 +85,7 @@ The workflow pins Tailscale action
 `780049a30b6ff5c378a9e7b389d15ece7a204888` and client `1.94.2`, uses WIF rather
 than a long-lived OAuth secret, and has only `contents: read` and
 `id-token: write`. Trusted triggers are protected main, schedule, and approved
-manual dispatch—never forks, pull requests, `pull_request_target`, or merge refs.
+manual dispatch, never forks, pull requests, `pull_request_target`, or merge refs.
 
 Protected-environment secrets hold peer names, gateway URLs, the expected peer
 set, and application bearer values. Repository variables hold only the WIF client
@@ -186,7 +186,7 @@ context and preserves workflow/evidence collection.
 
 Quarantine is governed by `config/e2e/quarantine.json` and
 `config/e2e/quarantine.schema.json`. Security, authentication, trust-boundary,
-redaction, and cleanup cases cannot be quarantined. An entry remains executed
+redaction, and cleanup cases cannot be quarantined. An entry remains run
 and visible, contributes no healthy coverage, and requires owner, issue,
 rationale, restoration metric, and bounded expiry. Validate it with
 `just e2e-flake-governance`.

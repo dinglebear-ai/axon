@@ -23,18 +23,18 @@ document fixes. `docs/pipeline-unification/plans/finish-unification-metaplan.md`
 still frames `axon-extract` as a **transitional** vertical-extractor catalog
 whose modules should eventually be re-homed under `axon-adapters`/`axon-parse`
 ownership at final closeout. That is an open follow-up, not a requirement this
-contract enforces — this contract describes the crate as it exists today,
+contract enforces: this contract describes the crate as it exists today,
 consumed one-way by `axon-adapters`.
 
 ## Owns
 
 - plain-module vertical extractors: `INFO` capability constant, `matches(url)`
   predicate, and `async extract(url, ctx)` function per site
-- `VerticalContext` — the narrowed `ServiceContext` view passed to every
+- `VerticalContext`: the narrowed `ServiceContext` view passed to every
   extractor
-- `VerticalError` — the extractor error type (re-exported from
+- `VerticalError`: the extractor error type (re-exported from
   `axon-core`'s service error taxonomy)
-- `ScrapedDoc` / `ExtractorInfo` — extractor output and capability types
+- `ScrapedDoc` / `ExtractorInfo`: extractor output and capability types
 - shared git-source structured payload shaping (`git_payload`) consumed by the
   GitHub verticals (repo, issue, PR, release)
 - the `auto_dispatch` capability flag distinguishing default-on extractors
@@ -56,7 +56,7 @@ consumed one-way by `axon-adapters`.
 
 Only `verticals` is declared `pub mod` in `lib.rs`; `context`, `error`,
 `git_payload`, and `types` are private modules whose types are re-exported at
-the crate root via `pub use`.
+the crate root through `pub use`.
 
 ```text
 lib.rs
@@ -88,12 +88,12 @@ verticals/
 
 ## Public API
 
-- `VerticalContext` — defined here
-- `VerticalError` — defined here (re-export of
+- `VerticalContext`: defined here
+- `VerticalError`: defined here (re-export of
   `axon_core::error::ServiceTaxonomyError`)
-- `ExtractorInfo` — defined here
-- `ScrapedDoc` — defined here
-- `verticals::<name>::{INFO, matches, extract}` — defined here, one module per
+- `ExtractorInfo`: defined here
+- `ScrapedDoc`: defined here
+- `verticals::<name>::{INFO, matches, extract}`: defined here, one module per
   extractor
 
 `ScrapedDoc.extractor_name` and `ScrapedDoc.extractor_version` cross into the
@@ -124,7 +124,7 @@ types converted into `axon-api` DTOs by the consuming adapter, not
 
 ## Generated Artifacts
 
-- none — extractor capability metadata (`ExtractorInfo`) is consumed directly
+- none: extractor capability metadata (`ExtractorInfo`) is consumed directly
   by `axon-adapters::vertical_registry::list()`, not generated into a
   standalone schema doc
 
@@ -145,7 +145,7 @@ types converted into `axon-api` DTOs by the consuming adapter, not
   `axon-adapters::vertical_registry::dispatch_by_url()` (asserted in
   `axon-adapters`, not here)
 - an `axon-adapters` exhaustiveness test asserts every `verticals::list()`
-  entry has a corresponding `dispatch_by_name()` arm — that ownership stays in
+  entry has a corresponding `dispatch_by_name()` arm: that ownership stays in
   `axon-adapters`, not duplicated here
 
 ## Acceptance Criteria

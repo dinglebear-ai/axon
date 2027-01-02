@@ -4,7 +4,7 @@ created: 2026-04-04
 updated: 2026-09-29
 ---
 
-# Technology Choices -- Axon
+# Technology choices
 
 Last reviewed: 2026-09-29
 

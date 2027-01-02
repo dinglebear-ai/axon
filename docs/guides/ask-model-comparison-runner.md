@@ -4,13 +4,13 @@ created: 2026-06-07
 updated: 2026-07-30
 ---
 
-# Ask Model Comparison Runner
+# Ask model comparison runner
 
 `scripts/run-ask-model-comparison.sh` orchestrates repeatable `axon ask` comparisons across multiple LLM configurations. It runs the same question set against each selected profile, stores every answer, captures stderr separately, captures `axon ask --explain --diagnostics --json` retrieval traces, and writes a JSON run artifact with timing plus the effective Axon config for each model.
 
 The runner was created for the indexed general-knowledge question set in `reports/llm-ask-comparison-2026-06-07/questions-indexed-general.md`, but it can run any markdown file that follows the same `## Questions` / `## Answer Key` structure.
 
-## Quick Start
+## Quick start
 
 ```bash
 # Validate script behavior without network or model calls.
@@ -23,7 +23,7 @@ scripts/run-ask-model-comparison.sh --dry-run --skip-preflight
 scripts/run-ask-model-comparison.sh
 ```
 
-The full default run executes 10 questions against five profiles. With explain capture enabled, that is 50 answer calls plus 50 explain calls, for 100 total `axon ask` invocations. With `--no-explain`, it runs only the 50 answer calls.
+The full default run runs 10 questions against five profiles. With explain capture enabled, that is 50 answer calls plus 50 explain calls, for 100 total `axon ask` invocations. With `--no-explain`, it runs only the 50 answer calls.
 
 ## Prerequisites
 
@@ -50,7 +50,7 @@ For reliable comparisons, prefer a fresh release build:
 cargo build --release --bin axon
 ```
 
-## Question File Format
+## Question file format
 
 The runner extracts questions only from the numbered list between `## Questions` and `## Answer Key`.
 
@@ -180,7 +180,7 @@ ${GEMMA_OPENAI_BASE_URL:-http://127.0.0.1:8080/v1}/models
 
 Skip that check with `--skip-preflight`.
 
-## llama.cpp Setup
+## llama.cpp setup
 
 The local Gemma profile expects the llama.cpp compose service to be online. From the repo root:
 
@@ -198,7 +198,7 @@ curl -fsS http://127.0.0.1:8080/v1/models | jq
 
 The compose default context is `131072` tokens. The runner caps Axon ask context for Gemma with `AXON_ASK_MAX_CONTEXT_CHARS=128000` unless overridden.
 
-## Base Env Handling
+## Base env handling
 
 Override profiles are built from a temporary copy of the base env file.
 
@@ -248,7 +248,7 @@ AXON_CHROME_REMOTE_URL=http://axon-chrome:6000 -> http://127.0.0.1:6000
 
 Each profile also gets a temporary `AXON_SQLITE_PATH` under the runner's `mktemp` directory so startup/job bookkeeping does not mutate the real `~/.axon/jobs.db` during comparisons.
 
-## Labels and Paths
+## Labels and paths
 
 Profile output directories are derived from profile labels. Labels from environment-controlled model names are slugified before use, so a model override such as `../bad/model` becomes a safe directory name like `cli-api-bad-model`.
 
@@ -256,7 +256,7 @@ The original provider and model strings are still recorded in `run.json`; only t
 
 Labels must be unique after slugification. For example, if two model overrides both produce `cli-api-same-model`, the runner exits before creating a misleading result set.
 
-## Output Layout
+## Output layout
 
 Default output directory:
 
@@ -301,7 +301,7 @@ run-20260607-190000/
 
 Raw answer markdown, stderr logs, and explain JSON traces can include retrieved source snippets, internal URLs, local paths, and provider diagnostics. Treat raw run directories as review-before-commit artifacts. Commit or share only after checking whether those traces should be redacted.
 
-## Terminal Progress
+## Terminal progress
 
 The script prints human-readable progress to stderr while keeping stdout reserved for the final output directory path. This makes it easy to capture the path programmatically without losing live progress in the terminal.
 
@@ -340,7 +340,7 @@ Run complete
   failures: 0
 ```
 
-## `run.json` Schema
+## `run.json` schema
 
 Top-level shape:
 
@@ -427,7 +427,7 @@ Each result represents one model/question invocation:
 
 The answer body itself is stored in `stdout_file`. The JSON stores paths and timing, not duplicated full answer text. When `--no-explain` is used, all explain-specific result fields are `null`, `capture_explain` is `false`, and no `QNN.explain.json` files are written.
 
-## Answer Markdown
+## Answer markdown
 
 Each `QNN.md` file starts with a small run header:
 
@@ -448,7 +448,7 @@ Each `QNN.md` file starts with a small run header:
 
 This makes individual answer files readable without opening `run.json`.
 
-## Common Commands
+## Common commands
 
 Run only the current configuration:
 

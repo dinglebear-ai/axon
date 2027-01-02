@@ -11064,7 +11064,7 @@
         "path": "crates/axon-vectors/src/schema_registry.rs"
       },
       {
-        "checksum": "sha256:9c49c3341d58013f62f7cb73114a167916492ab3631930599ecbade8675bc0f8",
+        "checksum": "sha256:fbb0a30f8e8362f3fbed822ae5f005a584b970aed62850748aee206d19e2fd30",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/schemas/vector-payload-schema.md"
       },
@@ -11074,7 +11074,7 @@
         "path": "docs/pipeline-unification/sources/chunking-contract.md"
       },
       {
-        "checksum": "sha256:0949696be514fae1eb4222d023e524e8f280a5ff79ccf2ec727f5a97d8105c33",
+        "checksum": "sha256:614d5c640f91cdac5320f77d48993ec885685f60e556acbd2620e3d52467788e",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/sources/metadata-payload.md"
       },

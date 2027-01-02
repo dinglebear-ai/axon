@@ -4,7 +4,7 @@ created: 2026-07-15
 updated: 2026-09-29
 ---
 
-# Repository Structure
+# Repository structure
 
 Last reviewed: 2026-09-29
 

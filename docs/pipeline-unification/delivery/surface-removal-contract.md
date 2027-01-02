@@ -28,7 +28,7 @@ cleanup path as `axon <url> --scope page`.
 - Delete old code paths after canonical replacements are implemented.
 - Do not keep aliases.
 - Do not keep hidden shims.
-- Do not execute legacy behavior through remap code.
+- Do not run legacy behavior through remap code.
 - Retained convenience commands must be projections over canonical DTOs and
   services, not alternate data paths.
 

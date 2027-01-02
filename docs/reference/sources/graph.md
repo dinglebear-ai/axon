@@ -15,7 +15,7 @@ See the family contract for declared output paths.
 | Path | SHA-256 |
 |---|---|
 | `crates/axon-graph/src/schema_registry.rs` | `sha256:bed4a1a35628922b24094d02417bd57a1cfcf284093f2cd87b1b545edc4a66b1` |
-| `docs/pipeline-unification/schemas/graph-schema.md` | `sha256:3762daffd2a22c2117ad023cce6fa03bcc39c42e58111a31d6c77b02891aa6d4` |
+| `docs/pipeline-unification/schemas/graph-schema.md` | `sha256:c2be52998024b37e8e65b6047a93a08b861aa326291825ba28a5650d8b5815ce` |
 
 ## Root Shape
 

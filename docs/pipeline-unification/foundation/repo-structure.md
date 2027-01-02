@@ -160,8 +160,7 @@ crates/axon-error/src/
 ### `axon-api`
 
 **Reflects the crate's actual shipped `pub mod` surface (synced 2026-07-12
-from `crates/axon-api/src/lib.rs`), not this contract's minimal target list —
-`axon-api` is one of five pre-existing crates that keep their
+from `crates/axon-api/src/lib.rs`), not this contract's minimal target list: `axon-api` is one of five pre-existing crates that keep their
 current-behavior module surface until the #298 cutover. See
 `docs/pipeline-unification/foundation/crate-structure.md`'s `axon-api`
 section and `xtask/src/checks/crate_contracts_spec.rs`.**
@@ -363,7 +362,7 @@ crates/axon-jobs/src/{lib.rs,store.rs,sqlite.rs,migration.rs,runtime.rs,job.rs,a
 The four transport-adjacent crates below (`axon-services`, `axon-mcp`,
 `axon-web`, `axon-cli`) are, along with `axon-api` above, the five
 pre-existing crates that keep their current-behavior module surface until
-the #298 cutover — these lines reflect their actual shipped `pub mod`
+the #298 cutover: these lines reflect their actual shipped `pub mod`
 surface (synced 2026-07-12 from each crate's `src/lib.rs`), not this
 contract's minimal target list. See
 `docs/pipeline-unification/foundation/crate-structure.md`'s per-crate
@@ -371,7 +370,7 @@ sections and `xtask/src/checks/crate_contracts_spec.rs`. `pub(crate) mod`
 internals in `axon-services` (`web_source`, `git_source`, `feed_source`,
 `reddit_source`, `registry_source`, `sessions_source`, `local_source`,
 `contract_write`) and the private `cors` module in `axon-mcp` are
-intentionally excluded — they aren't public API.
+intentionally excluded: they aren't public API.
 
 ```text
 crates/axon-services/src/{lib.rs,action_api.rs,artifacts.rs,brand.rs,client_contract.rs,code_search_watch.rs,config.rs,config_snapshot_hash.rs,context.rs,crawl.rs,crawl_sync.rs,debug.rs,diff.rs,document.rs,embed.rs,endpoints.rs,events.rs,extract.rs,feed_acquire.rs,feed_target.rs,freshness.rs,git_acquire.rs,graph.rs,ingest.rs,jobs.rs,map.rs,memory.rs,migrate.rs,mobile_sessions.rs,prune.rs,query.rs,reddit_acquire.rs,reddit_target.rs,refresh.rs,registry_acquire.rs,reset.rs,runtime.rs,scrape.rs,screenshot.rs,search.rs,search_crawl.rs,service_traits.rs,sessions.rs,sessions_legacy.rs,sessions_target.rs,setup.rs,source.rs,source_jobs.rs,summarize.rs,sync.rs,system.rs,transport.rs,types.rs,watch.rs,youtube_acquire.rs,youtube_target.rs}

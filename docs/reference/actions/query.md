@@ -19,7 +19,7 @@ Family-level navigation does not imply identical suboperations or request shapes
 
 Semantic vector search against the local Qdrant collection. The command embeds the query with TEI, searches Qdrant, reranks candidates, and returns diversified results with snippets.
 
-## Related Retrieval Commands
+## Related retrieval commands
 
 | Command | Meaning |
 |---|---|
@@ -39,9 +39,9 @@ axon query --query "<text>" [FLAGS]
 
 | Argument | Description |
 |----------|-------------|
-| `<text>` | Query text (positional, or via `--query`). |
+| `<text>` | Query text (positional, or through `--query`). |
 
-## Required Environment Variables
+## Required environment variables
 
 | Variable | Description |
 |----------|-------------|
@@ -56,12 +56,12 @@ All global flags apply. Key flags:
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--query <text>` | — | Query text (alternative to positional argument). |
+| `--query <text>` | none | Query text (alternative to positional argument). |
 | `--limit <n>` | `10` | Number of query results to return. |
-| `--collection <name>` | `axon` | Qdrant collection to search. Also settable via `AXON_COLLECTION`. |
+| `--collection <name>` | `axon` | Qdrant collection to search. Also settable through `AXON_COLLECTION`. |
 | `--diagnostics` | `false` | Adds per-result debug fields in human output (`vector_score`, full URL). |
-| `--since <date>` | — | Filter results to content indexed on or after this date. Accepts `7d`, `30d`, `1w`, `YYYY-MM-DD`, or RFC3339. |
-| `--before <date>` | — | Filter results to content indexed on or before this date. Same formats as `--since`. |
+| `--since <date>` | none | Filter results to content indexed on or after this date. Accepts `7d`, `30d`, `1w`, `YYYY-MM-DD`, or RFC3339. |
+| `--before <date>` | none | Filter results to content indexed on or before this date. Same formats as `--since`. |
 | `--no-hybrid-search` | `false` | Disable hybrid (dense + BM42 sparse + RRF) retrieval; force dense-only. Overrides `AXON_HYBRID_SEARCH=true`. |
 | `--json` | `false` | Machine-readable output (one JSON object per result line). |
 

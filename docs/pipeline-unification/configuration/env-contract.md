@@ -7,7 +7,7 @@ This is the target clean-break `.env` shape. **Updated (G1-27, 2026-07-09
 audit):** the unified `AXON_*` names are already primary in the live
 implementation; `AXON_MCP_*` no longer needs a broad migration. It survives
 only as a small set of documented deprecated-key compatibility shims (read
-as a fallback when the unified key is absent) — most of the config surface
+as a fallback when the unified key is absent): most of the config surface
 already reads the unified names directly.
 
 `.env` is for bootstrap values that must be environment variables: service URLs,

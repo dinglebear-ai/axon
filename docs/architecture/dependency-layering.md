@@ -4,7 +4,7 @@ created: 2026-07-15
 updated: 2026-07-30
 ---
 
-# Dependency Layering
+# Dependency layering
 
 Last Modified: 2026-07-25
 
@@ -14,7 +14,7 @@ internals. This keeps the source pipeline one path and keeps transports as
 thin projections over `axon-services`.
 
 > Implementation: [`xtask/src/checks/layering.rs`](../../xtask/src/checks/layering.rs)
-> (+ `layering_tests.rs`). Run via `cargo xtask check-layering` or the
+> (+ `layering_tests.rs`). Run through `cargo xtask check-layering` or the
 > aggregate `cargo xtask check`.
 > Ownership rule: [crate-ownership.md](crate-ownership.md).
 
@@ -65,7 +65,7 @@ scope through later `&&` operands and their successful body. Closure body
 effects, async-block body effects, and short-circuit Boolean right-hand sides
 merge as optional while calls inside those bodies are still scanned. Newly
 shadowed bindings remain isolated. Syntax-visible block tails, `if` branch
-results, and match-arm results—including branch-local tail bindings—propagate
+results, and match-arm results, including branch-local tail bindings, propagate
 provider shape into local bindings and assignment targets. Direct match-arm
 tails retain arm-pattern binding shape before the pattern scope closes.
 Whitelisted wrapper call/method chains, references/dereferences, and indexed
@@ -94,7 +94,7 @@ It rejects:
   `RenderProvider`, `NetworkCaptureProvider`, `GraphStore`, `ArtifactStore`,
   and `LlmProvider` type/import/UFCS access, known concrete provider
   construction, provider-bearing domain-crate globs, named handle
-  destructuring, low-collision provider methods, and every method invoked on a
+  destructuring, low-collision provider methods, and every method called on a
   proven provider binding. The sanctioned `axon_services::*` facade glob is
   not provider-bearing and remains allowed;
 - raw provider-handle member access outside the fixed

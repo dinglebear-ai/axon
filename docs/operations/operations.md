@@ -4,7 +4,7 @@ created: 2026-02-25
 updated: 2026-09-29
 ---
 
-# Operations Runbook
+# Operations runbook
 
 Last reviewed: 2026-09-29
 
@@ -29,8 +29,8 @@ effective environment/configuration paths, SQLite and artifact roots, and
 provider origins. Do not print credentials while collecting this record.
 Verify ownership, permissions, available space, and the intended collection.
 
-The local CLI executes in-process. It does not forward arbitrary commands to
-a remote Axon API through `AXON_SERVER_URL`. On an operator workstation, use
+The local CLI runs in-process. It does not forward arbitrary commands to
+a remote Axon API through `AXON_SERVER_URL`. On your own computer, use
 the server's real REST/MCP transport for remote state, or explicitly operate
 on the runtime host. See [MCP connection](../reference/mcp/connect.md).
 
@@ -55,7 +55,7 @@ axon serve
 ```
 
 `just services-up` operates the configured Compose provider stack; it does
-not establish a production Axon deployment. `just dev` first invokes
+not establish a production Axon deployment. `just dev` first calls
 `just stop`, builds, starts TEI/Chrome, then runs `axon mcp`; it is not a
 non-disruptive synonym for `axon serve`. Read [deployment](deployment.md)
 before choosing either workflow.

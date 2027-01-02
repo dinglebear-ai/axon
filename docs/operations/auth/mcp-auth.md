@@ -1,13 +1,13 @@
 ---
-title: "MCP Auth — Axon"
+title: "MCP Auth: Axon"
 created: 2026-03-10
 updated: 2026-07-30
 ---
 
-# MCP Auth — Axon
+# MCP auth
 Last Modified: 2026-06-01
 
-## Table of Contents
+## Table of contents
 
 1. [Overview](#overview)
 2. [How It Works](#how-it-works)
@@ -27,7 +27,7 @@ authentication on the HTTP transport. The `stdio` transport runs as a child proc
 of the MCP client and has no network listener, so no HTTP authentication handshake is applied there. Local execution
 authority and operation/source authorization remain relevant.
 
-The HTTP transport exposes the configured legacy, atomic, or combined tool
+The HTTP transport offers the configured legacy, atomic, or combined tool
 projection at `/mcp`, including the separate dashboard tool.
 HTTP auth has two modes:
 
@@ -38,22 +38,21 @@ HTTP auth has two modes:
   endpoints. The static bearer token continues to work in dual mode when set.
 
 **Key facts:**
-- Auth is enforced by `crates/axon-mcp/src/auth.rs` via lab-auth `AuthLayer`.
-- A shared static token can be configured via `AXON_HTTP_TOKEN`.
+- Auth is enforced by `crates/axon-mcp/src/auth.rs` through lab-auth `AuthLayer`.
+- A shared static token can be configured through `AXON_HTTP_TOKEN`.
 - OAuth mode is configured through `AXON_AUTH_MODE=oauth` and the
   Google/public URL variables below.
 - Clients authenticate using either header:
   - `Authorization: Bearer <AXON_HTTP_TOKEN>`
   - `x-api-key: <AXON_HTTP_TOKEN>`
 - Token comparison uses constant-time equality (`subtle::ConstantTimeEq`).
-- Loopback binds (`127.0.0.1`, `::1`, `localhost`) may run **without** auth —
-  startup logs a warning. Non-loopback binds (`0.0.0.0`, public hostnames) **require**
+- Loopback binds (`127.0.0.1`, `::1`, `localhost`) may run **without** auth:   startup logs a warning. Non-loopback binds (`0.0.0.0`, public hostnames) **require**
   `AXON_HTTP_TOKEN` or `AXON_AUTH_MODE=oauth`; otherwise the server refuses
   to start in `build_auth_policy`.
 
 ---
 
-## How It Works
+## How it works
 
 ```
 [MCP Client]
@@ -148,7 +147,7 @@ The unified `axon serve` command (no subcommand) also starts MCP HTTP at
 
 ---
 
-## Environment Variables
+## Environment variables
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
@@ -166,7 +165,7 @@ The unified `axon serve` command (no subcommand) also starts MCP HTTP at
 
 ---
 
-## MCP Client Configuration
+## MCP client configuration
 
 ### Claude Code (HTTP transport)
 
@@ -217,7 +216,7 @@ Or with `x-api-key`:
 }
 ```
 
-stdio transport does not perform any auth check — the MCP client owns the
+stdio transport does not perform any auth check: the MCP client owns the
 process lifecycle and the binary inherits its environment.
 
 ### mcporter
@@ -269,18 +268,18 @@ curl -s -X POST http://localhost:8001/mcp \
 
 ---
 
-## Security Model
+## Security model
 
-- **Static bearer token** — single shared secret, comparable in constant time.
-- **OAuth mode** — Google OAuth + lab-auth JWT validation and dynamic client
+- **Static bearer token**: single shared secret, comparable in constant time.
+- **OAuth mode**: Google OAuth + lab-auth JWT validation and dynamic client
   registration. OAuth mode can run alongside the static bearer token.
-- **Loopback default** — startup refuses non-loopback binds without bearer or OAuth
+- **Loopback default**: startup refuses non-loopback binds without bearer or OAuth
   auth, so a forgotten env var on a public host fails closed instead of running
   unauthenticated.
-- **Host allowlist** — `host_validation_middleware` rejects requests whose `Host`
+- **Host allowlist**: `host_validation_middleware` rejects requests whose `Host`
   header is not in the loopback set or `AXON_ALLOWED_ORIGINS`.
-- **CORS allowlist** — `mcp_http_cors_middleware` restricts browser-origin requests.
-- **stdio is unauthenticated** — relies on OS process boundaries: the MCP client
+- **CORS allowlist**: `mcp_http_cors_middleware` restricts browser-origin requests.
+- **stdio is unauthenticated**: relies on OS process boundaries: the MCP client
   spawns the server with its own environment.
 
 ---

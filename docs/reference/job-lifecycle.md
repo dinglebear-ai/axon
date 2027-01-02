@@ -1,4 +1,4 @@
-# Job Lifecycle
+# Job lifecycle
 Last Modified: 2026-07-15
 
 The async-job state machine for Axon. Jobs use SQLite persistence and
@@ -12,7 +12,7 @@ For crate/module ownership, see
 and
 [`../../crates/axon-services/src/CLAUDE.md`](../../crates/axon-services/src/CLAUDE.md).
 
-## Job Kinds
+## Job kinds
 
 Durable jobs live in the `jobs` table. The canonical public/runtime job kinds
 are:
@@ -36,7 +36,7 @@ scope (`page`, `site`, or `docs`). Local embedding and ingest-like source
 families also enter through `source` unless they are a dedicated non-source
 operation such as `extract`.
 
-## State Model
+## State model
 
 Lifecycle status values are enforced by the durable jobs schema and mirrored in
 `axon_api::source::LifecycleStatus`:
@@ -56,7 +56,7 @@ The durable store also accepts `pending` and `blocked` for compatibility with
 internal scheduler states. Transports render these states through typed job DTOs
 instead of table-specific rows.
 
-## Enqueue Flow
+## Enqueue flow
 
 1. A CLI, REST, MCP, or service caller builds a typed request, such as
    `SourceRequest`, `ExtractRequest`, or a job-control request.
@@ -76,7 +76,7 @@ Fire-and-forget clients receive a job id. `--wait true` callers enqueue and
 poll until the job reaches a terminal state or the configured wait timeout is
 hit.
 
-## Worker Flow
+## Worker flow
 
 Workers are in-process and are spawned by the service runtime:
 
@@ -110,7 +110,7 @@ rendered through:
 Source jobs keep one job id across acquire, prepare, embed, publish, graph, and
 cleanup. There is no child embedding handoff for web source/scrape/map work.
 
-## Cancellation And Recovery
+## Cancellation and recovery
 
 Cancellation uses the durable job API:
 
@@ -129,7 +129,7 @@ job model:
 The watchdog reclaims stale running jobs based on configured stale/confirm
 thresholds and provider cooldown state.
 
-## Operational Commands
+## Operational commands
 
 Use the generic jobs surface for lifecycle operations:
 
@@ -150,7 +150,7 @@ axon scrape https://example.com --wait true
 axon extract https://example.com --wait true
 ```
 
-## Failure Modes
+## Failure modes
 
 | Layer | Symptom | Recovery |
 |---|---|---|
@@ -160,7 +160,7 @@ axon extract https://example.com --wait true
 | Queue cleanup | Terminal jobs removed by cleanup policy | Re-run the source or inspect artifacts before cleanup |
 | Unknown job id | Status returns not found | Check `axon jobs list` and request logs |
 
-## Source Map
+## Source map
 
 Active code:
 

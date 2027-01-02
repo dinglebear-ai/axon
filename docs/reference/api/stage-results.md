@@ -1,9 +1,8 @@
-# Stage Results
+# Stage results
 
 Last Modified: 2026-07-19
 
-Stage results describe pipeline progress and outcomes across every stage —
-acquisition, preparation, graphing, embedding, publishing, and cleanup. They
+Stage results describe pipeline progress and outcomes across every stage: acquisition, preparation, graphing, embedding, publishing, and cleanup. They
 are transport-neutral: CLI, MCP, REST, web, and mobile clients consume the
 same DTO shapes.
 
@@ -16,11 +15,11 @@ same DTO shapes.
 ## Shape rule
 
 Every stage returns either `StageExecutionResult<T>` (for a simple payload `T`)
-or a concrete result DTO that embeds a `StageResultHeader` — **except** two
+or a concrete result DTO that embeds a `StageResultHeader`, **except** two
 header-less exceptions:
 
-- `EmbeddingResult` (`embedding` stage) — carries its own `batch_id`/`job_id`.
-- `SourceResult` (`complete` stage) — the terminal job-summary DTO; already
+- `EmbeddingResult` (`embedding` stage): carries its own `batch_id`/`job_id`.
+- `SourceResult` (`complete` stage): the terminal job-summary DTO; already
   carries `job_id`/`status`/`warnings` directly and is never wrapped a second
   time.
 
@@ -44,7 +43,7 @@ struct StageResultHeader {
 `chunks_total`/`done`, `bytes_total`/`done` (totals are `Option<u64>`; done
 counters are `u64`).
 
-## Stage → result type
+## Stage to result type
 
 | Stage | Result type |
 |---|---|
@@ -109,8 +108,8 @@ terminal `stage_completed`/`stage_degraded`/`stage_failed`. Events use
 ## Ownership
 
 DTO ownership lives in `axon-api`. Emission lives in the service/domain stage
-that performs the work. Transports render these DTOs — they do not invent
+that performs the work. Transports render these DTOs: they do not invent
 surface-specific progress models.
 
 If a stage result shape changes, update this file, `crates/axon-api/src/source/stage.rs`,
-and regenerate via `cargo xtask schemas api` in the same PR.
+and regenerate through `cargo xtask schemas api` in the same PR.

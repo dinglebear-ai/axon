@@ -4,7 +4,7 @@ created: 2026-05-21
 updated: 2026-09-30
 ---
 
-# Refreshing and Reindexing Sources
+# Refreshing and reindexing sources
 
 Last reviewed: 2026-09-29
 

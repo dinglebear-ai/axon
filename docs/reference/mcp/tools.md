@@ -1,4 +1,4 @@
-# MCP Tools Reference -- Axon
+# MCP tools reference
 
 Last reviewed: 2026-09-29
 

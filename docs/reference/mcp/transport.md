@@ -1,4 +1,4 @@
-# Transport Methods -- Axon MCP
+# Transport methods
 
 Last reviewed: 2026-09-29
 
@@ -14,7 +14,7 @@ Transport selection does not create another source pipeline or job store.
 ## Stdio
 
 Configure the client with an absolute Axon executable path and `mcp` argument.
-Use the executing account's intended configuration and provider endpoints.
+Use the running account's intended configuration and provider endpoints.
 Stdout is protocol output; diagnostics belong on stderr. No HTTP bearer
 handshake is required for a local child process, but local execution
 authority and source/tool access policies still matter.

@@ -1,4 +1,4 @@
-# Axon Feature Flags
+# Axon feature flags
 
 Last reviewed: 2026-09-29
 
@@ -57,4 +57,4 @@ Use [testing](../development/testing.md),
 [crate ownership](../architecture/crate-ownership.md), and current CI
 workflows for required gates. Update generated references after changing
 manifests and preserve the matching lockfile. Do not document a placeholder
-as implemented functionality before the runtime and tests exist.
+as implemented features before the runtime and tests exist.

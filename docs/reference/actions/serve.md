@@ -26,7 +26,7 @@ axon serve
 axon serve mcp [--transport http|both]
 ```
 
-## What It Runs
+## What it runs
 
 `axon serve` starts one Axum HTTP server on
 `AXON_HTTP_HOST:AXON_HTTP_PORT` (default `127.0.0.1:8001`). HTTP MCP
@@ -42,7 +42,7 @@ Mounted surfaces:
 - Static web panel assets.
 - OAuth metadata and auth routes when `AXON_AUTH_MODE=oauth`.
 
-`serve` is the only way to expose Axon over HTTP — the `axon` CLI and MCP server
+`serve` is the only way to expose Axon over HTTP: the `axon` CLI and MCP server
 otherwise run every action in-process. `serve` does not supervise Next.js, a shell
 WebSocket server, or separate worker processes. In-process workers are initialized
 lazily by the service context when API requests need them.

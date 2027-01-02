@@ -49,8 +49,8 @@ Agents must not learn a new CLI surface while MCP still advertises old actions.
 
 Implemented today:
 
-- MCP exposes one routed operation tool named `axon`.
-- Current MCP also exposes an `axon_status_dashboard` MCP Apps/widget tool for
+- MCP offers one routed operation tool named `axon`.
+- Current MCP also offers an `axon_status_dashboard` MCP Apps/widget tool for
   dashboard rendering. This is a presentation helper, not a second operation
   surface.
 - The active action registry no longer includes removed indexing families such
@@ -745,7 +745,7 @@ Envelope fields:
 | Field | Required | Meaning |
 |---|---:|---|
 | `ok` | yes | Boolean success flag. |
-| `action` | yes | Canonical action executed or rejected. |
+| `action` | yes | Canonical action run or rejected. |
 | `subaction` | no | Grouped subaction. |
 | `request_id` | yes | Request correlation id. |
 | `contract_version` | yes | MCP contract version. |

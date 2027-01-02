@@ -39,10 +39,10 @@ All global scrape/config flags apply. Key flags:
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--render-mode <mode>` | `auto-switch` | Fetch mode: `http`, `chrome`, or `auto-switch`. |
-| `--urls <csv>` | — | Comma-separated URL list. |
-| `--url-glob <glob>` | — | Expand URL patterns before summarizing. |
-| `--root-selector <selector>` | — | Scope page extraction before summarization. |
-| `--exclude-selector <selector>` | — | Remove elements before summarization. |
+| `--urls <csv>` | none | Comma-separated URL list. |
+| `--url-glob <glob>` | none | Expand URL patterns before summarizing. |
+| `--root-selector <selector>` | none | Scope page extraction before summarization. |
+| `--exclude-selector <selector>` | none | Remove elements before summarization. |
 | `--json` | `false` | Emit the typed `SummarizeResult` payload. |
 
 ## Behavior
@@ -64,7 +64,7 @@ axon summarize --urls "https://a.example,https://b.example" --json
 axon summarize https://example.com --json
 ```
 
-## API And MCP
+## API and MCP
 
 REST:
 

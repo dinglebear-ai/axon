@@ -2181,7 +2181,7 @@
         "path": "docs/pipeline-unification/runtime/provider-contract.md"
       },
       {
-        "checksum": "sha256:2e011fad6e2eecc65f5d3585d4ccd6ee34581d2e78a456cfb150041b7bdb805f",
+        "checksum": "sha256:15e3103f78bcce12486fbb90ffbb9820f85428b567997e70bc326ff8d7664151",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/schemas/provider-capability-schema.md"
       }

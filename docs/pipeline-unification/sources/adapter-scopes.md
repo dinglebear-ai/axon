@@ -16,7 +16,7 @@ capabilities, option schemas, credential requirements, watch/refresh behavior,
 chunking/parser hints, graph fact support, degraded modes, and safety policy
 before acquisition starts.
 
-`--scope` means: execute only that acquisition strategy for the resolved source.
+`--scope` means: run only that acquisition strategy for the resolved source.
 
 `map` is both:
 
@@ -56,14 +56,14 @@ Planned by this contract:
 - Every adapter publishes a capability document with supported scopes, default
   scope, option schema, credential requirements, watch/refresh behavior,
   chunking hints, graph fact support, and degraded modes.
-- `--scope` means execute only the selected acquisition strategy for the
+- `--scope` means run only the selected acquisition strategy for the
   resolved source.
 - Registry/package/social/session/tool/MCP/CLI adapters become first-class
   source adapters under the same registry.
 
 ## Capability Shape
 
-Each adapter exposes:
+Each adapter has:
 
 ```json
 {
@@ -363,12 +363,12 @@ Session graph facts include:
 
 Scopes:
 
-| Scope | Embeds | Watch | Executes | Graph Facts | Meaning |
+| Scope | Embeds | Watch | Runs | Graph Facts | Meaning |
 |---|---:|---:|---:|---|---|
 | `tool` | yes | yes | no | tool metadata | describe installed tool |
 | `script` | yes | yes | no | script/file/tool refs | index script source |
 | `command` | yes | yes | safe introspection only | command schema | command help/version |
-| `run` | yes | yes | yes | tool_call/artifact/external refs | execute allowlisted command |
+| `run` | yes | yes | yes | tool_call/artifact/external refs | run allowlisted command |
 | `help` | yes | yes | help only | command schema | help/man output |
 | `schema` | yes | yes | schema only | command schema | machine-readable schema |
 | `map` | no | yes | no | tool candidates | no vectors |
@@ -385,7 +385,7 @@ Safety requirements:
 
 Scopes:
 
-| Scope | Embeds | Watch | Executes | Graph Facts | Meaning |
+| Scope | Embeds | Watch | Runs | Graph Facts | Meaning |
 |---|---:|---:|---:|---|---|
 | `server` | yes | yes | no | server/capability refs | server identity/capabilities |
 | `tool` | yes | yes | no | tool schema refs | one MCP tool schema |

@@ -36,12 +36,12 @@ axon extract <SUBCOMMAND> [ARGS]
 |----------|-------------|
 | `<url>...` | One or more URLs to extract from |
 
-## Required Inputs
+## Required inputs
 
-- At least one URL via positional args, `--urls`, or `--url-glob`. Extract errors out if no URL is supplied.
-- `--query <prompt>` is strongly recommended. It is not enforced by the parser — an empty prompt falls back to deterministic parsers only and skips the LLM extraction pass — but most useful extractions need a prompt.
+- At least one URL through positional args, `--urls`, or `--url-glob`. Extract errors out if no URL is supplied.
+- `--query <prompt>` is strongly recommended. It is not enforced by the parser, an empty prompt falls back to deterministic parsers only and skips the LLM extraction pass, but most useful extractions need a prompt.
 
-## Job Subcommands
+## Job subcommands
 
 ```bash
 axon extract status <job_id>
@@ -60,17 +60,17 @@ All global flags apply. Key flags:
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--query <text>` | — | Extraction prompt (recommended; empty prompt skips the LLM pass). |
+| `--query <text>` | none | Extraction prompt (recommended; empty prompt skips the LLM pass). |
 | `--wait <bool>` | `false` | `false`: enqueue extract job. `true`: run extraction inline and block. |
 | `--max-pages <n>` | `1` when omitted, `0` when explicitly uncapped | Passed to extract web runner as the page traversal limit. |
 | `--output-dir <dir>` | `.cache/axon-rust/output` | Base path for extract artifacts. |
-| `--output <path>` | — | Summary JSON output path (sync mode). |
+| `--output <path>` | none | Summary JSON output path (sync mode). |
 | `--json` | `false` | JSON output for enqueue/status and sync summary. |
 
 LLM fallback extraction runs through the configured LLM backend. Gemini headless
 is the default; configure its model with `AXON_SYNTHESIS_HEADLESS_GEMINI_MODEL`
 (legacy alias: `AXON_HEADLESS_GEMINI_MODEL`) and the binary with
-`AXON_HEADLESS_GEMINI_CMD` — see [`docs/guides/configuration.md`](../../guides/configuration.md). The legacy
+`AXON_HEADLESS_GEMINI_CMD`; see [`docs/guides/configuration.md`](../../guides/configuration.md). The legacy
 `--openai-*` flags and `OPENAI_*` env vars were removed in 3.0.0.
 
 ## Examples
@@ -92,7 +92,7 @@ axon extract status 550e8400-e29b-41d4-a716-446655440000
 axon extract https://example.com --query "extract title" --json
 ```
 
-## Sync Output Artifacts
+## Sync output artifacts
 
 When `--wait true`, extract writes:
 - Summary JSON: `<output-dir>/extract-summary.json` (or `--output` path)
@@ -104,7 +104,7 @@ plus rename to avoid partial final files.
 
 Summary includes page counts, deterministic vs LLM fallback counts, token usage, parser hit counts, and per-run stats.
 
-## Behavior Notes
+## Behavior notes
 
 - Async mode returns immediately with a job ID.
 - Generic CLI client-to-server forwarding was removed in 5.0.0. `AXON_SERVER_URL` does not route `axon extract` through HTTP; call the `/v1/extract` REST route or MCP HTTP endpoint directly when using `axon serve` as a remote service.

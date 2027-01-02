@@ -30,7 +30,7 @@ AXON_BENCH_AXON_BIN=target/release/axon \
 bash scripts/bench-source-pipeline.sh
 ```
 
-Both modes invoke the selected release binary directly with `--cache false`,
+Both modes call the selected release binary directly with `--cache false`,
 `--scope site`, and no page or depth cap. By default the harness generates a
 globally unique `axon_bench_*` collection, proves it does not already exist,
 and treats it as owned. The collection is deleted on success, command failure,
@@ -54,7 +54,7 @@ variables.
 `metal_busy_interval.seconds` is the union of provider-reported accelerator
 busy intervals within the single validated metrics epoch. It is not summed
 request duration. `wall_minus_metal_busy_seconds` is the wall-clock process
-interval less that union and is diagnostic timing, not sufficient evidence to rank paired runs. The timing
+interval less that union and is diagnostic timing, not enough evidence to rank paired runs. The timing
 object distinguishes:
 
 - `critical_path`: benchmark process wall time;
@@ -81,7 +81,7 @@ checkpoint time are stage or telemetry intervals when the runtime emits them;
 they must not be inferred by adding overlapping event windows.
 
 The environment record includes machine/OS/CPU identity, machine load, the
-observed provider identity fingerprint, and provider load when `/info` exposes
+observed provider identity fingerprint, and provider load when `/info` reports
 it. A control result's `environment.fingerprint_sha256` must be supplied as
 `AXON_BENCH_COMPARISON_ENV_SHA256` for the candidate. `environment_comparable`
 is true only when that stable fingerprint matches and one-minute load is at or
@@ -117,7 +117,7 @@ as one uncontaminated aggregate delta.
 
 ## Interpreting live crawl results
 
-Live `code.claude.com` acquisition is deliberately retained because it exposes
+Live `code.claude.com` acquisition is deliberately retained because it shows
 pipeline starvation, but it is not deterministic. Cloudflare responses and
 network latency have moved the fetch phase by tens of seconds across otherwise
 equivalent runs. Use paired, interleaved arms and repeated medians; never rank a
@@ -194,7 +194,7 @@ This authorizes the scheduler implementation. These values are hypothesis
 evidence, not cutover evidence; the Task 10 pinned comparison must use the
 SQLite-derived committed-corpus hash and exact vector/ID parity checks.
 
-## 2026-08-28 Task 10 decision: no throughput promotion; safety default retained
+## 2026-08-28 task 10 decision: no throughput promotion; safety default retained
 
 The 2026-08-28 evidence gate above is superseded as cutover evidence. It was
 measured before the Apple MLX dispatch geometry was pinned to 16 rows / 8,192

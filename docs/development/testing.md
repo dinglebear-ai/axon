@@ -4,7 +4,7 @@ created: 2026-02-26
 updated: 2026-09-29
 ---
 
-# Testing Guide
+# Testing guide
 
 Last reviewed: 2026-09-29
 
@@ -30,7 +30,7 @@ cargo xtask check-layering
 Replace the crate and filter with real selectors. Confirm the output includes
 the intended tests; a zero-test success is not coverage. Preserve sidecar
 filenames, `#[path]` declarations, and feature/cfg gates. `cargo check` does
-not compile every test module or execute assertions. Use `cargo test -p
+not compile every test module or run assertions. Use `cargo test -p
 <affected-crate> --no-run --locked` to compile test targets when needed, then
 run the selected tests.
 
@@ -139,8 +139,8 @@ cargo build --bin axon
 ```
 
 Select the intended local/server runtime and verify its revision/configuration.
-REST callers use the real `/v1` routes and required authorization; web-panel
-unlock credentials are separate. Start with a read-only `/v1/status` request
+REST callers use the real `/v1` routes and required authorization; the
+web panel's unlock password is separate. Start with a read-only `/v1/status` request
 and then the specific changed operation against isolated test inputs. A live
 HTTP listener does not prove embedding, browser, or worker availability.
 
@@ -213,8 +213,8 @@ and teardown verification.
 ## Common failure modes
 
 **No tests or skipped providers:** Fix the package/filter/feature selection or
-provision the named test provider. Re-run the intended lane and record the
-number of tests actually executed.
+set up the named test provider. Re-run the intended lane and record the
+number of tests actually run.
 
 **Lockfile mismatch:** Inspect the manifest/lockfile diff. Update the lockfile
 only for an intentional dependency change, then re-run with `--locked`. Do

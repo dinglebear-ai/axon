@@ -4,7 +4,7 @@ created: 2026-04-04
 updated: 2026-09-27
 ---
 
-# Justfile Recipes -- Axon
+# Justfile recipes
 
 Run `just --list` to see all available recipes.
 

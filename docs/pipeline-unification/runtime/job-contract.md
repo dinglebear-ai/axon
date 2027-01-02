@@ -51,7 +51,7 @@ Implemented today:
   worker drain lock and auto-spawning a detached `axon jobs worker` when no
   worker process is alive; the spawned worker recovers stale attempts, drains,
   lingers `jobs.worker-idle-exit-secs`, and exits.
-- REST now exposes a generic `/v1/jobs` collection
+- REST now has a generic `/v1/jobs` collection
   (`handlers::jobs::unified_jobs_read_router` /
   `unified_jobs_write_router` / `unified_jobs_admin_router` in
   `crates/axon-web/src/server/routing.rs`) alongside `/v1/extract` lifecycle
@@ -94,7 +94,7 @@ Planned by this contract:
 | Kind | Purpose | Typical Stages |
 |---|---|---|
 | `source` | Acquire, normalize, embed, publish one source. | resolve, discover, diff, fetch, prepare, embed, upsert, publish, clean |
-| `watch` | Execute or manage one watch tick/run. | lease, resolve, diff, source/create-child-jobs, complete |
+| `watch` | Run or manage one watch tick/run. | lease, resolve, diff, source/create-child-jobs, complete |
 | `map` | Discover items without embedding. | resolve, discover, artifact, complete |
 | `extract` | Structured LLM extraction. | fetch, normalize, llm_extract, validate, artifact |
 | `research` | Search/fetch/synthesize. | search, fetch, prepare_context, synthesize, optional_source_jobs |
@@ -389,7 +389,7 @@ job_tracking.rs`) record themselves as `graph`/`prune` children of the parent
 `source` job *after* that source job has already reached a terminal status
 (`completed`/`failed`). These children are non-gating audit records for
 best-effort post-publish housekeeping, not required stages the parent waits
-on — the source's own acquire/embed/publish contract is already fully
+on: the source's own acquire/embed/publish contract is already fully
 committed before either sub-step runs. `parent_job_id`/`root_job_id` still
 correctly identify the job tree; only the "parent waits for children" gating
 behavior does not apply to this pair. See the module doc-comment in
@@ -399,7 +399,7 @@ behavior does not apply to this pair. See the module doc-comment in
 
 ## Job API Requirements
 
-Every transport exposes the same job operations:
+Every transport has the same job operations:
 
 | Operation | Meaning |
 |---|---|

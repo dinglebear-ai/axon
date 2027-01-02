@@ -4,7 +4,7 @@ created: 2026-02-25
 updated: 2026-09-29
 ---
 
-# Deployment Guide
+# Deployment guide
 
 Last reviewed: 2026-09-29
 
@@ -163,7 +163,7 @@ recovery guidance rather than repeating an unknown write or deleting files.
 Read the release/component contract and verify the platform asset before
 installation. `axon update` checks release integrity and has installation
 and optional container-sync behavior; inspect its reported destination.
-For an update that must not invoke the legacy container-sync path:
+For an update that must not call the legacy container-sync path:
 
 ```bash
 axon update --no-container

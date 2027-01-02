@@ -1,4 +1,4 @@
-# Axon Env Migration Matrix
+# Axon env migration matrix
 
 Generated: 2026-05-15 from source-derived inventory.
 
@@ -11,20 +11,20 @@ Use the [current configuration guide](../guides/configuration.md),
 has validation tooling, not a current automatic runtime-registry generator.
 Do not apply its old rename/delete proposals to a live configuration.
 
-## Classification Key
+## Classification key
 
 | Code | Meaning |
 |------|---------|
-| `keep-env` | Secrets, endpoint URLs, auth/runtime state — stays in `.env` |
+| `keep-env` | Secrets, endpoint URLs, auth/runtime state: stays in `.env` |
 | `compose-env` | Compose interpolation keys; Compose cannot read from TOML |
-| `move-toml` | Legitimate non-secret operator tuning — moves to `config.toml` |
+| `move-toml` | Legitimate non-secret operator tuning: moves to `config.toml` |
 | `delete` | Obsolete/stale/removed (Postgres/AMQP/Redis/ACP/legacy queues) |
 | `trusted-bootstrap` | High-impact local path/config overrides; treated as trusted operator input |
 | `compat-shim` | Legacy name; retained briefly with deprecation warning |
 | `external/test` | Dev or test only; not allowed in production templates |
 | `hard-default` | Internal tuning; not intended as a user-configurable knob |
 
-## Runtime Placement
+## Runtime placement
 
 | Code | Meaning |
 |------|---------|
@@ -36,123 +36,123 @@ Do not apply its old rename/delete proposals to a live configuration.
 
 ---
 
-## Registry Coverage (source: env_registry/*.rs)
+## Registry coverage (source: env_registry/*.rs)
 
 ### Endpoint URLs
 
 | Key | Class | Placement | TOML dest | Secret | Source |
 |-----|-------|-----------|-----------|--------|--------|
-| `QDRANT_URL` | keep-env | both | — | no | runtime.rs |
-| `AXON_QDRANT_URL` | compose-env | compose-interpolation | — | no | runtime.rs |
-| `AXON_EXTERNAL_QDRANT_URL` | compose-env | compose-interpolation | — | no | advanced.rs |
-| `QDRANT_HTTP_PORT` | compose-env | compose-interpolation | — | no | advanced.rs |
-| `QDRANT_GRPC_PORT` | compose-env | compose-interpolation | — | no | advanced.rs |
-| `TEI_URL` | keep-env | both | — | no | runtime.rs |
-| `AXON_EXTERNAL_TEI_URL` | compose-env | compose-interpolation | — | no | advanced.rs |
-| `TEI_HTTP_PORT` | compose-env | compose-interpolation | — | no | advanced.rs |
-| `AXON_CHROME_REMOTE_URL` | keep-env | both | — | no | runtime.rs |
-| `AXON_EXTERNAL_CHROME_REMOTE_URL` | compose-env | compose-interpolation | — | no | advanced.rs |
-| `AXON_CHROME_MANAGEMENT_PORT` | compose-env | compose-interpolation | — | no | advanced.rs |
-| `AXON_CHROME_CDP_PORT` | compose-env | compose-interpolation | — | no | advanced.rs |
-| `AXON_CHROME_DEVTOOLS_PORT` | compose-env | compose-interpolation | — | no | advanced.rs |
-| `AXON_PUBLIC_URL` | keep-env | both | — | no | runtime.rs |
-| `AXON_CHROME_PROXY` | keep-env | both | — | no | runtime.rs |
+| `QDRANT_URL` | keep-env | both | none | no | runtime.rs |
+| `AXON_QDRANT_URL` | compose-env | compose-interpolation | none | no | runtime.rs |
+| `AXON_EXTERNAL_QDRANT_URL` | compose-env | compose-interpolation | none | no | advanced.rs |
+| `QDRANT_HTTP_PORT` | compose-env | compose-interpolation | none | no | advanced.rs |
+| `QDRANT_GRPC_PORT` | compose-env | compose-interpolation | none | no | advanced.rs |
+| `TEI_URL` | keep-env | both | none | no | runtime.rs |
+| `AXON_EXTERNAL_TEI_URL` | compose-env | compose-interpolation | none | no | advanced.rs |
+| `TEI_HTTP_PORT` | compose-env | compose-interpolation | none | no | advanced.rs |
+| `AXON_CHROME_REMOTE_URL` | keep-env | both | none | no | runtime.rs |
+| `AXON_EXTERNAL_CHROME_REMOTE_URL` | compose-env | compose-interpolation | none | no | advanced.rs |
+| `AXON_CHROME_MANAGEMENT_PORT` | compose-env | compose-interpolation | none | no | advanced.rs |
+| `AXON_CHROME_CDP_PORT` | compose-env | compose-interpolation | none | no | advanced.rs |
+| `AXON_CHROME_DEVTOOLS_PORT` | compose-env | compose-interpolation | none | no | advanced.rs |
+| `AXON_PUBLIC_URL` | keep-env | both | none | no | runtime.rs |
+| `AXON_CHROME_PROXY` | keep-env | both | none | no | runtime.rs |
 
-### Auth / MCP Security
-
-| Key | Class | Placement | TOML dest | Secret | Source |
-|-----|-------|-----------|-----------|--------|--------|
-| `AXON_HTTP_TOKEN` | keep-env | container | — | **yes** | runtime.rs |
-| `AXON_AUTH_MODE` | keep-env | both | — | no | runtime.rs |
-| `AXON_GOOGLE_CLIENT_ID` | keep-env | both | — | no | runtime.rs |
-| `AXON_GOOGLE_CLIENT_SECRET` | keep-env | both | — | **yes** | runtime.rs |
-| `AXON_AUTH_ADMIN_EMAIL` | keep-env | both | — | no | runtime.rs |
-| `AXON_ALLOWED_REDIRECT_URIS` | keep-env | both | — | no | runtime.rs |
-| `AXON_ALLOWED_ORIGINS` | keep-env | both | — | no | runtime.rs |
-
-### Third-Party Credentials
+### Auth / MCP security
 
 | Key | Class | Placement | TOML dest | Secret | Source |
 |-----|-------|-----------|-----------|--------|--------|
-| `TAVILY_API_KEY` | keep-env | both | — | **yes** | runtime.rs |
-| `GITHUB_TOKEN` | keep-env | both | — | **yes** | runtime.rs |
-| `GITLAB_TOKEN` | keep-env | both | — | **yes** | runtime.rs |
-| `GITEA_TOKEN` | keep-env | both | — | **yes** | runtime.rs |
-| `REDDIT_CLIENT_ID` | keep-env | both | — | no | runtime.rs |
-| `REDDIT_CLIENT_SECRET` | keep-env | both | — | **yes** | runtime.rs |
-| `HF_TOKEN` | keep-env | compose-interp | — | **yes** | runtime.rs |
-| `GEMINI_API_KEY` | keep-env | both | — | **yes** | runtime.rs |
-| `GOOGLE_API_KEY` | keep-env | both | — | **yes** | runtime.rs |
-| `GOOGLE_APPLICATION_CREDENTIALS` | trusted-bootstrap | both | — | no | advanced.rs |
+| `AXON_HTTP_TOKEN` | keep-env | container | none | **yes** | runtime.rs |
+| `AXON_AUTH_MODE` | keep-env | both | none | no | runtime.rs |
+| `AXON_GOOGLE_CLIENT_ID` | keep-env | both | none | no | runtime.rs |
+| `AXON_GOOGLE_CLIENT_SECRET` | keep-env | both | none | **yes** | runtime.rs |
+| `AXON_AUTH_ADMIN_EMAIL` | keep-env | both | none | no | runtime.rs |
+| `AXON_ALLOWED_REDIRECT_URIS` | keep-env | both | none | no | runtime.rs |
+| `AXON_ALLOWED_ORIGINS` | keep-env | both | none | no | runtime.rs |
 
-### LLM / Completion Backends
+### Third-party Credentials
 
 | Key | Class | Placement | TOML dest | Secret | Source |
 |-----|-------|-----------|-----------|--------|--------|
-| `AXON_LLM_BACKEND` | keep-env | both | — | no | runtime.rs |
-| `AXON_HEADLESS_GEMINI_CMD` | keep-env | both | — | no | runtime.rs |
-| `AXON_HEADLESS_GEMINI_MODEL` | keep-env | both | — | no | runtime.rs |
-| `AXON_SYNTHESIS_HEADLESS_GEMINI_MODEL` | keep-env | both | — | no | runtime.rs |
-| `AXON_CHAT_HEADLESS_GEMINI_MODEL` | keep-env | both | — | no | runtime.rs |
-| `AXON_CODEX_MODEL` | keep-env | both | — | no | runtime.rs |
-| `AXON_SYNTHESIS_CODEX_MODEL` | keep-env | both | — | no | runtime.rs |
-| `AXON_CODEX_COMPLETION_CONCURRENCY` | keep-env | both | — | no | runtime.rs |
-| `AXON_CODEX_POOL_IDLE_TTL_SECS` | keep-env | both | — | no | pool.rs |
-| `AXON_LLM_COMPLETION_CONCURRENCY` | keep-env | both | — | no | runtime.rs |
-| `AXON_LLM_COMPLETION_TIMEOUT_SECS` | keep-env | both | — | no | runtime.rs |
-| `AXON_HEADLESS_GEMINI_HOME` | trusted-bootstrap | both | — | no | advanced.rs |
-| `AXON_OPENAI_BASE_URL` | keep-env | both | — | no | runtime.rs |
-| `AXON_OPENAI_MODEL` | keep-env | both | — | no | runtime.rs |
-| `AXON_SYNTHESIS_OPENAI_MODEL` | keep-env | both | — | no | runtime.rs |
-| `AXON_CHAT_OPENAI_MODEL` | keep-env | both | — | no | runtime.rs |
-| `AXON_OPENAI_API_KEY` | keep-env | both | — | **yes** | runtime.rs |
-| `AXON_PROVIDER` | keep-env | both | — | no | provider_overlay.rs |
-| `AXON_UPDATE_INSTALL_PATH` | trusted-bootstrap | host-only | — | no | update.rs, deployment.md |
-| `AXON_UPDATE_FILE_RELEASE_DIR` | trusted-bootstrap | host-only | — | no | update.rs, deployment.md |
-| `AXON_CODEX_CMD` | trusted-bootstrap | host-only | — | no | codex_app_server.rs, configuration.md, compose scrub |
-| `AXON_CODEX_HOME` | trusted-bootstrap | host-only | — | no | codex_app_server/home.rs, configuration.md, compose scrub |
-| `OPENAI_MODEL` | external/test-only | not-runtime | — | no | not in runtime; referenced only by scripts/tests asserting OpenAI env is ignored (removed in 3.0.0) |
-| `OPENAI_BASE_URL` | external/test-only | not-runtime | — | no | not in runtime; referenced only by scripts/tests asserting OpenAI env is ignored (removed in 3.0.0) |
-| `OPENAI_API_KEY` | codex-child-auth | child-only | — | **yes** | ignored by Axon config; optionally forwarded only to isolated `codex app-server` child by codex_app_server/home.rs |
+| `TAVILY_API_KEY` | keep-env | both | none | **yes** | runtime.rs |
+| `GITHUB_TOKEN` | keep-env | both | none | **yes** | runtime.rs |
+| `GITLAB_TOKEN` | keep-env | both | none | **yes** | runtime.rs |
+| `GITEA_TOKEN` | keep-env | both | none | **yes** | runtime.rs |
+| `REDDIT_CLIENT_ID` | keep-env | both | none | no | runtime.rs |
+| `REDDIT_CLIENT_SECRET` | keep-env | both | none | **yes** | runtime.rs |
+| `HF_TOKEN` | keep-env | compose-interp | none | **yes** | runtime.rs |
+| `GEMINI_API_KEY` | keep-env | both | none | **yes** | runtime.rs |
+| `GOOGLE_API_KEY` | keep-env | both | none | **yes** | runtime.rs |
+| `GOOGLE_APPLICATION_CREDENTIALS` | trusted-bootstrap | both | none | no | advanced.rs |
 
-### Trusted Operator Bootstrap
+### LLM / completion backends
 
 | Key | Class | Placement | TOML dest | Secret | Source |
 |-----|-------|-----------|-----------|--------|--------|
-| `AXON_ENV_FILE` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_CONFIG_PATH` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_HOME` | trusted-bootstrap | both | — | no | advanced.rs |
-| `AXON_DATA_DIR` | trusted-bootstrap | both | — | no | advanced.rs |
-| `AXON_SQLITE_PATH` | trusted-bootstrap | both | — | no | advanced.rs |
-| `AXON_COLLECTION` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_MEMORY_COLLECTION` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_BIN` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_CHROME_DIAGNOSTICS_DIR` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_EXCLUDE_PATH_PREFIX` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_INSTALL_PREFIX` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_INSTALL_TMPDIR` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_INSTALL_URL` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_LOG_DIR` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_LOG_FILE` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_LOG_MAX_FILES` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_MCP_ARTIFACT_DIR` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_MCP_EMBED_ALLOWED_ROOTS` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_HTTP_HOST` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_HTTP_PORT` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_MCP_TRANSPORT` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_MCP_TOOL_PROJECTION` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_MCP_PROJECTION` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_NEO4J_URL` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_OUTPUT_DIR` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_REPO_ROOT` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_SUGGEST_BASE_URL_LIMIT` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_SUGGEST_EXISTING_URL_LIMIT` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_TARGET_DIR` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `AXON_WEB_ALLOWED_ORIGINS` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `GEMINI_AUTH_FILES` | trusted-bootstrap | host-only | — | no | advanced.rs |
-| `QDRANT_COLLECTION` | trusted-bootstrap | host-only | — | no | advanced.rs |
+| `AXON_LLM_BACKEND` | keep-env | both | none | no | runtime.rs |
+| `AXON_HEADLESS_GEMINI_CMD` | keep-env | both | none | no | runtime.rs |
+| `AXON_HEADLESS_GEMINI_MODEL` | keep-env | both | none | no | runtime.rs |
+| `AXON_SYNTHESIS_HEADLESS_GEMINI_MODEL` | keep-env | both | none | no | runtime.rs |
+| `AXON_CHAT_HEADLESS_GEMINI_MODEL` | keep-env | both | none | no | runtime.rs |
+| `AXON_CODEX_MODEL` | keep-env | both | none | no | runtime.rs |
+| `AXON_SYNTHESIS_CODEX_MODEL` | keep-env | both | none | no | runtime.rs |
+| `AXON_CODEX_COMPLETION_CONCURRENCY` | keep-env | both | none | no | runtime.rs |
+| `AXON_CODEX_POOL_IDLE_TTL_SECS` | keep-env | both | none | no | pool.rs |
+| `AXON_LLM_COMPLETION_CONCURRENCY` | keep-env | both | none | no | runtime.rs |
+| `AXON_LLM_COMPLETION_TIMEOUT_SECS` | keep-env | both | none | no | runtime.rs |
+| `AXON_HEADLESS_GEMINI_HOME` | trusted-bootstrap | both | none | no | advanced.rs |
+| `AXON_OPENAI_BASE_URL` | keep-env | both | none | no | runtime.rs |
+| `AXON_OPENAI_MODEL` | keep-env | both | none | no | runtime.rs |
+| `AXON_SYNTHESIS_OPENAI_MODEL` | keep-env | both | none | no | runtime.rs |
+| `AXON_CHAT_OPENAI_MODEL` | keep-env | both | none | no | runtime.rs |
+| `AXON_OPENAI_API_KEY` | keep-env | both | none | **yes** | runtime.rs |
+| `AXON_PROVIDER` | keep-env | both | none | no | provider_overlay.rs |
+| `AXON_UPDATE_INSTALL_PATH` | trusted-bootstrap | host-only | none | no | update.rs, deployment.md |
+| `AXON_UPDATE_FILE_RELEASE_DIR` | trusted-bootstrap | host-only | none | no | update.rs, deployment.md |
+| `AXON_CODEX_CMD` | trusted-bootstrap | host-only | none | no | codex_app_server.rs, configuration.md, compose scrub |
+| `AXON_CODEX_HOME` | trusted-bootstrap | host-only | none | no | codex_app_server/home.rs, configuration.md, compose scrub |
+| `OPENAI_MODEL` | external/test-only | not-runtime | none | no | not in runtime; referenced only by scripts/tests asserting OpenAI env is ignored (removed in 3.0.0) |
+| `OPENAI_BASE_URL` | external/test-only | not-runtime | none | no | not in runtime; referenced only by scripts/tests asserting OpenAI env is ignored (removed in 3.0.0) |
+| `OPENAI_API_KEY` | codex-child-auth | child-only | none | **yes** | ignored by Axon config; optionally forwarded only to isolated `codex app-server` child by codex_app_server/home.rs |
 
-### Host Build/Test Controls
+### Trusted operator bootstrap
+
+| Key | Class | Placement | TOML dest | Secret | Source |
+|-----|-------|-----------|-----------|--------|--------|
+| `AXON_ENV_FILE` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_CONFIG_PATH` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_HOME` | trusted-bootstrap | both | none | no | advanced.rs |
+| `AXON_DATA_DIR` | trusted-bootstrap | both | none | no | advanced.rs |
+| `AXON_SQLITE_PATH` | trusted-bootstrap | both | none | no | advanced.rs |
+| `AXON_COLLECTION` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_MEMORY_COLLECTION` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_BIN` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_CHROME_DIAGNOSTICS_DIR` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_EXCLUDE_PATH_PREFIX` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_INSTALL_PREFIX` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_INSTALL_TMPDIR` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_INSTALL_URL` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_LOG_DIR` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_LOG_FILE` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_LOG_MAX_FILES` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_MCP_ARTIFACT_DIR` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_MCP_EMBED_ALLOWED_ROOTS` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_HTTP_HOST` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_HTTP_PORT` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_MCP_TRANSPORT` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_MCP_TOOL_PROJECTION` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_MCP_PROJECTION` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_NEO4J_URL` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_OUTPUT_DIR` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_REPO_ROOT` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_SUGGEST_BASE_URL_LIMIT` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_SUGGEST_EXISTING_URL_LIMIT` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_TARGET_DIR` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `AXON_WEB_ALLOWED_ORIGINS` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `GEMINI_AUTH_FILES` | trusted-bootstrap | host-only | none | no | advanced.rs |
+| `QDRANT_COLLECTION` | trusted-bootstrap | host-only | none | no | advanced.rs |
+
+### Host Build/Test controls
 
 These are read only by repository scripts during local build or test workflows.
 They are not Axon runtime configuration and must not be added to production env templates.
@@ -161,7 +161,7 @@ They are not Axon runtime configuration and must not be added to production env 
 |-----|-------|-----------|-------|--------|
 | `AXON_ARTIFACT_BIN_DIR` | external/test-only | not-runtime | Host-side build-script override for copied binary artifact destinations | scripts |
 
-### Docker Compose Interpolation (compose-env)
+### Docker Compose interpolation (compose-env)
 
 These are read by Docker Compose from `~/.axon/.env` as variable substitution.
 The Rust binary never reads most of them directly.
@@ -194,7 +194,7 @@ The Rust binary never reads most of them directly.
 
 ### Move to TOML (migration.rs)
 
-These env vars are being migrated to `config.toml`. Env override is retained temporarily with `WarnEnvOverride` behavior — setting them in env still works but emits a deprecation warning.
+These env vars are being migrated to `config.toml`. Env override is retained temporarily with `WarnEnvOverride` behavior: setting them in env still works but emits a deprecation warning.
 
 | Key | Class | Placement | TOML destination | Source |
 |-----|-------|-----------|-----------------|--------|
@@ -256,11 +256,11 @@ remove them from any existing `~/.axon/.env` manually.
 
 ---
 
-## Direct Env Reads Covered by Registry
+## Direct env reads covered by registry
 
 These keys are read directly in source code but already have registry classifications. This list is a cross-check, not an action queue.
 
-### Direct Reads in src/
+### Direct reads in src/
 
 | Key | Read site | Registry class | Notes |
 |-----|-----------|---------------|-------|
@@ -280,7 +280,7 @@ These keys are read directly in source code but already have registry classifica
 | `HOME` | multiple | hard-default | Standard Unix env; not user-settable |
 | `NO_COLOR` | `src/core/logging.rs:122` | hard-default | Standard no-color.org env |
 
-### Keys in .env.example Not in Registry
+### Keys in .env.example not in registry
 
 All keys previously in `.env.example` but missing from registry have been resolved:
 
@@ -289,7 +289,7 @@ All keys previously in `.env.example` but missing from registry have been resolv
 | `GEMINI_API_KEY` | ✅ Added to runtime.rs as KeepEnv (ztqd.1) |
 | `GOOGLE_API_KEY` | ✅ Added to runtime.rs as KeepEnv (ztqd.1) |
 
-### Keys in Live ~/.axon/.env Not in Registry or .env.example
+### Keys in live ~/.axon/.env not in registry or .env.example
 
 | Key | Status | Action |
 |-----|--------|--------|
@@ -299,7 +299,7 @@ All keys previously in `.env.example` but missing from registry have been resolv
 
 ---
 
-## TOML [services] Section — Action Required
+## TOML [services] section: action required
 
 `src/core/config/parse/toml_config.rs` still has:
 ```rust
@@ -315,7 +315,7 @@ Current status: parse-warn-ignore is already implemented (`#[allow(dead_code)]` 
 
 ---
 
-## ACP Variables (removed — axon_rust-387 done)
+## ACP variables (removed: axon_rust-387 done)
 
 These were documented in older `docs/` and have **no source reads in `src/`** (the
 ACP path was removed and Gemini headless standardized). They are absent from
@@ -327,25 +327,25 @@ ACP path was removed and Gemini headless standardized). They are absent from
 
 ---
 
-## Live ~/.axon/.env vs .env.example Delta
+## Live ~/.axon/.env vs .env.example delta
 
 Keys in live env but not in .env.example (stale or operator-specific):
-- `AXON_HOME` — redundant with `AXON_DATA_DIR`; trusted-bootstrap
-- `AXON_HTTP_HOST` — set by Compose; trusted-bootstrap for local overrides
-- `AXON_HTTP_PORT` — set by Compose; trusted-bootstrap for local overrides
-- `AXON_WEB_ALLOWED_ORIGINS` — in advanced.rs registry; add to .env.example
-- `AXON_WEB_API_TOKEN` — secret; registered in runtime.rs; add to .env.example if the sample should advertise web API auth
-- `CHROME_URL` — stale alias; delete from live .env
-- `OPENAI_BASE_URL` / `OPENAI_MODEL` — removed in 3.0.0; no longer registered in migration.rs (classified `external/test-only`, read only by scripts/tests). Remove them from any existing `~/.axon/.env` manually. (Note: the new `AXON_OPENAI_*` keys are the live OpenAI-compatible backend vars — distinct from these.) `OPENAI_API_KEY` is still ignored by Axon config, but may be forwarded to the isolated Codex child as an auth fallback for `AXON_LLM_BACKEND=codex-app-server`.
-- `TEI_MAX_BATCH_REQUESTS`, `TEI_MAX_BATCH_TOKENS`, `TEI_MAX_CONCURRENT_REQUESTS` — compose-env server args; already in registry
+- `AXON_HOME`: redundant with `AXON_DATA_DIR`; trusted-bootstrap
+- `AXON_HTTP_HOST`: set by Compose; trusted-bootstrap for local overrides
+- `AXON_HTTP_PORT`: set by Compose; trusted-bootstrap for local overrides
+- `AXON_WEB_ALLOWED_ORIGINS`: in advanced.rs registry; add to .env.example
+- `AXON_WEB_API_TOKEN`: secret; registered in runtime.rs; add to .env.example if the sample should advertise web API auth
+- `CHROME_URL`: stale alias; delete from live .env
+- `OPENAI_BASE_URL` / `OPENAI_MODEL`: removed in 3.0.0; no longer registered in migration.rs (classified `external/test-only`, read only by scripts/tests). Remove them from any existing `~/.axon/.env` manually. (Note: the new `AXON_OPENAI_*` keys are the live OpenAI-compatible backend vars, distinct from these.) `OPENAI_API_KEY` is still ignored by Axon config, but may be forwarded to the isolated Codex child as an auth fallback for `AXON_LLM_BACKEND=codex-app-server`.
+- `TEI_MAX_BATCH_REQUESTS`, `TEI_MAX_BATCH_TOKENS`, `TEI_MAX_CONCURRENT_REQUESTS`: compose-env server args; already in registry
 
 Keys in .env.example but not in live env (user hasn't set them):
-- `AXON_IMAGE` — compose override; optional
-- `GEMINI_API_KEY`, `GOOGLE_API_KEY` — optional alternate credential paths
+- `AXON_IMAGE`: compose override; optional
+- `GEMINI_API_KEY`, `GOOGLE_API_KEY`: optional alternate credential paths
 
 ---
 
-## Acceptance Criteria Status
+## Acceptance criteria status
 
 | Criterion | Status |
 |-----------|--------|
@@ -365,16 +365,16 @@ Keys in .env.example but not in live env (user hasn't set them):
 | CHROME_URL stale alias classified for deletion | ✅ migration.rs: Delete entry added |
 | TEI_MAX_BATCH_TOKENS added to registry | ✅ advanced.rs: ComposeEnv entry added |
 
-### Scope Note (ztqd.4)
+### Scope note (ztqd.4)
 
 `OPENAI_MODEL` and `OPENAI_BASE_URL` were removed in 3.0.0. They are no longer registered in `migration.rs`; the registry classifies them `external/test-only` (referenced only by scripts/tests that assert the removed OpenAI env is ignored). `OPENAI_API_KEY` is also ignored by Axon config, but the Codex app-server backend may forward it to the isolated child process as an optional auth fallback. Remove stale non-Codex OpenAI keys from existing `~/.axon/.env` files manually. There is no `axon setup repair` command; `axon setup init` adds missing keys but does not prune unknown ones.
 
-### Keys Intentionally Dropped from .env.example (ztqd.4)
+### Keys intentionally dropped from .env.example (ztqd.4)
 
 The following keys were in the old `.env.example` but are omitted from the new minimal target. They fall into two groups:
 
-- **`keep-env` / `compose-env` / `trusted-bootstrap`** — still valid and honored at runtime when set; just not shown in the example template to keep the default minimal.
-- **`delete`** — removed from the runtime entirely. Setting them has no effect; remove them from existing `~/.axon/.env` manually (there is no automated scrub command). The rows are listed here only to document that they were intentionally dropped (not accidentally forgotten).
+- **`keep-env` / `compose-env` / `trusted-bootstrap`**: still valid and honored at runtime when set; just not shown in the example template to keep the default minimal.
+- **`delete`**: removed from the runtime entirely. Setting them has no effect; remove them from existing `~/.axon/.env` manually (there is no automated scrub command). The rows are listed here only to document that they were intentionally dropped (not accidentally forgotten).
 
 | Key | Class | Reason omitted |
 |-----|-------|---------------|

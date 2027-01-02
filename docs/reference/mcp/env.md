@@ -1,4 +1,4 @@
-# MCP Environment Variables -- Axon
+# MCP environment variables
 
 Last reviewed: 2026-09-29
 
@@ -39,7 +39,7 @@ still apply to inline responses.
 `AXON_SOURCE_LOCAL_ALLOWED_ROOTS` is the canonical local acquisition root
 setting. `AXON_MCP_EMBED_ALLOWED_ROOTS` is rejected during configuration
 validation; rename it before restart. A client filesystem path is evaluated
-on the executing server with its authorization and containment policy.
+on the running server with its authorization and containment policy.
 
 The legacy `AXON_MCP_EMBED_MAX_LOCAL_BYTES`,
 `AXON_MCP_EMBED_MAX_LOCAL_DEPTH`, and `AXON_MCP_EMBED_MAX_LOCAL_ENTRIES`
@@ -76,6 +76,6 @@ Generic CLI forwarding keys `AXON_SERVER_URL`, `AXON_LOCAL_MODE`, and
 Configure remote HTTP/MCP clients through [the connection guide](connect.md).
 
 After changing a setting, verify which file/environment the actual service
-loaded, restart/reconnect where required, repeat discovery, and invoke one
+loaded, restart/reconnect where required, repeat discovery, and call one
 authorized read-only operation. A workstation edit does not reconfigure a
 remote server.

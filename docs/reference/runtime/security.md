@@ -1,4 +1,4 @@
-# Runtime Security
+# Runtime security
 
 Last Modified: 2026-07-19
 
@@ -28,7 +28,7 @@ Blocked unless explicitly allowed:
 - loopback / localhost names
 - RFC1918 / private ranges
 - link-local and metadata-service ranges
-- Unix sockets via URL schemes
+- Unix sockets through URL schemes
 - `file:` URLs from web inputs
 - DNS rebinding after resolution
 
@@ -45,7 +45,7 @@ The complete caller-mode, descriptor, lifecycle, API, and error contract is in
 
 Rules:
 
-- Public identity never exposes raw absolute local paths.
+- Public identity never shows raw absolute local paths.
 - Authenticated server callers fail closed when the allowlist is empty.
 - Exact and nested component-safe paths are accepted; relative paths,
   sibling-prefix paths, `..`, symlinked roots, procfs magic links, and nested
@@ -104,13 +104,13 @@ is **not** automatically public.
 
 `prune exec` and `reset exec` require `axon:admin` scope and explicit
 confirmation (`--confirm`). `PruneExecutor::execute()` is the single
-chokepoint for destructive deletes — see [pruning.md](pruning.md).
+chokepoint for destructive deletes: see [pruning.md](pruning.md).
 
 ## Audit events
 
 Auth denied, SSRF denied, local-path denied, tool-execution denied, redaction
 failure, secret detected+dropped, artifact traversal attempt, destructive prune
-approved/executed, credential missing/degraded. Each includes `job_id`, caller
+approved/run, credential missing/degraded. Each includes `job_id`, caller
 identity, source id, policy id/version, and a redacted reason.
 
 ## Review focus

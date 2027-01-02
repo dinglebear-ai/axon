@@ -4,13 +4,13 @@ created: 2026-07-07
 updated: 2026-08-24
 ---
 
-# Adding a Source Adapter
+# Adding a source adapter
 
 A source adapter turns a resolved source into `SourceDocument` values without bypassing Axon's shared source pipeline. This guide is the practical companion to `docs/pipeline-unification/sources/new-source-contract.md`.
 
 See also `crates/axon-adapters/src/CLAUDE.md`, `docs/pipeline-unification/sources/adapter-scopes.md`, `docs/pipeline-unification/sources/metadata-payload.md`, and `docs/pipeline-unification/sources/source-graph.md`.
 
-## First Decision: Do You Need A New Adapter?
+## First decision: Do you need a new adapter?
 
 A provider name is not, by itself, a reason to add a new source family. Prefer an existing acquisition boundary when it already matches the source shape.
 
@@ -25,7 +25,7 @@ A provider name is not, by itself, a reason to add a new source family. Prefer a
 
 Asana and Linear accessed through MCP should therefore start as MCP ingestion profiles, not `AsanaSourceAdapter` / `LinearSourceAdapter`. Promote a provider later only when Axon needs provider-native cursors, webhooks, attachment acquisition, delete/tombstone semantics, or authentication that no longer belongs behind MCP.
 
-## Pipeline Boundary
+## Pipeline boundary
 
 ```text
 SourceRequest -> SourceResolver -> SourceRouter -> SourceAdapter
@@ -35,7 +35,7 @@ SourceRequest -> SourceResolver -> SourceRouter -> SourceAdapter
 
 Adapters own acquisition and normalization. They do not own ledger persistence, final chunking, embeddings, vector writes, graph persistence, job storage, or transport rendering.
 
-## Prototype Ladder
+## Prototype ladder
 
 ### Level 0: File proof of value
 
@@ -75,7 +75,7 @@ Labby's upstream OAuth state is subject-scoped. A homelab/single-user deployment
 
 Promote a provider only when native acquisition semantics materially improve correctness or operations. Preserve the logical item keys and canonical URIs established by the MCP profile so migration is deterministic.
 
-## MCP Ingestion Envelope
+## MCP ingestion envelope
 
 The current `mcp_tool` code supports metadata-only behavior and an explicitly authorized call path, but call output is effectively one document. General ingestion needs a multi-record contract. A proposed shape is:
 
@@ -110,7 +110,7 @@ Required invariants:
 - the Labby provider accepts arguments/input, not only a server/tool name;
 - large sets use pagination/cursors or another bounded mechanism.
 
-## One-call Materialization For MCP Ingestion
+## One-call materialization for MCP ingestion
 
 `SourceAdapter::materialize` already runs once before `discover` / `acquire` / `normalize`. Existing registry, Reddit, and feed adapters use it to fetch once into a temporary dump. MCP ingestion should follow that pattern:
 
@@ -133,7 +133,7 @@ that runs after success, error, cancellation, and unwind; `release` remains the
 normal-path lifecycle hook, not the only cleanup mechanism. Tests must verify
 private permissions and removal after both provider failure and cancellation.
 
-## Labby-backed MCP Migration: Code Impact
+## Labby-backed MCP migration: code impact
 
 Moving MCP execution behind Labby should remove Axon-specific caller-command plumbing rather than create a second execution path.
 
@@ -169,7 +169,7 @@ Moving MCP execution behind Labby should remove Axon-specific caller-command plu
 - Add Labby endpoint/service-identity configuration in the service/config layer. Secrets belong in environment/credential storage, not source options.
 - Add the concrete Labby provider in `axon-services`. Do not make `axon-services` depend on `axon-mcp`: `axon-mcp` already depends on `axon-services`, so that would form a dependency cycle. Reuse the existing service HTTP stack or a lower-level reusable MCP client dependency.
 
-## Native Adapter Recipe
+## Native adapter recipe
 
 When a genuinely new source family is warranted, follow these steps.
 
@@ -233,6 +233,6 @@ After changing schema inputs or adapter capabilities, use `cargo xtask generated
 
 Run focused route/adapter/service/parser/graph/generated-contract checks required by the changed files. Prose-only documentation changes do not require a full Rust build.
 
-## Definition Of Done
+## Definition of done
 
 A source is online when identity is deterministic, resolver/router behavior is explicit, acquisition/normalization use the shared pipeline, refresh skips unchanged embeddings, removals become durable cleanup work, metadata/graph evidence validate, security fails closed, fixture packs exist, generated capability surfaces match runtime behavior, and user-facing docs describe what is actually supported.

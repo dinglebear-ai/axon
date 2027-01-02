@@ -39,4 +39,4 @@ Provider capabilities report health, limits, cooling, reservation policy, reserv
 | `crates/axon-observe/src/reservation.rs` | `sha256:3526a9a4a0ae22b5a6e451a69b04a78415aa9d0e789a26180effc9920602df08` |
 | `crates/axon-vectors/src/store.rs` | `sha256:5edccc283419b83b67fe7288d631e7480ad31de264cb416264c09cb6309e53e0` |
 | `docs/pipeline-unification/runtime/provider-contract.md` | `sha256:0fe24534b903a4d65eb27a989abb5df1529328490a06a9fb9aba2bb7257e9a73` |
-| `docs/pipeline-unification/schemas/provider-capability-schema.md` | `sha256:2e011fad6e2eecc65f5d3585d4ccd6ee34581d2e78a456cfb150041b7bdb805f` |
+| `docs/pipeline-unification/schemas/provider-capability-schema.md` | `sha256:15e3103f78bcce12486fbb90ffbb9820f85428b567997e70bc326ff8d7664151` |
