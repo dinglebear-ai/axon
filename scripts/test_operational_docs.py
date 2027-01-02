@@ -141,7 +141,7 @@ for required in (
     "releases/download/vX.Y.Z/install.sh",
     "releases/download/vX.Y.Z/install.ps1",
     "security/axon-release.minisign.pub",
-    "releases through `v7.2.23` do not include signatures",
+    "older releases aren't signed",
 ):
     if required not in readme:
         raise SystemExit(f"README lacks concrete release installer trust path: {required}")

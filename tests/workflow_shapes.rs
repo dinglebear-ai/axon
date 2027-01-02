@@ -1882,6 +1882,21 @@ fn release_builds_embed_the_key_that_axon_update_needs() {
     }
 }
 
+/// The first signed build of 7.5.11 ran for 40 minutes before minisign 0.11
+/// refused a key of a newer kind.
+#[test]
+fn release_checks_the_public_key_before_it_builds() {
+    let workflow = include_str!("../.github/workflows/release.yml");
+    let resolve = workflow_job_block(workflow, "resolve-release");
+    assert!(resolve.contains("=~ ^RW[A-Za-z0-9+/]{54}$ ]]"));
+    for job in ["axon-linux", "axon-linux-arm64", "axon-windows"] {
+        assert!(
+            workflow_job_block(workflow, job).contains("resolve-release"),
+            "{job} must wait for the key check"
+        );
+    }
+}
+
 #[test]
 fn windows_installer_test_does_not_leak_the_expected_failure() {
     let script = include_str!("../scripts/test-install-windows.ps1");

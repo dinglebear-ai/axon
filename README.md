@@ -58,37 +58,25 @@ npx skills add dinglebear-ai/axon --skill install-axon
 
 Start a new chat and type `$install-axon`. It walks you through installing, running, signing in and connecting your AI apps.
 
-### Build it yourself
+### Download it
 
-**This is the way to install Axon today.** There are no signed downloads yet, and the installer refuses a download it can't check. You need Rust (the version is in `rust-toolchain.toml`), Node.js 24 or newer, and Docker with Compose.
+There are ready-made programs for Linux and Windows on Intel and AMD processors. On a Mac, or on Linux with an ARM processor, [build it yourself](#build-it-yourself).
 
-```bash
-git clone https://github.com/dinglebear-ai/axon.git
-cd axon
-npm --prefix apps/web ci
-npm --prefix apps/web run build
-cargo build --release --bin axon
-install -D -m 0755 target/release/axon ~/.local/bin/axon
-axon setup
-```
+To be safe, the installer only accepts a download that is signed with Axon's own key. The public half of that key is in [`security/axon-release.minisign.pub`](security/axon-release.minisign.pub) and in [`SECURITY.md`](SECURITY.md). Never use a key that you found next to the download.
 
-The 2 `npm` lines build the web page that goes into the program. `axon setup` makes the settings, starts the helper programs and Axon itself in Docker, and checks that they answer. After that, Axon is running on port 8001. [Getting started](docs/guides/getting-started.md) explains each step.
-
-### Signed downloads, once they exist
-
-To be safe, the installer only accepts a download that is signed with Axon's own key. That key doesn't exist yet: releases through `v7.2.23` do not include signatures, and neither do the ones after it. A future release will publish the key in `security/axon-release.minisign.pub` and its fingerprint in `SECURITY.md`. Never use a key that you found next to the download.
+Below, replace each `vX.Y.Z` with a version from the [releases page](https://github.com/dinglebear-ai/axon/releases). It has to be `v7.5.11` or newer, because older releases aren't signed.
 
 <details>
-<summary>Linux, once the key is there</summary>
+<summary>Linux</summary>
 
-You need `curl`, `sha256sum`, `tar`, `install` and `minisign`, a program that checks signatures.
+You need `curl`, `sha256sum`, `tar`, `install` and `minisign` 0.11 or newer, a program that checks signatures.
 
 ```bash
 curl -fLO https://github.com/dinglebear-ai/axon/releases/download/vX.Y.Z/install.sh
 curl -fLO https://github.com/dinglebear-ai/axon/releases/download/vX.Y.Z/install.sh.sha256
 curl -fLO https://github.com/dinglebear-ai/axon/releases/download/vX.Y.Z/install.sh.minisig
 sha256sum --check install.sh.sha256
-export AXON_UPDATE_MINISIGN_PUBKEY='<trusted release public key>'
+export AXON_UPDATE_MINISIGN_PUBKEY='RWT3NloIAzUfxeEjM1VmR1WDX7mgDRwcLW+YG2PeSbuir58UW+afCsbJ'
 minisign -V -P "$AXON_UPDATE_MINISIGN_PUBKEY" -m install.sh -x install.sh.minisig
 AXON_VERSION=vX.Y.Z sh ./install.sh
 ```
@@ -108,9 +96,9 @@ These settings change what it does. Put them in front of `sh ./install.sh`:
 </details>
 
 <details>
-<summary>Windows, once the key is there</summary>
+<summary>Windows</summary>
 
-You need PowerShell 5.1 or newer and `minisign`. Get the installer of a fixed version, check it, look at it, and then run it:
+You need PowerShell 5.1 or newer and `minisign` 0.11 or newer. Save [`axon-release.minisign.pub`](https://raw.githubusercontent.com/dinglebear-ai/axon/main/security/axon-release.minisign.pub) in the folder you are in. Then get the installer of a fixed version, check it, look at it, and run it:
 
 ```powershell
 Invoke-WebRequest 'https://github.com/dinglebear-ai/axon/releases/download/vX.Y.Z/install.ps1' -OutFile install.ps1
@@ -128,6 +116,22 @@ $env:AXON_UPDATE_MINISIGN_PUBKEY = $TrustedPublicKeyFile
 It puts `axon.exe` in `%USERPROFILE%\.local\bin` and adds that folder to your PATH. `AXON_INSTALL_DRY_RUN`, `AXON_INSTALL_PREFIX`, `AXON_VERSION` and `AXON_INSTALL_SKIP_SETUP` work as on Linux.
 
 </details>
+
+### Build it yourself
+
+You need Rust (the version is in `rust-toolchain.toml`), Node.js 24 or newer, and Docker with Compose.
+
+```bash
+git clone https://github.com/dinglebear-ai/axon.git
+cd axon
+npm --prefix apps/web ci
+npm --prefix apps/web run build
+cargo build --release --bin axon
+install -D -m 0755 target/release/axon ~/.local/bin/axon
+axon setup
+```
+
+The 2 `npm` lines build the web page that goes into the program. `axon setup` makes the settings, starts the helper programs and Axon itself in Docker, and checks that they answer. After that, Axon is running on port 8001. [Getting started](docs/guides/getting-started.md) explains each step.
 
 ## Quick start
 
