@@ -123,7 +123,7 @@ or `source_context`; a document summary does not overwrite that chunk's method.
 ## Forbidden in payloads
 
 Absolute local home paths (unless explicitly allowed); raw request/response
-headers that may carry passwords and keys; bearer tokens/API keys/cookies/session ids/
+headers that may carry credentials; bearer tokens/API keys/cookies/session ids/
 signed URLs; unredacted environment variables; raw tool inputs marked sensitive;
 raw LLM prompts that include secrets; private file contents the caller lacks
 scope to see.

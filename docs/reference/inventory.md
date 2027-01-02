@@ -48,7 +48,7 @@ See [MCP overview](mcp/overview.md).
 
 ## MCP resources
 
-The server offers the legacy schema resource `axon://schema/mcp-tool`, the
+The server has the legacy schema resource `axon://schema/mcp-tool`, the
 canonical operation/projection resource `axon://schema/mcp-operations`, and
 the dashboard UI resource `ui://axon/status-dashboard`, alongside its
 artifact/resource behavior. Discovery and read-resource authorization must

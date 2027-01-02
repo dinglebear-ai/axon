@@ -274,7 +274,7 @@ The generated provider schema is built from all `ProviderSpec` values.
 
 ## Fake Provider Contract
 
-Every provider family offers a fake for tests.
+Every provider family has a fake for tests.
 
 Fake capabilities must allow overriding:
 
@@ -405,7 +405,7 @@ crates/axon-embedding/tests/fixtures/capability/missing_limits.invalid.json
 
 ## Acceptance Criteria
 
-- every provider implementation offers `ProviderSpec`
+- every provider implementation has `ProviderSpec`
 - every provider capability validates against the family schema
 - provider health output validates against health schema
 - fake providers can override every scheduler-relevant field

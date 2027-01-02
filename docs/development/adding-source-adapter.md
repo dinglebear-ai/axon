@@ -181,7 +181,7 @@ Specify `SourceKind` / `SourceFamily`, supported URI schemes, source canonical U
 
 `crates/axon-adapters/src/spec.rs` defines `SourceFamily`, `ParserFamily`, and `SourceAdapterSpec`. Scope tables and matrix entries are split under `crates/axon-adapters/src/family_matrix/` (`matrix.rs`, `scopes_content.rs`, and `scopes_tooling.rs`). Add or update the appropriate rows there.
 
-Declare scopes, passwords and keys, parser/metadata families, watch/refresh support, network/local/tool capabilities, degradation modes, and required/optional graph facts honestly. Security capability flags are policy inputs, not decorative documentation.
+Declare scopes, credentials, parser/metadata families, watch/refresh support, network/local/tool capabilities, degradation modes, and required/optional graph facts honestly. Security capability flags are policy inputs, not decorative documentation.
 
 If a new source or scope enum value is truly required, update the transport-neutral DTOs in `axon-api`; do not create adapter-local shadow enums.
 
@@ -229,7 +229,7 @@ Prove explicit resolution, ambiguous rejection, added/modified/removed/unchanged
 
 After changing schema inputs or adapter capabilities, use `cargo xtask generated-contracts refresh`, then `cargo xtask generated-contracts check`. Do not hand-edit generated reference artifacts.
 
-### 9. Verify the smallest enough surface
+### 9. Verify the smallest sufficient surface
 
 Run focused route/adapter/service/parser/graph/generated-contract checks required by the changed files. Prose-only documentation changes do not require a full Rust build.
 

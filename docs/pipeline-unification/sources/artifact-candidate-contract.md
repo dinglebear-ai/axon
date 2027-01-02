@@ -81,7 +81,7 @@ The Axon projection validates the effective W20 G0 bounds before delivery:
 
 - total candidate JSON <= 262,144 bytes;
 - id <= 160 bytes and lowercase id syntax;
-- canonicalSourceUri <= 4,096 bytes, no embedded passwords or keys, blocked URI schemes rejected;
+- canonicalSourceUri <= 4,096 bytes, no embedded credentials, blocked URI schemes rejected;
 - sourceProvider/kindHints <= 64 bytes each and lowercase kind syntax;
 - kindHints <= 32 entries;
 - repository/ref <= 512 bytes;

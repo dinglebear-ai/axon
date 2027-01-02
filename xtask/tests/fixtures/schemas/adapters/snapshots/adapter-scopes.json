@@ -1664,12 +1664,12 @@
         "path": "crates/axon-route/src/capability.rs"
       },
       {
-        "checksum": "sha256:ff197079dafab307280c4ac49cef6c9c2210e31b8caa5fd3ad8810cf2ecca102",
+        "checksum": "sha256:8e9c47ebbe035d960ea183ca2a1d4ba27b98d63f4fa41919401343d4a88910ed",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/sources/adapter-scopes.md"
       },
       {
-        "checksum": "sha256:9dfe7f586b6f087380929cc005425974b0318ce72f7f43e967d3002bf54783b0",
+        "checksum": "sha256:aa6ee13e8f211af161214d2459590bd3571baecac38fb5b6d05a6d1403a258cb",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/sources/new-source-contract.md"
       }

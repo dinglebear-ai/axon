@@ -92,7 +92,7 @@ durable-state changes. Follow [backup and restore](../reference/operations/backu
 
 Install the verified binary at the path actually referenced by the service.
 Preserve the previous binary and effective non-secret configuration record.
-Apply only required key changes, keeping existing passwords and keys and permissions.
+Apply only required key changes, keeping existing credentials and permissions.
 Restart the identified native service only after target/effects are approved.
 A generic service name copied from another host is not a safe substitute.
 

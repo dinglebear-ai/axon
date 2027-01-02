@@ -16,7 +16,7 @@ See the family contract for declared output paths.
 |---|---|
 | `crates/axon-observe/src/metric.rs` | `sha256:0431ae0e49e02633f95b0abbe54dcf0b20b5a4367e0fd4ca2dc1cf3ce3a06342` |
 | `crates/axon-observe/src/schema_registry.rs` | `sha256:bdd484ac24fd7b662c75b8917981f8a6ebfe07b5dc59e7f4c518be69de22c046` |
-| `docs/pipeline-unification/schemas/event-schema.md` | `sha256:f5981f8f65de139a2fb00fc9a198e3e2334a3a710b526b3c76d83e75ef498523` |
+| `docs/pipeline-unification/schemas/event-schema.md` | `sha256:b4cfd54493976159058bd7ff338dc86398c533c9dd3828c897aceb2d81d332f7` |
 
 ## Root Shape
 

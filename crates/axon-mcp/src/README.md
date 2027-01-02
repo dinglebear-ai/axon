@@ -69,7 +69,7 @@ callbacks. `server/tool_schema.rs` checks that it matches the typed request enum
 `server/operations.rs` derives finite leaves. `server/projection.rs` composes
 routes by cloning the original dispatcher handler, while
 `server/projection_call.rs` resolves fixed selectors before shared authorization,
-task admission and caller-local execution context. `schema_registry.rs` offers
+task admission and caller-local execution context. `schema_registry.rs` has
 these views to xtask; do not add a separate generator name list.
 
 Read [Adding an MCP action](../../../docs/development/adding-mcp-action.md) before

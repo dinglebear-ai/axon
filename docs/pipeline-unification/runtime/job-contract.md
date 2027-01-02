@@ -51,7 +51,7 @@ Implemented today:
   worker drain lock and auto-spawning a detached `axon jobs worker` when no
   worker process is alive; the spawned worker recovers stale attempts, drains,
   lingers `jobs.worker-idle-exit-secs`, and exits.
-- REST now offers a generic `/v1/jobs` collection
+- REST now has a generic `/v1/jobs` collection
   (`handlers::jobs::unified_jobs_read_router` /
   `unified_jobs_write_router` / `unified_jobs_admin_router` in
   `crates/axon-web/src/server/routing.rs`) alongside `/v1/extract` lifecycle
@@ -399,7 +399,7 @@ behavior does not apply to this pair. See the module doc-comment in
 
 ## Job API Requirements
 
-Every transport offers the same job operations:
+Every transport has the same job operations:
 
 | Operation | Meaning |
 |---|---|

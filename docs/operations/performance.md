@@ -339,8 +339,8 @@ The JSON artifact records:
 - Discovered items, prepared documents, chunks, and stored vector points
 - Completion/degradation status and warning counts by stable warning code
 - TEI inputs, requests, input tokens, embedding time, and queue time when the
-  service offers Prometheus metrics
-- Qdrant upsert request/time deltas when the service offers matching metrics
+  service reports Prometheus metrics
+- Qdrant upsert request/time deltas when the service reports matching metrics
 - Min, median, and max distributions, plus baseline percentage changes for
   time, pages, documents, chunks, and vector points
 

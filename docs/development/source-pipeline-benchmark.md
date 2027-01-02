@@ -46,9 +46,9 @@ the cleanup boundary unambiguous.
 The result captures the provider's observed `/info` contract rather than model
 constants. It also captures the fully resolved `axon config list --json`
 throughput configuration with provenance and a SHA-256 hash. Keys that can hold
-passwords and keys are replaced with `<redacted-secret>` and endpoints with
+credentials are replaced with `<redacted-secret>` and endpoints with
 `<redacted-endpoint>` before either the manifest or hash is emitted. Never put
-passwords and keys in benchmark mode, source, collection, output, or comparison
+credentials in benchmark mode, source, collection, output, or comparison
 variables.
 
 `metal_busy_interval.seconds` is the union of provider-reported accelerator
@@ -81,7 +81,7 @@ checkpoint time are stage or telemetry intervals when the runtime emits them;
 they must not be inferred by adding overlapping event windows.
 
 The environment record includes machine/OS/CPU identity, machine load, the
-observed provider identity fingerprint, and provider load when `/info` offers
+observed provider identity fingerprint, and provider load when `/info` reports
 it. A control result's `environment.fingerprint_sha256` must be supplied as
 `AXON_BENCH_COMPARISON_ENV_SHA256` for the candidate. `environment_comparable`
 is true only when that stable fingerprint matches and one-minute load is at or
@@ -117,7 +117,7 @@ as one uncontaminated aggregate delta.
 
 ## Interpreting live crawl results
 
-Live `code.claude.com` acquisition is deliberately retained because it offers
+Live `code.claude.com` acquisition is deliberately retained because it shows
 pipeline starvation, but it is not deterministic. Cloudflare responses and
 network latency have moved the fetch phase by tens of seconds across otherwise
 equivalent runs. Use paired, interleaved arms and repeated medians; never rank a

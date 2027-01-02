@@ -60,7 +60,7 @@ JavaScript is not run in this layer.
 
 Layer 2 is optional verification with `--verify`. Axon resolves relative
 endpoints against the page origin and probes HTTP endpoints without cookies,
-passwords and keys, or CLI `--header` values. Verification uses short timeouts,
+credentials, or CLI `--header` values. Verification uses short timeouts,
 conservative concurrency, SSRF validation immediately before every probe, and
 safe unauthenticated methods. Probe failures are reported per endpoint and do
 not make the command fail.
@@ -110,7 +110,7 @@ requires the `axon:write` scope. A future offline-only parse mode over
 already-stored HTML/JS may require only `axon:read`.
 
 Bundle fetches and verification probes are always anonymous: no cookies, no
-passwords and keys, no CLI `--header` values, and no stored auth are forwarded.
+credentials, no CLI `--header` values, and no stored auth are forwarded.
 Credential-like query parameters and fragments are redacted from reports and
 logs.
 

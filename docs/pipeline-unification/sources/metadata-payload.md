@@ -171,14 +171,14 @@ Every field must be classified before it is emitted.
 |---|---|---|
 | `public` | REST/MCP/CLI, vector payloads, citations | safe by default |
 | `internal` | ledger, jobs, logs, traces, status | may reveal local topology or operational internals |
-| `sensitive` | encrypted/controlled stores only | passwords and keys, raw headers, tokens, private env values |
+| `sensitive` | encrypted/controlled stores only | credentials, raw headers, tokens, private env values |
 | `redacted` | public/internal after scrubbing | original exists only in a safer store or not at all |
 | `derived` | anywhere allowed by source fields | computed from other fields; must be reproducible |
 
 Public document/chunk payloads must not contain:
 
 - absolute local home paths unless explicitly allowed by the user
-- raw request/response headers that may contain passwords and keys
+- raw request/response headers that may contain credentials
 - bearer tokens, API keys, cookies, session ids, or signed URLs
 - unredacted environment variables
 - raw tool inputs marked sensitive

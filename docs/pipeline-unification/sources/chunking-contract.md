@@ -793,7 +793,7 @@ Progress events should increment:
 - Redact before chunking when sensitive values could enter chunks.
 - Redact again before vector payload construction.
 - Never embed raw secrets from env files, headers, cookies, tokens, signed URLs,
-  tool inputs, or private passwords and keys.
+  tool inputs, or private credentials.
 - `.env.example` and similar files may emit env keys and safe example values,
   but secret-looking values are redacted.
 - Tool outputs must be redacted before hashing, chunking, and artifact storage

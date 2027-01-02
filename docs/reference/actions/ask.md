@@ -324,4 +324,4 @@ Additional ask controls:
 - `ask` enforces citation-quality gates:
   - Answers must include inline `[S#]` citations from retrieved context.
   - Non-trivial responses must satisfy `AXON_ASK_MIN_CITATIONS_NONTRIVIAL`.
-  - Failed gates return structured too little-evidence output with next-index suggestions.
+  - Failed gates return structured insufficient-evidence output with next-index suggestions.

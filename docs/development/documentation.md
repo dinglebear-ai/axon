@@ -110,7 +110,7 @@ under sessions, reports, plans, investigations, superpowers, perf, and archive.
 The pipeline-unification packet describes the implemented clean break; its
 future-tense delivery notes are historical, not a live migration requirement.
 
-Keep examples safe: use placeholder passwords and keys, make destructive operations
+Keep examples safe: use placeholder credentials, make destructive operations
 explicit, and do not run deployment or data-reset commands to check prose.
 Do not infer that a worktree feature is shipped on main. Source additions use
 the existing SourceAdapter/pipeline abstractions, not new per-source queues.
@@ -147,7 +147,7 @@ Record git status --short --branch and git worktree list before changing files.
 Preserve unrelated worktrees, stashes, and ignored runtime data. When the user
 explicitly requests including pre-existing changes, inspect those changes for
 secrets and accidental build output, include the intended files, and report
-what was included. Do not force-add ignored passwords or keys or runtime state.
+what was included. Do not force-add ignored credentials or runtime state.
 
 Before publishing, review the staged diff, run the applicable checks, fetch
 origin, and reconcile a changed remote without discarding either side. Use a
@@ -224,5 +224,5 @@ remain necessary for those claims.
 Use opt-in `doc-example` markers for schema-validated examples in reference
 pages. A protocol request example must be one valid JSON value; independent
 examples are separate fences or explicitly JSON Lines, not invalid JSON.
-Avoid examples containing live passwords and keys, private deployment paths, or
+Avoid examples containing live credentials, private deployment paths, or
 unapproved destructive operations.

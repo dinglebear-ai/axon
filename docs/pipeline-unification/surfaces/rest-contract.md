@@ -45,7 +45,7 @@ Implemented today:
   `axon scrape <url>` maps to `/v1/sources` with `scope=page`.
   `/v1/extract`, by contrast, is **not** slated for removal; it stays the
   canonical explicit-structured-extraction route in this contract's end-state
-  too (see "Extraction Routes" below), and REST still offers it today
+  too (see "Extraction Routes" below), and REST still has it today
   alongside `/v1/search`, `/v1/research`, `/v1/query`, `/v1/retrieve`,
   `/v1/map`, `/v1/ask`, and `/api-docs/openapi.json`.
 - `POST /v1/extract` remains the explicit structured-extraction start route,
@@ -140,10 +140,10 @@ authorizes the read.
 | `GET` | `/v1/server` | read | Server version, contract version, build info, auth mode. |
 | `GET` | `/v1/capabilities` | read | Complete capability document. |
 | `GET` | `/v1/adapters` | read | List source adapters and scopes. |
-| `GET` | `/v1/adapters/{adapter}` | read | Adapter option schema, scopes, passwords and keys, limits. |
+| `GET` | `/v1/adapters/{adapter}` | read | Adapter option schema, scopes, credentials, limits. |
 | `GET` | `/v1/providers` | read | LLM/embedding/vector/ledger/graph/memory/artifact provider status and capabilities. |
 | `GET` | `/v1/providers/{provider}` | read | One provider capability/health report. |
-| `POST` | `/v1/preflight` | read | Validate config, providers, passwords and keys, paths, and limits before starting work. |
+| `POST` | `/v1/preflight` | read | Validate config, providers, credentials, paths, and limits before starting work. |
 | `POST` | `/v1/smoke` | write/admin | Run explicit live smoke checks against configured providers. |
 | `POST` | `/v1/resolve` | read | Resolve a source without mutation. |
 | `POST` | `/v1/sources` | write | Create/acquire/refresh a source lifecycle. |
@@ -1273,7 +1273,7 @@ Completion response:
 
 `GET /v1/adapters` and `GET /v1/adapters/{adapter}` provide adapter-specific
 scope names, option schemas, default scope, whether watch is supported, whether
-remote execution is allowed, and required passwords and keys.
+remote execution is allowed, and required credentials.
 
 Capability response must be enough for CLI help, MCP help, and generated
 REST clients to render supported source shapes without hardcoded adapter lists.
@@ -1356,7 +1356,7 @@ access logs/metrics.
 | `GET /v1/adapters/{adapter}` | path `adapter` | `SourceAdapterCapability` plus option schema and scope schema | none |
 | `GET /v1/providers` | optional query `kind`, `status` | `{ "items": [ProviderCapability], "summary": ProviderSummary }` | provider health/capability probes only |
 | `GET /v1/providers/{provider}` | path `provider` | `ProviderCapability` plus latest health report, limits, cooling state | provider health/capability probe only |
-| `POST /v1/preflight` | body `{ "config?", "providers?", "sources?", "strict?": bool }` | `PreflightReport` | validates config, provider reachability, passwords and keys, paths, quotas, and safety gates without indexing |
+| `POST /v1/preflight` | body `{ "config?", "providers?", "sources?", "strict?": bool }` | `PreflightReport` | validates config, provider reachability, credentials, paths, quotas, and safety gates without indexing |
 | `POST /v1/smoke` | body `{ "live": bool, "providers"?, "include_write_checks?": bool, "source?" }` | `SmokeReport` or `JobDescriptor` | may create test provider calls, test artifacts, or a smoke job; no source is published unless explicitly requested |
 | `GET /v1/status` | optional query `include=jobs,watches,providers,cleanup` | `{ "jobs", "watches", "providers", "cleanup", "degraded", "warnings" }` | none |
 | `GET /v1/doctor` | optional query `deep=true` | `{ "status", "checks", "remediation", "warnings" }` | dependency probes only |

@@ -20,8 +20,8 @@ See the family contract for declared output paths.
 | `crates/axon-vectors/src/point.rs` | `sha256:ce4cb45eeb921a90accb517f3c04562c999b3457ee64e095d05071344976d016` |
 | `crates/axon-vectors/src/schema_registry.rs` | `sha256:039aed1c85daf7da804f6f3a79d0482c39e435122f7a24177d703a9b9f63768a` |
 | `docs/pipeline-unification/schemas/vector-payload-schema.md` | `sha256:fbb0a30f8e8362f3fbed822ae5f005a584b970aed62850748aee206d19e2fd30` |
-| `docs/pipeline-unification/sources/chunking-contract.md` | `sha256:69d462c7fa35e39451cac92751c10026148207e70f6f04ddb71ac03b8a7bd670` |
-| `docs/pipeline-unification/sources/metadata-payload.md` | `sha256:31c9dc7ebad1212652b290547c982517192971fa5a8cac0879c61109908c3f80` |
+| `docs/pipeline-unification/sources/chunking-contract.md` | `sha256:d0233067e8ab42be1a0d1451d5f0e3a7df7953c42d54de761b6ae4d068b1a01b` |
+| `docs/pipeline-unification/sources/metadata-payload.md` | `sha256:614d5c640f91cdac5320f77d48993ec885685f60e556acbd2620e3d52467788e` |
 | `xtask/src/schemas/vector_payload_fields.rs` | `sha256:e8ee6ba0a28ac13cd53ab84fc0363443337625a1a31f5143b2bb5656dce24f1a` |
 | `xtask/src/schemas/vector_payload_markdown.rs` | `sha256:12ec3607158e2c567135c27743251b975ad79a9c9a55d52fadc2bed205c1781c` |
 

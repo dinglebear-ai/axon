@@ -116,7 +116,7 @@ Web-panel password/session unlock is not an API/MCP token. See
 
 Input-shape and unsupported-operation failures must identify the invalid
 field/selector. Authorization failures must name the missing scope or
-prerequisite without revealing passwords or keys. Runtime failures retain safe
+prerequisite without revealing credentials. Runtime failures retain safe
 `ApiError`/typed-cause context through MCP error or result envelopes.
 
 Do not flatten provider failures into generic strings, report a failed stage

@@ -63,7 +63,7 @@ Planned by this contract:
 
 ## Capability Shape
 
-Each adapter offers:
+Each adapter has:
 
 ```json
 {

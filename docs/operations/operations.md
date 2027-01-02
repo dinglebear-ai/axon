@@ -34,7 +34,7 @@ a remote Axon API through `AXON_SERVER_URL`. On your own computer, use
 the server's real REST/MCP transport for remote state, or explicitly operate
 on the runtime host. See [MCP connection](../reference/mcp/connect.md).
 
-Keep unrelated keys and passwords and keys. New templates are examples, not
+Keep unrelated keys and credentials. New templates are examples, not
 replacement files. Source access, configured tool execution, auth, and
 non-loopback exposure require deliberate authorization.
 
@@ -198,7 +198,7 @@ TEI, Qdrant, and Chrome all run in local Docker containers or use a fixed
 homelab hostname from an old report. Review connection failures at the exact
 hop rather than repeatedly restarting every service.
 
-Keep passwords and keys, session content, raw provider error bodies, and private
+Keep credentials, session content, raw provider error bodies, and private
 paths out of shared logs/screenshots. A degraded result must explain impact
 and the actual fallback; a successful empty list must not hide a failed
 provider call.

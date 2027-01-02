@@ -53,7 +53,7 @@ tag and GitHub Release after exact-main CI before dispatching artifacts.
 
 ## Security
 
-- [ ] No passwords or keys in code, docs, or git history
+- [ ] No credentials in code, docs, or git history
 - [ ] `.gitignore`/`.dockerignore` include `.env`, `*.secret`, `.git/`
 - [ ] Docker containers run as non-root (`user: "1000:1000"`)
 - [ ] No baked environment variables in Docker images

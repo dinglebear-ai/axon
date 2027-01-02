@@ -57,7 +57,7 @@ roots deliberately; no client registration authorizes arbitrary server
 filesystem access. See [environment](env.md) and
 [security](../../operations/security.md).
 
-Retain unrelated configuration and passwords and keys. Verify the running process
+Retain unrelated configuration and credentials. Verify the running process
 loaded the expected file and values, not merely that a template was written.
 Document a restart/reconnect requirement for startup-static projection or
 auth changes.

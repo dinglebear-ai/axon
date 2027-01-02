@@ -16,7 +16,7 @@ large outputs. Config files are for bootstrap and tuning, not runtime state.
 - ArtifactStore is not a dumping ground for hidden state.
 - Cleanup is debt-driven and idempotent.
 - Large raw content does not live in SQLite rows or Qdrant payloads.
-- Stored secrets are avoided; referenced passwords and keys stay in CredentialProvider.
+- Stored secrets are avoided; referenced credentials stay in CredentialProvider.
 - Every store has backup/restore and retention expectations.
 
 ## Store Registry

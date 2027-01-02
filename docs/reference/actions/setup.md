@@ -54,7 +54,7 @@ axon setup plugin-hook [--json]
 ## `setup plugin-hook` behavior
 
 The plugin does not register this helper automatically. When called explicitly
-it **never deploys**-setting up uses `axon setup` or `axon compose up`.
+it **never deploys**. To set up, use `axon setup` or `axon compose up`.
 The helper only does:
 
 1. Refresh the user's `~/.local/bin/axon` copy and apply plugin env options.
@@ -88,7 +88,7 @@ For local bearer-token operation, no manual env values are required. `setup init
 creates the local home, defaults to loopback MCP HTTP, writes
 `AXON_AUTH_MODE=bearer`, and generates `AXON_HTTP_TOKEN`.
 
-Optional features need their own passwords and keys:
+Optional features need their own credentials:
 
 | Feature | Required outside Axon |
 |---------|-----------------------|

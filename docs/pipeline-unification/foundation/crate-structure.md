@@ -214,7 +214,7 @@ in [../crates/axon-extract/README.md](../crates/axon-extract/README.md).
 
 ## Crate Public API Contracts
 
-Each crate offers a small stable surface:
+Each crate has a small stable surface:
 
 | Crate | Required Public Surface |
 |---|---|
@@ -1412,7 +1412,7 @@ use axon_web::server::handlers::jobs;
 
 ## Public API Rules
 
-Each crate offers:
+Each crate has:
 
 - typed request/result structs or service traits
 - explicit errors using `error-handling.md`

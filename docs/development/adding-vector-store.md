@@ -111,7 +111,7 @@ passed in and implement it precisely.
 
 ## Credential handling
 
-Strip passwords and keys from the configured endpoint before surfacing any error, only an opaque `endpoint = "configured"` marker should leak into error
+Strip credentials from the configured endpoint before surfacing any error, only an opaque `endpoint = "configured"` marker should leak into error
 output. Look at the Qdrant implementation's error-path redaction for the
 exact pattern before adding a new backend that talks to an authenticated
 endpoint.
@@ -137,7 +137,7 @@ endpoint.
 cargo test -p axon-vectors
 ```
 
-`crates/axon-vectors/src/testing.rs` offers `FakeVectorStore` with
+`crates/axon-vectors/src/testing.rs` has `FakeVectorStore` with
 deterministic search ordering plus outage/partial/slow fixtures, so
 downstream crates (`axon-retrieval`, `axon-services`) can exercise
 vector-store-dependent logic without a live Qdrant instance.

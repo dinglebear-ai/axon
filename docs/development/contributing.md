@@ -244,7 +244,7 @@ or other non-HTTP schemes, and connect-time DNS-rebinding is closed by
 
 ### Logging
 
-- Never log passwords or keys, tokens, or API keys.
+- Never log credentials, tokens, or API keys.
 - CLI outputs JSON data to stdout and progress/logs to stderr.
 - Configure log rotation through the current configuration registry rather
   than relying on copied defaults in this guide.

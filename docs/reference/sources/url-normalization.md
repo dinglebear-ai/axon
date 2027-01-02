@@ -94,7 +94,7 @@ declares them needed.
 ## Security
 
 SSRF policy runs before any network probe; local-path policy before filesystem
-access; passwords and keys are never placed in canonical URIs; remote callers cannot
+access; credentials are never placed in canonical URIs; remote callers cannot
 resolve arbitrary local paths; DNS-rebinding / private-IP protections apply to
 web probes.
 

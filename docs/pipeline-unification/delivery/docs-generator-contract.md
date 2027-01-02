@@ -227,7 +227,7 @@ Required rendering rules:
 | Config/env | keys, defaults, env overrides, secret status, examples, removed keys |
 | Events | progress event, heartbeat, stream events, phases/statuses |
 | Errors | error registry, HTTP/MCP/CLI mapping, retry/cooling policy |
-| Adapters | adapter registry, scopes, passwords and keys, graph facts, chunking hints |
+| Adapters | adapter registry, scopes, credentials, graph facts, chunking hints |
 | Database | tables, columns, indexes, foreign keys, migrations, store owners |
 | Memory | types, statuses, scoring, decay, review, graph/vector integration |
 | Providers | provider ids, capabilities, limits, health, scheduler fields |

@@ -145,7 +145,7 @@ Provider reservation heartbeats MUST include the latest phase counts. A heartbea
 
 ## Service projection contract
 
-`ServiceJob` requires canonical source identity enough for presentation. Raw adapter name is not a canonical source family because route aliases include `github`, `gitlab`, `gitea`, `crates`, `npm`, and `pypi`.
+`ServiceJob` requires canonical source identity sufficient for presentation. Raw adapter name is not a canonical source family because route aliases include `github`, `gitlab`, `gitea`, `crates`, `npm`, and `pypi`.
 
 The projection MUST expose or derive `SourceKind` from durable job request/route metadata. Presentation MUST NOT classify progress solely from `ProgressCurrent.adapter`.
 

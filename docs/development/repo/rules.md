@@ -17,7 +17,7 @@ affected source scope.
 
 Work on a focused branch, preserve unrelated uncommitted changes, and submit
 a PR. Use the repository's conventional commit and release rules. Do not
-commit passwords and keys, `.env` secrets, dependency/build caches, or accidental
+commit credentials, `.env` secrets, dependency/build caches, or accidental
 binary artifacts. Inspect the staged diff and generated outputs before push.
 
 ## Version bumping

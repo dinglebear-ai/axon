@@ -133,7 +133,7 @@ Planned by this contract:
 | `requested` | transport boundaries | caller request accepted before planning |
 | `resolving` | source/watch/map | source identity and adapter resolution |
 | `routing` | source/watch/map | adapter/scope/provider selection |
-| `authorizing` | all protected ops | auth, passwords and keys, execution policy |
+| `authorizing` | all protected ops | auth, credentials, execution policy |
 | `planning` | source/prune/research | execution plan built |
 | `leasing` | source/watch/jobs | lease acquisition |
 | `discovering` | source/map/watch | manifest/item discovery |

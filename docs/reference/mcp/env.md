@@ -67,7 +67,7 @@ assuming a transport selection alone completes queued work. See
 
 MCP operations use the configured vector, embedding, synthesis, browser, and
 source providers. `QDRANT_URL`, `TEI_URL`, selected LLM settings, and
-adapter passwords and keys are operation prerequisites, not alternative job stores.
+adapter credentials are operation prerequisites, not alternative job stores.
 The complete definitions belong to [configuration](../../guides/configuration.md).
 
 `AXON_OPENAI_MODEL` is rejected: use `AXON_SYNTHESIS_OPENAI_MODEL`.

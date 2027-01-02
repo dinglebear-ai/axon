@@ -11069,12 +11069,12 @@
         "path": "docs/pipeline-unification/schemas/vector-payload-schema.md"
       },
       {
-        "checksum": "sha256:69d462c7fa35e39451cac92751c10026148207e70f6f04ddb71ac03b8a7bd670",
+        "checksum": "sha256:d0233067e8ab42be1a0d1451d5f0e3a7df7953c42d54de761b6ae4d068b1a01b",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/sources/chunking-contract.md"
       },
       {
-        "checksum": "sha256:31c9dc7ebad1212652b290547c982517192971fa5a8cac0879c61109908c3f80",
+        "checksum": "sha256:614d5c640f91cdac5320f77d48993ec885685f60e556acbd2620e3d52467788e",
         "kind": "markdown_contract",
         "path": "docs/pipeline-unification/sources/metadata-payload.md"
       },

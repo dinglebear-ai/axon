@@ -127,7 +127,7 @@ Legacy mode calls the aggregate `axon` tool with `action`; atomic mode uses
 the discovered leaf name without fixed action/subaction fields. Reconnect
 clients after a startup-static projection change. An HTTP `/healthz` success
 checks process health, not the MCP handshake or provider execution. A bare
-GET of `/mcp` can have protocol-specific requirements and is not a enough
+GET of `/mcp` can have protocol-specific requirements and is not a sufficient
 connection test.
 
 For queued source work, follow the returned job to terminal state. A client

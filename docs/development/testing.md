@@ -139,8 +139,8 @@ cargo build --bin axon
 ```
 
 Select the intended local/server runtime and verify its revision/configuration.
-REST callers use the real `/v1` routes and required authorization; web-panel
-unlock passwords and keys are separate. Start with a read-only `/v1/status` request
+REST callers use the real `/v1` routes and required authorization; the
+web panel's unlock password is separate. Start with a read-only `/v1/status` request
 and then the specific changed operation against isolated test inputs. A live
 HTTP listener does not prove embedding, browser, or worker availability.
 

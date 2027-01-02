@@ -37,7 +37,7 @@ trait Redactor {
 > **Known gap (C1-V01, 2026-07-09):** `axon-web` hardcodes
 > `visibility_ceiling: Visibility::Internal` for every caller because no
 > `VisibilityPolicy` type exists yet (tracked as C1-16 in `axon-authz`). Do not
-> resolve until `axon-authz` offers a real `VisibilityPolicy`.
+> resolve until `axon-authz` has a real `VisibilityPolicy`.
 
 ## Detectors
 

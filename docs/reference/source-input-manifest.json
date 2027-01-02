@@ -37,15 +37,15 @@
         {
           "path": "docs/pipeline-unification/sources/adapter-scopes.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:ff197079dafab307280c4ac49cef6c9c2210e31b8caa5fd3ad8810cf2ecca102"
+          "checksum": "sha256:8e9c47ebbe035d960ea183ca2a1d4ba27b98d63f4fa41919401343d4a88910ed"
         },
         {
           "path": "docs/pipeline-unification/sources/new-source-contract.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:9dfe7f586b6f087380929cc005425974b0318ce72f7f43e967d3002bf54783b0"
+          "checksum": "sha256:aa6ee13e8f211af161214d2459590bd3571baecac38fb5b6d05a6d1403a258cb"
         }
       ],
-      "manifest_checksum": "sha256:d52cd42a784b8b6998f2be6c830b434a45327002814159c920f7beaee8fe4137"
+      "manifest_checksum": "sha256:a5254bc9331f70e6bfcc46025346f7a778d70c6347a764bf99e8156fc6f8075e"
     },
     {
       "family": "api",
@@ -393,7 +393,7 @@
         {
           "path": "docs/pipeline-unification/schemas/config-schema.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:b710f6f1fd512889c83b74330177bdf5d5c218253e655aff1953ea40ed42a449"
+          "checksum": "sha256:093ebdf184ea42ecfa4cbe954e376cea67c0db07097c9bf724584a4fb1a35c05"
         },
         {
           "path": "xtask/src/schemas/config_schema_registry.rs",
@@ -401,7 +401,7 @@
           "checksum": "sha256:bd09add629af1905fcade322e08bcc1daeda703f6a7551cad9e64861efdbb5f5"
         }
       ],
-      "manifest_checksum": "sha256:48cf63c2ba08e311540c274b2309ad197c8dec42dd6ecec36d15dfade1dfd627"
+      "manifest_checksum": "sha256:d619e347eb0e437a7564a2088a4fd4166c3c8463609724f23608e282c09c0106"
     },
     {
       "family": "database",
@@ -529,10 +529,10 @@
         {
           "path": "docs/pipeline-unification/schemas/event-schema.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:f5981f8f65de139a2fb00fc9a198e3e2334a3a710b526b3c76d83e75ef498523"
+          "checksum": "sha256:b4cfd54493976159058bd7ff338dc86398c533c9dd3828c897aceb2d81d332f7"
         }
       ],
-      "manifest_checksum": "sha256:6e143f1074cf672ac905d3c3899a2651714362216ba7408a790a8ce3dfaf1614"
+      "manifest_checksum": "sha256:401ff796fb7ca94e1a987e531dcfba23b37fefa45c9e5209030666713d9b4e2a"
     },
     {
       "family": "graph",
@@ -839,10 +839,10 @@
         {
           "path": "docs/pipeline-unification/schemas/provider-capability-schema.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:3a697124c9a75bd012a3c45097f0ca181d25c54b2344b17cb7dea897d598061f"
+          "checksum": "sha256:15e3103f78bcce12486fbb90ffbb9820f85428b567997e70bc326ff8d7664151"
         }
       ],
-      "manifest_checksum": "sha256:59917532a78228331dafea1ed22dfb7822b96a6680c2645a29fce43bcefecf33"
+      "manifest_checksum": "sha256:bfca765d042202fab428a518c216f131fe64ec3556e9fadcd5dc3b0a6a00927c"
     },
     {
       "family": "vector-payload",
@@ -881,12 +881,12 @@
         {
           "path": "docs/pipeline-unification/sources/chunking-contract.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:69d462c7fa35e39451cac92751c10026148207e70f6f04ddb71ac03b8a7bd670"
+          "checksum": "sha256:d0233067e8ab42be1a0d1451d5f0e3a7df7953c42d54de761b6ae4d068b1a01b"
         },
         {
           "path": "docs/pipeline-unification/sources/metadata-payload.md",
           "kind": "markdown_contract",
-          "checksum": "sha256:31c9dc7ebad1212652b290547c982517192971fa5a8cac0879c61109908c3f80"
+          "checksum": "sha256:614d5c640f91cdac5320f77d48993ec885685f60e556acbd2620e3d52467788e"
         },
         {
           "path": "xtask/src/schemas/vector_payload_fields.rs",
@@ -899,7 +899,7 @@
           "checksum": "sha256:12ec3607158e2c567135c27743251b975ad79a9c9a55d52fadc2bed205c1781c"
         }
       ],
-      "manifest_checksum": "sha256:2e6435286973e5654b4271ecf85dcefd80d67cffc5dae2eceaafff30b4d9c1ee"
+      "manifest_checksum": "sha256:355b9c5294880ef30f946aa451a3679635ef886e662fb493d31fe6ad6c8e1329"
     }
   ]
 }

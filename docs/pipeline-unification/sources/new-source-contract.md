@@ -116,7 +116,7 @@ Resolver behavior:
 
 ## Scope Requirements
 
-Each source offers `SourceScopeCapability` rows.
+Each source has `SourceScopeCapability` rows.
 
 Required fields:
 
@@ -127,7 +127,7 @@ Required fields:
 | `embeds_by_default` | Whether vectors are written by default. |
 | `watch_supported` | Whether durable watch can keep this scope fresh. |
 | `refresh_supported` | Whether refresh can re-run this scope. |
-| `requires_credentials` | Whether passwords and keys are needed for private/high-rate access. |
+| `requires_credentials` | Whether credentials are needed for private/high-rate access. |
 | `may_access_local_paths` | Whether local filesystem reads are possible. |
 | `may_perform_network_fetches` | Whether network access is possible. |
 | `may_call_render_provider` | Whether browser rendering may be used. |
@@ -190,7 +190,7 @@ Adapters must not:
 - chunk content directly except through declared parser/chunk hints
 - write vector payloads
 - persist their own source lifecycle tables
-- hide passwords and keys in metadata, logs, payloads, or artifacts
+- hide credentials in metadata, logs, payloads, or artifacts
 - silently drop malformed items without warnings/counts
 
 ## Ledger and Manifest Contract

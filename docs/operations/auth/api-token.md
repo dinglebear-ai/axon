@@ -4,12 +4,12 @@ created: 2026-03-10
 updated: 2026-09-30
 ---
 
-# API tokens and panel passwords and keys
+# API tokens and panel Credentials
 
 Last reviewed: 2026-09-29
 
 Axon separates API/MCP authentication, panel unlock, and third-party provider
-passwords and keys. This is a navigation map, not a complete inventory of every
+credentials. This is a navigation map, not a complete inventory of every
 secret used by an installation. See [security](../security.md) and the
 [generated environment registry](../../reference/config/env.md).
 
@@ -20,7 +20,7 @@ secret used by an installation. See [security](../security.md) and the
 | `AXON_HTTP_TOKEN` | Static bearer/API-key authorization for protected HTTP API and MCP | [HTTP token](#mcp-http-token) |
 | Configured OAuth credentials and issued tokens | Public-origin discovery, login, caller identity and scope | [OAuth](#mcp-oauth) |
 | Panel password | Administrative panel unlock | [Panel password](#web-panel-password) |
-| Provider credentials | Access to a selected acquisition, embedding, search or synthesis provider | [Third-party credentials](#third-party-passwords-and-keys) |
+| Provider credentials | Access to a selected acquisition, embedding, search or synthesis provider | [Third-party credentials](#third-party-credentials) |
 
 A panel password is not an API token. A provider key is not a credential for
 the Axon HTTP listener. Metadata discovery does not authorize tool execution.
@@ -79,17 +79,17 @@ backup/access implications, and all clients before making changes. Follow
 an approved replacement/restart procedure; this page does not authorize
 deleting a live password file or rotating API/provider credentials.
 
-## Third-party passwords and keys
+## Third-party credentials
 
 Provider credentials can include GitHub/Reddit API access, embedding/search
-keys, synthesis passwords and keys, and CLI-provider identity. They authorize the
+keys, synthesis credentials, and CLI-provider identity. They authorize the
 provider interaction, not the Axon client. Configure only the selected
 provider and preserve unrelated secrets.
 
 Secrets may live in service environments, explicit environment files,
 provider stores, OAuth state, and client configuration; `~/.axon/.env` is
 not the only secret store. TOML unknown-key rejection is not a generic
-secret detector. Never commit passwords or keys in accepted string/header fields.
+secret detector. Never commit credentials in accepted string/header fields.
 
 ## Verification and recovery
 

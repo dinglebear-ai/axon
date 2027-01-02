@@ -60,7 +60,7 @@ just e2e-supervised-report path/to/plan.json target/e2e/report.json target/e2e/j
 
 The stable branch-protection context is **E2E Hermetic Required**. Policy lives
 in `config/e2e/hermetic-required-policy.json`. Required runs reject non-loopback
-routing, carry no live passwords or keys, use `cancel-in-progress: false`, and retain
+routing, carry no live credentials, use `cancel-in-progress: false`, and retain
 cleanup evidence on failure. The candidate never counts toward its own history;
 prior-main reports are bound to GitHub API run identity and artifact digests.
 The qualification window counts those runs per current scenario and provider
@@ -118,7 +118,7 @@ failure as infrastructure or a provider outage as product.
 
 Evidence is UTF-8, bounded, sanitized, digest-addressed, and producer-bound.
 Never retain `.env`, `jobs.db`, `config.toml`, Chrome profiles, raw private
-content, passwords and keys, private endpoints, or database snapshots. Reports bind
+content, credentials, private endpoints, or database snapshots. Reports bind
 tested SHA, versions, attempts, invariants, failure taxonomy, evidence digests,
 and the authoritative teardown audit.
 
@@ -133,7 +133,7 @@ It consumes saved hermetic, live, platform, upgrade, sensitivity, reliability,
 observability, performance, security, and cleanup evidence without rerunning.
 Missing, stale, future, mismatched, unredacted, or checksum-bad required evidence
 is incomplete or failed. Output is unsigned and non-release-eligible; signing is
-a separate minimal-permission approved identity with no live passwords or keys. See
+a separate minimal-permission approved identity with no live credentials. See
 `docs/testing/release-qualification.md`.
 
 ## Teardown, cancellation, and stale recovery

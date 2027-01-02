@@ -70,7 +70,7 @@ Do not apply its old rename/delete proposals to a live configuration.
 | `AXON_ALLOWED_REDIRECT_URIS` | keep-env | both | none | no | runtime.rs |
 | `AXON_ALLOWED_ORIGINS` | keep-env | both | none | no | runtime.rs |
 
-### Third-party passwords and keys
+### Third-party Credentials
 
 | Key | Class | Placement | TOML dest | Secret | Source |
 |-----|-------|-----------|-----------|--------|--------|

@@ -73,7 +73,7 @@ arguments, or an HTTPS URL. URL transports reject command arguments and
 environment entries. Command environment entries use one `NAME=env:SECRET_NAME`
 reference per line. Removal is an explicit checkbox; an empty text value does
 not remove a definition. Do not send shell command strings or plaintext
-passwords and keys. Plugin, marketplace, and
+credentials. Plugin, marketplace, and
 standalone-skill sources using a `source` field must be HTTPS and pinned with a
 64-character SHA-256 digest. Local and `file:` sources are rejected.
 

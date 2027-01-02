@@ -138,7 +138,7 @@ the adapter registry and `&Config`:
 
 A registry-built instance cannot carry per-request containment roots, and the
 plan types (`SourcePlan` / `RoutePlan`) carry no caller-trust signal: `ExecutionAffinity` describes *where* work runs, not who asked for it. Making
-the shared instance enough would require either adding a resolved
+the shared instance sufficient would require either adding a resolved
 containment decision to `SourcePlan` (a persisted, schema-bearing DTO) or
 demoting the decision from per-request auth mode to per-process configuration.
 Both are real options, but neither is a refactor detail: they change either the

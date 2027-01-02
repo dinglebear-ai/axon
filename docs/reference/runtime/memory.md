@@ -166,6 +166,6 @@ cargo test -p axon-memory
 implementation and the store-contract behavior (supersession chains,
 contradiction symmetry, review-queue enqueue/filter, reinforcement resetting
 decay age) against both `SqliteMemoryStore` and `FakeMemoryStore`.
-`crates/axon-memory/src/testing.rs` offers fixtures for a stable record, a
+`crates/axon-memory/src/testing.rs` has fixtures for a stable record, a
 superseded chain, decay scenarios, and context assembly for reuse by
 downstream crates (`axon-services`, etc.).
