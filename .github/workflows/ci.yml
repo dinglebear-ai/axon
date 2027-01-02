@@ -1059,7 +1059,7 @@ jobs:
     if: ${{ always() && needs.changes.outputs.run_security == 'true' && (needs.rust-contracts.result == 'success' || needs.rust-contracts.result == 'skipped') }}
     permissions:
       contents: read
-    uses: dinglebear-ai/workflows/.github/workflows/rust-security.yml@c6897f6b5922d37dbb608919ecdf000f53653f64
+    uses: dinglebear-ai/workflows/.github/workflows/rust-security.yml@6671208769f8bfeccb76f17b8adf23ce21a92e54
     with:
       runner-labels-json: '"ubuntu-24.04"'
       toolchain: "1.97.1"
