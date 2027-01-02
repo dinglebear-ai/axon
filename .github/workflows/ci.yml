@@ -1052,35 +1052,22 @@ jobs:
 
   security:
     name: security
-    # GitHub-hosted while the ci-runner-farm standalone migration is in
-    # flight (see palette-tauri): every current farm runner fails Rust
-    # toolchain setup (missing rustup / unwritable toolchain dirs).
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: [changes, rust-contracts]
     # The weekly cron routes the security audit while intentionally skipping
     # rust-contracts, so this job must evaluate its own route decision through
     # the skipped ancestor instead of inheriting the cascade (see mcp-smoke).
+    needs: [changes, rust-contracts]
     if: ${{ always() && needs.changes.outputs.run_security == 'true' && (needs.rust-contracts.result == 'success' || needs.rust-contracts.result == 'skipped') }}
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
-      - uses: ./.github/actions/setup-rust-kache
-
-      - uses: taiki-e/install-action@5bf6ce016fd2e72eefc647cbca1e4213f65955b8 # v2
-        with:
-          tool: cargo-audit@0.22.1,cargo-deny@0.19.0
-
-      - name: cargo audit
-        run: |
-          set -euo pipefail
-          echo "Running cargo audit against Cargo.lock"
-          cargo audit
-
-      - name: cargo deny check
-        run: |
-          set -euo pipefail
-          echo "Running cargo deny check (advisories, bans, licenses, sources)"
-          cargo deny check
+    permissions:
+      contents: read
+    uses: dinglebear-ai/workflows/.github/workflows/rust-security.yml@c6897f6b5922d37dbb608919ecdf000f53653f64
+    with:
+      runner-labels-json: '"ubuntu-24.04"'
+      toolchain: "1.97.1"
+      tool: cargo-audit@0.22.1,cargo-deny@0.19.0
+      command: |
+        cargo audit
+        cargo deny check
+      timeout-minutes: 30
 
   mcp-smoke:
     name: mcp-smoke
