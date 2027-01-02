@@ -192,7 +192,7 @@ Every response uses `AxonToolResponse` (see `$defs.AxonToolResponse` in the gene
 | `crates/axon-api/src/action/utility.rs` | `sha256:0d8cdee4ed98e40682fd25b72c4a4cdee1b560423423bb71a50643cfaf13cdfd` |
 | `crates/axon-mcp/src/schema.rs` | `sha256:4e5b3d4f726347ca3dd93cbe6919bafcb7f745b5ba058677a5dace06f032b6e2` |
 | `crates/axon-mcp/src/schema_registry.rs` | `sha256:702c8d8b832392ac9879791c69a3ceabfc22b90d567568df9ad98035a777fac1` |
-| `crates/axon-mcp/src/server.rs` | `sha256:988d2fcff4e4a5b1970effd5e25a45a1eba4c9a4ab1ee24e3a04f49a4dcd6f94` |
+| `crates/axon-mcp/src/server.rs` | `sha256:c92b0df2180fe03eaa4b3a72b550a522ae105456c9da180cd5635dc3134f499c` |
 | `crates/axon-mcp/src/server/action_specs.rs` | `sha256:8112f77270e8962b8005a751af8ebda1d332076b1b5af3b775568d21b5131270` |
 | `crates/axon-mcp/src/server/authz.rs` | `sha256:104f1ba5f5f4c77397b930b1e8c04913bf0e529d3a506da1c774cc096763a50e` |
 | `crates/axon-mcp/src/server/operation_schema.rs` | `sha256:9c49af42baefcc858d7aeba64535431779340581b1529714b90c031b847e802a` |

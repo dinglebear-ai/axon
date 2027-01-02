@@ -1,5 +1,5 @@
 //! Startup-static composition of aggregate, canonical leaf and auxiliary routes.
-use super::{AxonMcpServer, operations};
+use super::{AxonMcpServer, icons, operations};
 use axon_core::config::McpToolProjection;
 use rmcp::{ErrorData, handler::server::tool::ToolRouter, model::CallToolRequestParams};
 use serde_json::Value;
@@ -33,6 +33,9 @@ pub(super) fn compose_router(
             route.attr = operation.tool();
             router.add_route(route);
         }
+    }
+    for route in router.map.values_mut() {
+        route.attr = icons::with_icon(route.attr.clone());
     }
     router
 }

@@ -7,7 +7,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -104,17 +103,7 @@ internal fun UserInitials() {
 
 @Composable
 internal fun AssistantGutter() {
-    val colors = AxonTheme.colors
-    Box(
-        modifier = Modifier
-            .size(26.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(colors.tint(colors.accentPink, 10, colors.control))
-            .border(1.dp, colors.tint(colors.accentPink, 22, colors.control), RoundedCornerShape(8.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        AxonMarkGlyph(Modifier.size(16.dp))
-    }
+    AxonMarkGlyph(Modifier.size(26.dp))
 }
 
 /** Wordless "thinking" indicator: three accent dots pulsing in sequence. */
