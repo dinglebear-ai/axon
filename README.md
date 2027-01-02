@@ -247,7 +247,7 @@ If you would rather have a tool for each thing, such as `query` and `jobs_get`, 
 
 ## Jobs, schedules and deleting
 
-Reading a source is a job. With `--wait true` you wait for it. Without it, you get a job ID right away and the work goes on in the background. If no Axon is running to do it, the command starts a worker that stops by itself when there is nothing left to do. To turn that off, set `auto-worker = false` under `[jobs]` in `config.toml`. Then a job waits until `axon serve` or `axon jobs worker` runs.
+Reading a source is a job. With `--wait true` you wait for it. Without it, you get a job ID right away and the work goes on in the background. If no Axon is running to do it, the command starts a worker that stops by itself after 5 minutes without work. To turn that off, set `auto-worker = false` under `[jobs]` in `config.toml`. Then a job waits until `axon serve` or `axon jobs worker` runs.
 
 ```bash
 axon jobs list                   # all jobs
@@ -408,6 +408,7 @@ incus exec axon -- journalctl -u axon-native -f
 ```
 
 - **A job never gets going.** Look with `axon jobs get <job_id>` and in `~/.axon/logs/axon.log`. If you set `auto-worker = false`, nothing works on jobs until you start `axon serve` or `axon jobs worker`, or use `--wait true`.
+- **`axon serve` stops with `worker_already_active`.** A background worker is still there from an earlier command. Wait until it stops, 5 minutes after its last job, and start Axon again. The same happens when Axon already runs in Docker.
 - **The first start takes long.** TEI downloads its model first.
 - **The graphics card isn't found.** Check `nvidia-smi`, and the NVIDIA Container Toolkit on the machine that runs TEI.
 - **The AI isn't signed in.** For Gemini, sign in once with Gemini CLI itself. For a service like OpenAI's, set `AXON_LLM_BACKEND=openai-compat`, `AXON_OPENAI_BASE_URL` and `AXON_SYNTHESIS_OPENAI_MODEL`.
