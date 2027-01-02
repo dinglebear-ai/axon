@@ -1640,6 +1640,43 @@ fn rust_ci_uses_the_repository_toolchain_pin() {
 }
 
 #[test]
+fn arm_release_build_does_not_use_the_x86_64_cache_program() {
+    let workflow = include_str!("../.github/workflows/release.yml");
+    let arm = workflow_job_block(workflow, "axon-linux-arm64");
+    assert!(arm.contains("runs-on: ubuntu-24.04-arm"));
+    assert!(
+        arm.contains("enable-cache: \"false\""),
+        "setup-rust-kache installs an x86_64 program, which can't start on ARM"
+    );
+}
+
+#[test]
+fn release_builds_embed_the_key_that_axon_update_needs() {
+    let workflow = include_str!("../.github/workflows/release.yml");
+    for job in ["axon-linux", "axon-linux-arm64", "axon-windows"] {
+        let block = workflow_job_block(workflow, job);
+        let build = block
+            .split("run: cargo build --release --locked --bin axon")
+            .nth(1)
+            .and_then(|rest| rest.split("- name:").next())
+            .expect("release build step");
+        assert!(
+            build.contains("AXON_UPDATE_MINISIGN_PUBKEY: ${{ vars.AXON_UPDATE_MINISIGN_PUBKEY }}"),
+            "{job}: `axon update` refuses every download when no key is built in"
+        );
+    }
+}
+
+#[test]
+fn windows_installer_test_does_not_leak_the_expected_failure() {
+    let script = include_str!("../scripts/test-install-windows.ps1");
+    assert!(
+        script.trim_end().ends_with("\nexit 0"),
+        "the installer is meant to fail inside this test, and pwsh passes its exit code on"
+    );
+}
+
+#[test]
 fn kache_wrapper_uses_a_verified_absolute_path() {
     let setup = include_str!("../.github/actions/setup-rust-kache/action.yml");
     assert!(
