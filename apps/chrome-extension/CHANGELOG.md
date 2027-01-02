@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0](https://github.com/dinglebear-ai/axon/compare/chrome-ext-v1.0.2...chrome-ext-v1.1.0) (2027-01-02)
+
+
+### Added
+
+* add a new logo and an icon for every tool ([#690](https://github.com/dinglebear-ai/axon/issues/690)) ([8c875e7](https://github.com/dinglebear-ai/axon/commit/8c875e71b4717b864cc7f1b446b1f31186488f7c))
+
+
+### Fixed
+
+* **search:** index search and research results only when asked ([#683](https://github.com/dinglebear-ai/axon/issues/683)) ([d380ea2](https://github.com/dinglebear-ai/axon/commit/d380ea24083d0998b1519f98a93ec28b3ee7642a))
+
 ## [1.0.2](https://github.com/dinglebear-ai/axon/compare/chrome-ext-v1.0.1...chrome-ext-v1.0.2) (2026-10-01)
 
 
