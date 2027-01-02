@@ -1,37 +1,27 @@
 ---
-title: "CLI Tool Sources"
+title: "Command-line tools"
 created: 2026-07-15
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
-# CLI Tool Sources
-Last Modified: 2026-07-15
+# Command-line tools
 
-CLI tool sources let Axon document local command surfaces through the unified
-source pipeline.
+An app can have Axon keep the help text of a command-line tool, so that you can search it. This means running programs for somebody else, so **it is off, and it doesn't work from the `axon` command line.** There, `axon "cli:rg --help"` is refused.
 
-## Source Shape
+## Turn it on
 
-Use a `cli:` source identifier for tool documentation targets, for example
-`cli:rg --help`. The router canonicalizes the source to `cli://<command>`, then
-the service dispatch layer runs the `cli_tool` adapter.
+You need all of this:
 
-## Pipeline Behavior
+1. `AXON_ALLOW_TOOL_EXECUTION=true`
+2. The exact command in `AXON_TOOL_COMMAND_ALLOWLIST`, with commas between several
+3. An app that signs in with Google and has the permission `axon:execute`. The token in `AXON_HTTP_TOKEN` never has it
 
-The default dispatch path is metadata-only. It records a ledger generation and
-one adapter-owned metadata document, but it does not spawn the command and it
-writes zero vector points.
+The app then asks for the source `cli:rg --help` with the scope `api` and the option `execution_mode=execute`. Without that option, Axon only records that the tool exists and stores nothing to search.
 
-Execution mode is available only on `scope=api` with `execution_mode=execute`.
-The service layer re-checks `axon:execute`, requires an exact
-`command_allowlist`, denies shell expansion, applies the local secret-path
-denylist to the command and argv, clears the child environment except
-`env_allowlist`, enforces timeout/output caps, and stores only redacted output
-artifacts.
+## What Axon does to stay safe
 
-## Safety
-
-Tool sources require trusted local execution or the `axon:execute` scope at the
-source routing boundary, then re-check `axon:execute` at dispatch before any
-process is spawned. Missing scope, missing allowlist, unsupported shell forms,
-or secret-like local paths fail closed before side effects.
+- It runs the command directly, never through a shell.
+- The command only sees the environment variables in `AXON_TOOL_ENV_ALLOWLIST`.
+- It may run for `AXON_TOOL_TIMEOUT_MS` and write `AXON_MAX_TOOL_OUTPUT_BYTES`.
+- It can't name paths that look like they hold passwords or keys, and passwords are removed from what is stored.
+- If anything is missing, nothing runs.

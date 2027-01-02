@@ -1,3 +1,7 @@
 # install-axon
 
-The guided `install-axon` skill and Axon HTTP MCP client connection. Use it to install, secure, connect, and verify Axon through the canonical installer and setup surfaces. `.mcp.json` targets `${user_config.server_url}/mcp` with the configured bearer token. The separate `axon` plugin contains research, ingestion, retrieval, and operator skills.
+This plugin connects Claude Code to your Axon server. It also has a skill, `install-axon`, that helps you install Axon, run it, make it safe and check that everything works.
+
+Claude Code asks for the address of your server and its token. The token is `AXON_HTTP_TOKEN` in `~/.axon/.env` on the server.
+
+The skills for using Axon are in the other plugin, [axon](../axon/README.md).

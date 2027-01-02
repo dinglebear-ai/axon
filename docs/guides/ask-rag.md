@@ -1,66 +1,51 @@
 ---
-title: "Ask Synthesis Backend"
+title: "More about axon ask"
 created: 2026-05-07
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
-# Ask Synthesis Backend
+# More about axon ask
 
-`axon ask` uses the configured `core::llm` completion path. The default is the Gemini CLI headless backend; `AXON_LLM_BACKEND=openai-compat` selects an OpenAI-compatible `/v1/chat/completions` endpoint.
+`axon ask` finds passages in what Axon has read, and has an AI write an answer from them. Every claim has a mark such as `[S1]`, and the sources are listed at the end.
 
-Gemini is selected by `AXON_HEADLESS_GEMINI_CMD` (default: `gemini`). Set `AXON_SYNTHESIS_HEADLESS_GEMINI_MODEL` (or legacy `AXON_HEADLESS_GEMINI_MODEL`) to override the Gemini synthesis model. Set `AXON_HEADLESS_GEMINI_HOME` to copy auth from a prepared Gemini home instead of the process HOME.
+## Follow-up questions
 
-For OpenAI-compatible endpoints, set `AXON_OPENAI_BASE_URL` plus `AXON_SYNTHESIS_OPENAI_MODEL` (or legacy `AXON_OPENAI_MODEL`). `AXON_OPENAI_API_KEY` is optional and sent as a bearer token when present.
+```bash
+axon ask "how does the cache work?"
+axon ask -c "and how do I turn it off?"
+```
 
-Safety rules:
+`-c` (or `--follow-up`) takes the last questions and answers into account.
 
-- Gemini yolo and auto-approval modes are forbidden.
-- Any observed tool event in headless output is a hard error.
+- `--session <name>` keeps several conversations apart, and `--resume <name>` goes on with one.
+- `--new-session` or `--reset-session` starts over.
 
-Benchmarking:
+Without a name, Axon goes on with the last conversation. They are kept in `~/.axon/ask-sessions/`. Each answer still has to come from your sources.
 
-- Latency harness: `scripts/bench-ask.sh`
-- Perf notes: `docs/perf/README.md`
-- Quality set: `docs/eval/README.md`
-- Parity report: `docs/perf/quality-parity-2026-05-07.md`
+## How the answer is shown
 
-### Retrieval Quality Gates
+The answer appears while it is written. `--no-stream` shows it when it is complete. `--json` and `--explain` always wait.
 
-Fast gates:
-- token policy unit tests
-- explain/schema unit tests
-- selection unit tests
+## Which AI
 
-Medium gates:
-- `scripts/evaluate-retrieval.sh`
-- `ALLOW_MISS=1 scripts/evaluate-retrieval.sh` for exploratory sweeps with known misses
+Gemini CLI, unless you choose another one. See [configuration](configuration.md#llm-runtime). Axon never lets the AI use tools while it answers. If it tries, the command fails.
 
-Slow gates:
-- `axon evaluate`
-- `scripts/evaluate-ask-golden.sh`
-- `scripts/bench-ask.sh`
+## Why did I get this answer?
 
-Use slow gates for release signoff, not for every small retrieval tuning loop.
+```bash
+axon ask --explain --json "<question>"
+```
 
-Explain mode:
+This doesn't ask the AI. It shows which passages were found, which were dropped and why, and in which order the rest would go to the AI. `--diagnostics` shows only the numbers.
 
-- `axon ask --explain --json "<question>"` runs retrieval, reranking, and context assembly, then skips Gemini synthesis.
-- The response includes `explain.retrieval`, per-candidate `score_components`, `filter_decisions`, `selection_decisions`, and `explain.context.final_source_order`.
-- Use `--diagnostics` for aggregate counters; use `--explain` when debugging why a specific source ranked, survived filtering, or entered/left the prompt context.
-- Score scale is mode-specific: cosine/dense scores can be compared to `ask.min-relevance-score`; RRF scores are rank-fusion values and mark additive rerank boosts as skipped.
+[How ask picks its passages](context-injection.md) explains the scores.
 
-Streaming mode:
+## For developers
 
-- `axon ask "<question>"` prints LLM token deltas as they arrive for interactive use by default.
-- Use `--no-stream` to disable answer streaming and render only the final response.
-- Streaming uses the in-process ask path. Generic CLI client-to-server forwarding was removed in 5.0.0; call `/v1/ask` directly when using `axon serve` as an HTTP service.
-- `--json` and `--explain` remain buffered.
+Check a change to searching or answering in this order:
 
-Follow-up mode:
+1. The unit tests.
+2. `scripts/evaluate-retrieval.sh`, or with `ALLOW_MISS=1` while you try things out.
+3. Before a release: `axon evaluate`, `scripts/evaluate-ask-golden.sh` and `scripts/bench-ask.sh`. These are slow.
 
-- Successful non-explain `ask` turns are saved locally under `$AXON_DATA_DIR/ask-sessions/` (default: `~/.axon/ask-sessions/`).
-- The human CLI output prints the active `Session:` after timing. JSON output includes `"session": "<name>"`.
-- When `--session` is omitted, Axon uses the most recently successful ask session from `$AXON_DATA_DIR/ask-sessions/latest`, falling back to `default`.
-- Use `axon ask --follow-up "<question>"` to include recent turns from the active local session.
-- Use `--session <name>` to keep separate local threads and `--reset-session` to clear one before changing topics.
-- Follow-up context is prepended by Axon before retrieval/synthesis; the synthesis backend still runs as a stateless one-shot completion, and answers must still be grounded in retrieved context with `[S#]` citations.
+See [speed](../perf/README.md), [test questions](../eval/README.md) and the [quality report of May 2026](../perf/quality-parity-2026-05-07.md).

@@ -1,43 +1,48 @@
 ---
 title: "Quickstart"
 created: 2026-07-15
-updated: 2026-07-30
+updated: 2027-01-02
 ---
 
 # Quickstart
-Last Modified: 2026-07-15
 
-This is the clean-break quickstart for the unified source pipeline.
+This takes you from a running Axon to your first answer. If you don't have Axon yet, start with [getting started](getting-started.md).
 
-## Check The Runtime
+## 1. Check that everything runs
 
-Run doctor first:
-
-```text
+```bash
 axon doctor
 ```
 
-## Index A Source
+It tells you whether Axon reaches the programs it needs.
 
-Use the source itself as the command target:
+## 2. Give it something to read
 
-```text
-axon https://example.com/docs --scope site
-axon ./my-project --scope directory
+```bash
+axon https://example.com/docs --wait true
+axon ./my-project --wait true
 ```
 
-## Single Page
+The first line reads a whole site, the second a folder. `--wait true` waits until it is done.
 
-Use `scrape` for the retained one-page convenience command:
+For a single page:
 
-```text
+```bash
 axon scrape https://example.com/page
 ```
 
-By default, scrape still publishes vectors.
+It shows you the text and also keeps it, so that you can search it later.
 
-## Ask From Indexed Content
+## 3. Ask about it
 
-```text
+```bash
 axon ask "what changed in this source?"
 ```
+
+You get an answer with its sources.
+
+## Where to go next
+
+- [Ask, query, retrieve and search](ask-query-retrieve-search.md): which command to use when
+- [Web pages](web-crawls.md), [local folders](local-sources.md), [GitHub](github-repos.md), [packages](package-registries.md) and [AI sessions](sessions.md): what Axon can read
+- [Configuration](configuration.md): all settings
