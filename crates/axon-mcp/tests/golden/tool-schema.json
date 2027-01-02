@@ -19393,7 +19393,7 @@
         "path": "crates/axon-mcp/src/schema_registry.rs"
       },
       {
-        "checksum": "sha256:988d2fcff4e4a5b1970effd5e25a45a1eba4c9a4ab1ee24e3a04f49a4dcd6f94",
+        "checksum": "sha256:c92b0df2180fe03eaa4b3a72b550a522ae105456c9da180cd5635dc3134f499c",
         "kind": "rust_module",
         "path": "crates/axon-mcp/src/server.rs"
       },

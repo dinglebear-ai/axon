@@ -41,10 +41,12 @@ fn complete_leaf_inventory_matches_typed_branches_in_both_directions() {
 
 #[test]
 fn all_modes_preserve_auxiliary_tool_and_exact_inventory() {
-    let auxiliary = AxonMcpServer::tool_router()
-        .get("axon_status_dashboard")
-        .unwrap()
-        .clone();
+    let auxiliary = crate::server::icons::with_icon(
+        AxonMcpServer::tool_router()
+            .get("axon_status_dashboard")
+            .unwrap()
+            .clone(),
+    );
     for mode in [
         McpToolProjection::Legacy,
         McpToolProjection::Atomic,

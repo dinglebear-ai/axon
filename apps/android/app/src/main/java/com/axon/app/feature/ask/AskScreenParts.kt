@@ -203,17 +203,7 @@ internal fun EmptyAskState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(13.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .graphicsLayer { alpha = glow }
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(colors.tint(colors.accentPrimary, 13, colors.control))
-                    .border(1.dp, colors.tint(colors.accentPrimary, 30, colors.control), RoundedCornerShape(18.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                AxonMarkGlyph(Modifier.size(34.dp))
-            }
+            AxonMarkGlyph(Modifier.size(58.dp).graphicsLayer { alpha = glow })
             Text(
                 "No active conversation",
                 color = colors.textPrimary,

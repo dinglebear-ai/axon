@@ -29,6 +29,8 @@ mod handlers_system;
 mod handlers_watch;
 #[path = "server/http.rs"]
 mod http;
+#[path = "server/icons.rs"]
+mod icons;
 #[path = "server/operation_schema.rs"]
 pub(crate) mod operation_schema;
 #[path = "server/operations.rs"]

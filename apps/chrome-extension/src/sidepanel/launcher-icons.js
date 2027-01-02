@@ -82,7 +82,7 @@ function iconSvg(name, opts = {}) {
   return svg;
 }
 
-/* Axon neuron mark — vertical signal spine, 4 nodes ramping crawl→retrieve. */
+/* The Axon logo, the same drawing as assets/axon-icon.svg. */
 function axonMark(size = 22, pulse = false) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("width", String(size));
@@ -92,22 +92,12 @@ function axonMark(size = 22, pulse = false) {
   svg.setAttribute("aria-hidden", "true");
   if (pulse) svg.classList.add("axon-pulse");
   svg.innerHTML = `
-    <g stroke="var(--aurora-border-strong)" stroke-width="2" stroke-linecap="round">
-      <path d="M22 9 Q28 14 31 17"/>
-      <path d="M32 7 L32 16"/>
-      <path d="M42 9 Q36 14 33 17"/>
+    <rect width="64" height="64" rx="14" fill="#0f2a3d"/>
+    <g stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 14c0 9 2.500 14 6.500 18.500M50 14c0 9-2.500 14-6.500 18.500" stroke="#eaf6fc"/>
+      <path d="M32 14v12" stroke="#29b6f6"/>
     </g>
-    <line x1="32" y1="22" x2="32" y2="42" stroke="var(--aurora-border-strong)" stroke-width="2" stroke-dasharray="2.5 3.5"/>
-    <circle class="axon-node" style="animation-delay:0s" cx="32" cy="20" r="5.2" fill="var(--aurora-border-strong)" stroke="var(--aurora-accent-strong)" stroke-width="1.8"/>
-    <circle class="axon-node" style="animation-delay:0.16s" cx="32" cy="30" r="5.2" fill="var(--aurora-accent-deep)" stroke="var(--aurora-accent-strong)" stroke-width="1.8"/>
-    <circle class="axon-node" style="animation-delay:0.32s" cx="32" cy="40" r="5.2" fill="var(--aurora-accent-primary)" stroke="var(--aurora-accent-strong)" stroke-width="1.8"/>
-    <circle class="axon-node" style="animation-delay:0.48s" cx="32" cy="50" r="5.2" fill="var(--aurora-accent-strong)"/>
-    <circle cx="32" cy="50" r="8" fill="none" stroke="var(--aurora-accent-strong)" stroke-width="1.2" opacity="0.4"/>
-    <g stroke="var(--aurora-accent-strong)" stroke-width="2" stroke-linecap="round">
-      <path d="M28 53 Q23 58 19 62"/>
-      <path d="M32 54 L32 62"/>
-      <path d="M36 53 Q41 58 45 62"/>
-    </g>`;
+    <circle cx="32" cy="47" r="7.5" fill="#f9a8c4"/>`;
   return svg;
 }
 
