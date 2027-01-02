@@ -325,7 +325,7 @@
   function AskAnswer(data, tones) {
     return col([
       el("div", { style: { display: "flex", gap: 11, alignItems: "flex-start" } }, [
-        el("span", { style: { width: 28, height: 28, flex: "0 0 28px", borderRadius: 8, display: "grid", placeItems: "center", background: tint(tones.base, 14, "var(--axon-control)"), border: `1px solid ${tint(tones.base, 30)}` } }, window.AxonIcons.axonMark(18)),
+        el("span", { style: { flex: "0 0 28px", height: 28 } }, window.AxonIcons.axonMark(28)),
         el("div", { style: { minWidth: 0, display: "flex", flexDirection: "column", gap: 10 } }, [
           el("p", { style: { margin: 0, fontFamily: "var(--font-sans)", fontSize: 14, lineHeight: 1.62, color: "var(--aurora-text-primary)", overflowWrap: "anywhere" } }, data.answer),
           data.citations && data.citations.length ? el("div", { style: { display: "flex", flexWrap: "wrap", gap: 7 } }, data.citations.map((c, i) => el("span", { style: { display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-mono)", fontSize: 10.5, color: tones.fg, padding: "3px 9px", borderRadius: 999, background: tint(tones.base, 10, "var(--axon-control)"), border: `1px solid ${tint(tones.base, 26)}` } }, [

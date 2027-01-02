@@ -135,6 +135,7 @@ pub(super) fn get_info(server: &AxonMcpServer) -> ServerConfig {
         )
     ));
     info.capabilities = mcp_apps_server_capabilities();
+    info.server_info = info.server_info.with_icons(super::icons::server_icons());
     info
 }
 

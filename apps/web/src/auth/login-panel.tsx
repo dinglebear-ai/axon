@@ -21,7 +21,7 @@ export function LoginPanel({
     <main className="shell narrow">
       <section className="login-panel">
         <div className="brand-heading">
-          <img className="brand-mark" src="/assets/axon-glyph.svg" alt="" aria-hidden="true" />
+          <img className="brand-mark" src="/assets/brand/icon.svg" alt="" aria-hidden="true" />
           <div>
             <p className="eyebrow">Axon Admin</p>
             <h1>{panelState?.setup_required ? 'Setup Wizard' : 'Management Dashboard'}</h1>

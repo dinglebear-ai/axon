@@ -102,11 +102,9 @@ body.light {
 .ext-copybtn:hover { background: var(--aurora-accent-strong); border-color: var(--aurora-accent-strong); }
 .ext-copybtn:focus-visible { outline: 2px solid var(--aurora-focus-ring); outline-offset: 1px; }
 
-/* ── Axon neuron-mark node pulse ─────────────────────────────── */
-.axon-node { animation: axon-node-pulse 1.9s var(--motion-ease-in-out) infinite; }
-@keyframes axon-node-pulse { 0%, 100% { opacity: 0.78; } 50% { opacity: 1; } }
+/* ── The logo pulses while something runs ────────────────────── */
 .axon-pulse { animation: axon-mark-pulse 1.2s var(--motion-ease-in-out) infinite; }
 @keyframes axon-mark-pulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .axon-node, .axon-pulse { animation: none; }
+  .axon-pulse { animation: none; }
 }

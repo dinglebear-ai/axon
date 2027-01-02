@@ -478,34 +478,6 @@ textarea {
   flex: 0 0 auto;
 }
 
-.axon-node {
-  animation: axon-node 1.5s ease-in-out infinite;
-}
-
-.axon-node-2 {
-  animation-delay: 0.16s;
-}
-
-.axon-node-3 {
-  animation-delay: 0.32s;
-}
-
-.axon-node-4 {
-  animation-delay: 0.48s;
-}
-
-@keyframes axon-node {
-  0%,
-  66%,
-  100% {
-    opacity: 0.45;
-  }
-
-  16% {
-    opacity: 1;
-  }
-}
-
 .axon-word {
   color: var(--aurora-text-primary);
   font-family: var(--aurora-font-display);

@@ -1,3 +1,5 @@
+![Axon](https://raw.githubusercontent.com/dinglebear-ai/axon/main/assets/brand/banner.png)
+
 # Axon
 
 Self-hosted RAG engine in Rust: crawl, scrape, ingest, embed, and query any source, with hybrid retrieval and cited LLM synthesis over MCP, CLI, and REST.

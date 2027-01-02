@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add a new logo, a README banner and an icon for every tool. MCP apps now show them for the server and its tools, and the web panel, desktop palette, Chrome extension and Android app have the same logo.
+
 ## [7.5.9] - 2026-12-27
 
 ### Fixed

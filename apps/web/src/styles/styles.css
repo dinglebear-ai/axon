@@ -110,16 +110,7 @@ textarea:focus-visible {
 .brand-mark {
   width: 46px;
   height: 46px;
-  box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--aurora-accent-primary) 34%, var(--aurora-border-default));
-  border-radius: 14px;
-  background:
-    radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--aurora-accent-primary) 18%, transparent), transparent 54%),
-    color-mix(in srgb, var(--aurora-control-surface) 88%, var(--aurora-accent-primary) 12%);
-  box-shadow:
-    var(--aurora-highlight-medium),
-    0 0 24px color-mix(in srgb, var(--aurora-accent-primary) 13%, transparent);
-  padding: 8px;
+  flex: none;
 }
 
 .command-launch,
